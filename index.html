@@ -161,7 +161,7 @@
     </nav>
   </div>
 
-  <!-- MODAL SHEET (Zero clutter — used for Banner Edit, Mode Confirm, QR, API Key, Inbox, Crash Log) -->
+  <!-- MODAL SHEET -->
   <div id="modalBackdrop" class="fixed inset-0 bg-black/50 z-40 hidden items-end sm:items-center justify-center p-3">
     <div class="bg-white w-full max-w-[500px] rounded-2xl border-2 border-[#D4D0C8] p-5 shadow-xl max-h-[88dvh] overflow-y-auto">
       <div class="flex items-center justify-between gap-3 mb-3">
@@ -190,7 +190,7 @@
           id: "kidsdesk",
           name: "kidsDesk",
           ages: "Ages 4–12",
-          version: "v207",
+          version: "v213",
           accentBg: "#DCFCE7",
           accentText: "#14532D",
           accentBorder: "#86EFAC",
@@ -200,7 +200,7 @@
           specialSub: "Pauses paid AI book/voice spending; free books stay open",
           props: [
             { id: "open_book", name: "Open Book (Create / Stories)" },
-            { id: "kids_library", name: "Kids Library (200 Books)" },
+            { id: "kids_library", name: "Kids Library (200+ Books)" },
             { id: "crayons_paint", name: "Crayons & Paint Studio" },
             { id: "comp_book", name: "Composition Book (Packs)" },
             { id: "calculator", name: "Solar Block Calculator" },
@@ -210,40 +210,46 @@
           ],
           posts: [
             {
-                        "label": "Honest Anti-Tablet Post (Main Group Post)",
-                        "ref": "fb-group-story",
-                        "supportsKidName": true,
-                        "text": "Honestly, I have reservations about tablets myself. I moved my family out to rural Hawai'i to get away from the noise and the chaos, not add to it.\n\nMost kids' apps are built like little slot machines to keep them glued to a glass screen. I wanted the opposite—something calm enough to reach a kid who's already been absorbed by tablets and gaming, teach them something real, and then let them put it down and go outside.\n\nSo besides soil and writing books, I built kidsDesk. It opens free right in your browser with no download, no ads, and no chat rooms. Kids can read illustrated stories aloud, see how fractions actually balance on a scale, make and print their own paper book to color at the table, and when the timer's up, the desk goes to sleep.\n\nIf you're even a little curious, try it here: {{LINK}}\n\nDrop your kid's first name in the comments and I'll reply with a link that puts their name right on the wooden name tag."
+              label: "Honest Anti-Tablet Post (Main Group Post)",
+              ref: "fb-group-story",
+              isBio: false,
+              supportsKidName: true,
+              text: "Honestly, I have reservations about tablets myself. I moved my family out to rural Hawai'i to get away from the noise and the chaos, not add to it.\n\nMost kids' apps are built like little slot machines to keep them glued to a glass screen. I wanted the opposite—something calm enough to reach a kid who's already been absorbed by tablets and gaming, teach them something real, and then let them put it down and go outside.\n\nSo besides soil and writing books, I built kidsDesk. It opens free right in your browser with no download, no ads, and no chat rooms. Kids can read illustrated stories aloud, see how fractions actually balance on a scale, make and print their own paper book to color at the table, and when the timer's up, the desk goes to sleep.\n\nIf you're even a little curious, try it here: {{LINK}}\n\nDrop your kid's first name in the comments and I'll reply with a link that puts their name right on the wooden name tag."
             },
             {
-                        "label": "All 3 Spaces — 20 Minutes, Then Go Outside",
-                        "ref": "fb-family-3apps",
-                        "supportsKidName": true,
-                        "text": "I'll be honest—even I hesitate before handing a screen to a kid. We moved to rural Hawai'i for real dirt, real books, and quiet, and most apps feel like the exact opposite of that.\n\nSo I built three calm, zero-ad browser spaces meant to be used for 20 minutes and put away:\n\n1. playRug (ages 2–5): Quiet watercolors, finger-tracing letters in sand, and 60 simple phonics books for first-time readers (https://playrug.alongwithyou.app/?ref=fb-family-3apps)\n2. kidsDesk (ages 4–12): A wooden desk with 200+ read-aloud stories, visual math blocks and fraction scales, a built-in shutoff timer, and a book maker you can print on paper ({{LINK}})\n3. backRoom (teens — still being built, feel free to poke around): Posable comic studios plus 30 step-by-step guides for fixing a real bike chain, skate bearings, a flat car tire, or things around the house (https://backroom.alongwithyou.app/?ref=fb-family-3apps)\n\nNo downloads, no logins, no ads. Just tools that respect your kid's head."
+              label: "All 3 Spaces — 20 Minutes, Then Go Outside",
+              ref: "fb-family-3apps",
+              isBio: false,
+              supportsKidName: true,
+              text: "I'll be honest—even I hesitate before handing a screen to a kid. We moved to rural Hawai'i for real dirt, real books, and quiet, and most apps feel like the exact opposite of that.\n\nSo I built three calm, zero-ad browser spaces meant to be used for 20 minutes and put away:\n\n1. playRug (ages 2–5): Quiet watercolors, finger-tracing letters in sand, and 120 simple phonics books for first-time readers (https://playrug.alongwithyou.app/?ref=fb-family-3apps)\n2. kidsDesk (ages 4–12): A wooden desk with 200+ read-aloud stories, 120 early phonics readers, visual math blocks and fraction scales, a built-in shutoff timer, and a book maker you can print on paper ({{LINK}})\n3. backRoom (teens — still being built, feel free to poke around): Posable comic studios plus 30 step-by-step guides for fixing a real bike chain, skate bearings, a flat car tire, or things around the house (https://backroom.alongwithyou.app/?ref=fb-family-3apps)\n\nNo downloads, no logins, no ads. Just tools that respect your kid's head."
             },
             {
-                        "label": "Friends & Family Wall Post (Personal Voice)",
-                        "ref": "fb-friends",
-                        "supportsKidName": true,
-                        "text": "Besides poetry, soil, and writing, I've been working on something very special—even though anyone who knows me knows how hesitant I am about screens and tablets.\n\nI wanted to build a calm wooden desk that could engage a kid who's been pulled into tablets and the gaming world, get them reading and making real books you can print on paper, and gently shut itself off when time is up. And I think it landed.\n\nIf you're even the slightest bit interested, please check it out: {{LINK}}\n\nTell me your kid's first name in the comments and I'll send a link with their name on the name tag, ready to go (and let me know if you want a free code to try the custom illustrated book maker). Love you all."
+              label: "Friends & Family Wall Post (Personal Voice)",
+              ref: "fb-friends",
+              isBio: false,
+              supportsKidName: true,
+              text: "Besides poetry, soil, and writing, I've been working on something very special—even though anyone who knows me knows how hesitant I am about screens and tablets.\n\nI wanted to build a calm wooden desk that could engage a kid who's been pulled into tablets and the gaming world, get them reading and making real books you can print on paper, and gently shut itself off when time is up. And I think it landed.\n\nIf you're even the slightest bit interested, please check it out: {{LINK}}\n\nTell me your kid's first name in the comments and I'll send a link with their name on the name tag, ready to go (and let me know if you want a free code to try the custom illustrated book maker). Love you all."
             },
             {
-                        "label": "20-Minute Dinner Prep Video Caption",
-                        "ref": "reel-dinner",
-                        "supportsKidName": false,
-                        "text": "I don't love tablets either. That's why I built kidsDesk with a shutoff timer and books you can print out on paper—so when you genuinely need 20 quiet minutes to get dinner on the table, they're reading real stories or balancing fraction scales instead of zoning out on junk videos.\n\nOpens free in Safari or Chrome, zero ads: {{LINK}}"
+              label: "20-Minute Dinner Prep Video Caption",
+              ref: "reel-dinner",
+              isBio: false,
+              supportsKidName: false,
+              text: "I don't love tablets either. That's why I built kidsDesk with a shutoff timer and books you can print out on paper—so when you genuinely need 20 quiet minutes to get dinner on the table, they're reading real stories or balancing fraction scales instead of zoning out on junk videos.\n\nOpens free in Safari or Chrome, zero ads: {{LINK}}"
             },
             {
-                        "label": "Teachers, Tutors & Homeschool Parents",
-                        "ref": "teacher-share",
-                        "supportsKidName": false,
-                        "text": "After 20+ years teaching and coaching kids, I still prefer real paper and real dirt over screens. To me, a screen only earns its place when it makes a hard idea click faster so a kid can get back to real life.\n\nOn kidsDesk, kids watch 1/4 + 1/4 tip an actual balance scale, roll letter blends down a wooden ramp as one sound, and read illustrated books with a clean 2-line reader. Works free in any browser with zero student logins or ads: {{LINK}}"
+              label: "Teachers, Tutors & Homeschool Parents",
+              ref: "teacher-share",
+              isBio: false,
+              supportsKidName: false,
+              text: "After 20+ years teaching and coaching kids, I still prefer real paper and real dirt over screens. To me, a screen only earns its place when it makes a hard idea click faster so a kid can get back to real life.\n\nOn kidsDesk, kids watch 1/4 + 1/4 tip an actual balance scale, roll letter blends down a wooden ramp as one continuous sound, and read illustrated books with a clean 2-line reader. Works free in any browser with zero student logins or ads: {{LINK}}"
             },
             {
-                        "label": "Profile Bio (IG / FB / YouTube)",
-                        "ref": "bio",
-                        "supportsKidName": false,
-                        "text": "Built in rural Hawai'i by dad & author Josh Eisman (Dr. Dirt) for parents who don't love tablets either. Read-aloud books, printable book maker & visual math—use for 20 mins, then go outside:\n{{LINK}}"
+              label: "Profile Bio (IG / FB / YouTube)",
+              ref: "bio",
+              isBio: true,
+              supportsKidName: false,
+              text: "Built in rural Hawai'i by dad & author Josh Eisman (Dr. Dirt) for parents who don't love tablets either. Read-aloud books, printable book maker & visual math—use for 20 mins, then go outside:\n{{LINK}}"
             }
           ]
         },
@@ -251,7 +257,7 @@
           id: "playrug",
           name: "playRug",
           ages: "Ages 2–5",
-          version: "v46",
+          version: "v48",
           accentBg: "#E0F2FE",
           accentText: "#0C4A6E",
           accentBorder: "#7DD3FC",
@@ -267,32 +273,36 @@
             { id: "feelings_mirror", name: "Feelings & Smiling Tooth Mirror" },
             { id: "pond_skip", name: "Pond & Rock Skipping" },
             { id: "seesaw_blocks", name: "Two-Sided Seesaw & Blocks" },
-            { id: "first_readers", name: "60 First Readers & My Art Book" }
+            { id: "first_readers", name: "120 First Readers & My Art Book" }
           ],
           posts: [
             {
-                        "label": "Honest Anti-Tablet Preschool Post",
-                        "ref": "fb-preschool",
-                        "supportsKidName": false,
-                        "text": "I'll be the first to admit I don't think toddlers belong on tablets. We live out in rural Hawai'i, and I'd pick mud, wooden blocks, and a paper picture book over a screen every single day.\n\nStill, every parent hits those 15 minutes where you have to cook dinner or help an older kid. I hated that the only options were loud, flashing apps built to hook little brains, so I built playRug—quiet watercolors, sand-tray letter tracing, and 60 gentle first-reader phonics books.\n\nZero ads, no login, opens free in your browser, and calm enough that they can put it right back down: {{LINK}}"
+              label: "Honest Anti-Tablet Preschool Post",
+              ref: "fb-preschool",
+              isBio: false,
+              supportsKidName: false,
+              text: "I'll be the first to admit I don't think toddlers belong on tablets. We live out in rural Hawai'i, and I'd pick mud, wooden blocks, and a paper picture book over a screen every single day.\n\nStill, every parent hits those 15 minutes where you have to cook dinner or help an older kid. I hated that the only options were loud, flashing apps built to hook little brains, so I built playRug—quiet watercolors, sand-tray letter tracing, and 120 gentle first-reader phonics books.\n\nZero ads, no login, opens free in your browser, and calm enough that they can put it right back down: {{LINK}}"
             },
             {
-                        "label": "60 Free First-Reader Phonics Books Post",
-                        "ref": "fb-first-readers",
-                        "supportsKidName": false,
-                        "text": "I'm pretty old-school about screens, so when I wrote and illustrated 60 First Reader books for playRug, I stripped out all the hyper cartoon noise—just 222 short-vowel and early sight words, warm watercolor pages, pure letter sounds, and sand-tray tracing.\n\nIt's 100% free in your browser with zero sign-up. Read a story or two together, then close the cover and go play: {{LINK}}"
+              label: "120 Free First-Reader Phonics Books Post",
+              ref: "fb-first-readers",
+              isBio: false,
+              supportsKidName: false,
+              text: "I'm pretty old-school about screens, so when I wrote and illustrated 120 First Reader and Step-2 phonics books for playRug, I stripped out all the hyper cartoon noise—just step-by-step decodable words, warm watercolor pages, pure letter sounds, and sand-tray tracing.\n\nIt's 100% free in your browser with zero sign-up. Read a story or two together, then close the cover and go play: {{LINK}}"
             },
             {
-                        "label": "Quiet Bedtime & Moon Telescope Caption",
-                        "ref": "reel-moon",
-                        "supportsKidName": false,
-                        "text": "Most toddler apps wind kids up right when they need to slow down. On playRug, there are no flashing points or buzzers—just quiet watercolors, a brass window telescope looking out at the moon, and a silk Goodnight Curtain when it's time to put the screen away.\n\nOpens free in Safari or Chrome, zero ads: {{LINK}}"
+              label: "Quiet Bedtime & Moon Telescope Caption",
+              ref: "reel-moon",
+              isBio: false,
+              supportsKidName: false,
+              text: "Most toddler apps wind kids up right when they need to slow down. On playRug, there are no flashing points or buzzers—just quiet watercolors, a brass window telescope looking out at the moon, and a silk Goodnight Curtain when it's time to put the screen away.\n\nOpens free in Safari or Chrome, zero ads: {{LINK}}"
             },
             {
-                        "label": "Profile Bio (playRug)",
-                        "ref": "bio",
-                        "supportsKidName": false,
-                        "text": "playRug • For parents of 2–5 yr olds who don't love screens either. 60 calm phonics books, sand letter tracing & watercolors from rural Hawai'i. Zero ads, easy to put down:\n{{LINK}}"
+              label: "Profile Bio (playRug)",
+              ref: "bio",
+              isBio: true,
+              supportsKidName: false,
+              text: "playRug • For parents of 2–5 yr olds who don't love screens either. 120 calm phonics books, sand letter tracing & watercolors from rural Hawai'i. Zero ads, easy to put down:\n{{LINK}}"
             }
           ]
         },
@@ -300,7 +310,7 @@
           id: "backroom",
           name: "backRoom",
           ages: "Ages 12–18+",
-          version: "v16",
+          version: "v17",
           accentBg: "#FEF3C7",
           accentText: "#78350F",
           accentBorder: "#FCD34D",
@@ -318,28 +328,32 @@
           ],
           posts: [
             {
-                        "label": "Pulling Teens Back Into Real Life Post",
-                        "ref": "fb-teen-preview",
-                        "supportsKidName": false,
-                        "text": "I moved to rural Hawai'i to get away from endless noise, and watching what scrolling feeds and grind-heavy games do to teenagers made me want to build the exact opposite.\n\nI'm currently building backRoom—not to keep teens glued to a glass screen, but to hand them tools that send them back out into the real world. Right now it has 30 step-by-step guides for fixing their own bike chain, skateboard bearings, flat car tire, or tripped breaker, plus posable comic studios and outdoor camera tools.\n\nIt's still being built, so feel free to jump in and try what's live for free (zero ads, no login): {{LINK}}"
+              label: "Pulling Teens Back Into Real Life Post",
+              ref: "fb-teen-preview",
+              isBio: false,
+              supportsKidName: false,
+              text: "I moved to rural Hawai'i to get away from endless noise, and watching what scrolling feeds and grind-heavy games do to teenagers made me want to build the exact opposite.\n\nI'm currently building backRoom—not to keep teens glued to a glass screen, but to hand them tools that send them back out into the real world. Right now it has 30 step-by-step guides for fixing their own bike chain, skateboard bearings, flat car tire, or tripped breaker, plus posable comic studios and outdoor camera tools.\n\nIt's still being built, so feel free to jump in and try what's live for free (zero ads, no login): {{LINK}}"
             },
             {
-                        "label": "30 Real-Life Car, Bike & Home Fixes Caption",
-                        "ref": "reel-diy",
-                        "supportsKidName": false,
-                        "text": "A phone should help a teenager fix a dropped bike chain, check their own car oil, or jump-start a dead battery—not trap them scrolling for three hours.\n\nbackRoom is still being built, and all 30 illustrated skate, bike, car, and home fix-it walkthroughs are open free in your browser: {{LINK}}"
+              label: "30 Real-Life Car, Bike & Home Fixes Caption",
+              ref: "reel-diy",
+              isBio: false,
+              supportsKidName: false,
+              text: "A phone should help a teenager fix a dropped bike chain, check their own car oil, or jump-start a dead battery—not trap them scrolling for three hours.\n\nbackRoom is still being built, and all 30 illustrated skate, bike, car, and home fix-it walkthroughs are open free in your browser: {{LINK}}"
             },
             {
-                        "label": "Make Comics Instead of Scrolling Caption",
-                        "ref": "reel-comics",
-                        "supportsKidName": false,
-                        "text": "Twenty minutes building your own manga or 1930s ink comic beats two hours of passive scrolling every time. No account, no ads, no download—early preview open free in your browser: {{LINK}}"
+              label: "Make Comics Instead of Scrolling Caption",
+              ref: "reel-comics",
+              isBio: false,
+              supportsKidName: false,
+              text: "Twenty minutes building your own manga or 1930s ink comic beats two hours of passive scrolling every time. No account, no ads, no download—early preview open free in your browser: {{LINK}}"
             },
             {
-                        "label": "Profile Bio (backRoom)",
-                        "ref": "bio",
-                        "supportsKidName": false,
-                        "text": "backRoom • Built to get teens off endless feeds and doing real things. 30 car/bike/home fix-it guides & comic studios. Still being built—try free:\n{{LINK}}"
+              label: "Profile Bio (backRoom)",
+              ref: "bio",
+              isBio: true,
+              supportsKidName: false,
+              text: "backRoom • Built to get teens off endless feeds and doing real things. 30 car/bike/home fix-it guides & comic studios. Still being built—try free:\n{{LINK}}"
             }
           ]
         }
@@ -351,8 +365,8 @@
         { id: "s3", title: "3. Make YouTube Channel", link: "https://www.youtube.com/create_channel", btn: "Open" },
         { id: "s4", title: "4. Connect Free at Upload-Post", link: "https://www.upload-post.com/", btn: "Connect" },
         { id: "s5", title: "5. Copy 1 Upload-Post API Key", link: "https://app.upload-post.com/api-keys", btn: "Get Key" },
-        { id: "s6", title: "6. Upload Hub Zip to Cloudflare", link: "https://dash.cloudflare.com/", btn: "Cloudflare" },
-        { id: "s7", title: "7. Flip Hub to Live & Auto-Post", link: "", btn: "" }
+        { id: "s6", title: "6. Upload Hub Zip to Launch Repo", link: "https://github.com/Drdirtjosh/Launch", btn: "GitHub" },
+        { id: "s7", title: "7. Flip Autopilot ON & Walk Away", link: "", btn: "" }
       ];
 
       const STARTER_QUEUE = [
@@ -370,6 +384,28 @@
         { id: "wk4-3", label: "Wk 4 · Post 3: 30,000-Ft Offline Pack", ref: "ig-ad04-travel" }
       ];
 
+      function buildBanditArms() {
+        const arms = [];
+        ["kidsdesk", "playrug", "backroom"].forEach(function (appId) {
+          const meta = APP_META[appId];
+          meta.posts.forEach(function (p, idx) {
+            if (p.isBio) return;
+            arms.push({
+              armId: appId + ":" + p.ref,
+              appId: appId,
+              appName: meta.name,
+              postIdx: idx,
+              ref: p.ref,
+              label: p.label,
+              text: p.text
+            });
+          });
+        });
+        return arms;
+      }
+
+      const BANDIT_ARMS = buildBanditArms();
+
       function makeDefaultAppState(appId) {
         const meta = APP_META[appId];
         const touches = {};
@@ -385,7 +421,7 @@
           inbox: [],
           postIdx: 0,
           kidName: "",
-          adSubView: "posts",
+          adSubView: "autopost",
           actSubView: "top",
           queueIdx: 0,
           queueDone: {},
@@ -404,13 +440,24 @@
           mutedFamilyIps: 1,
           setupDone: {},
           autopilot: {
+            enabled: false,
+            cadence: "mwf",
             profileUser: "",
             apiKey: "",
+            webhookUrl: "",
+            autoReplyKeyword: "BOOK",
+            autoReplyEnabled: false,
             fb: true,
             ig: true,
             yt: true,
-            tt: false
+            tt: false,
+            skippedArms: {},
+            lastAutoPostAt: 0,
+            totalAutoPosts: 0
           },
+          refStats: {},
+          mediaVault: [],
+          autopilotLog: [],
           apps: {
             kidsdesk: makeDefaultAppState("kidsdesk"),
             playrug: makeDefaultAppState("playrug"),
@@ -426,6 +473,10 @@
           base.mutedFamilyIps = Math.max(1, Number(parsed.mutedFamilyIps) || 1);
           base.setupDone = parsed.setupDone || {};
           base.autopilot = Object.assign(base.autopilot, parsed.autopilot || {});
+          base.autopilot.skippedArms = (parsed.autopilot && parsed.autopilot.skippedArms) || {};
+          base.refStats = parsed.refStats || {};
+          base.mediaVault = Array.isArray(parsed.mediaVault) ? parsed.mediaVault : [];
+          base.autopilotLog = Array.isArray(parsed.autopilotLog) ? parsed.autopilotLog : [];
           ["kidsdesk", "playrug", "backroom"].forEach(function (id) {
             if (parsed.apps && parsed.apps[id]) {
               const merged = Object.assign(makeDefaultAppState(id), parsed.apps[id]);
@@ -460,6 +511,12 @@
         } catch (_e) {}
       }
 
+      function syncAutopilotConfigToWorker() {
+        syncRemoteIfLive("/api/admin/autopilot", {
+          autopilot: state.autopilot
+        });
+      }
+
       function pullRemoteDashboardIfLive() {
         if (!IS_LIVE_CLOUDFLARE) return;
         try {
@@ -469,6 +526,16 @@
               if (!data || !data.ok) return;
               if (data.trackingMode) state.trackingMode = data.trackingMode;
               if (typeof data.mutedFamilyIps === "number") state.mutedFamilyIps = Math.max(1, data.mutedFamilyIps);
+              if (data.refStats && typeof data.refStats === "object") state.refStats = data.refStats;
+              if (Array.isArray(data.mediaVault)) state.mediaVault = data.mediaVault;
+              if (Array.isArray(data.autopilotLog)) state.autopilotLog = data.autopilotLog;
+              if (data.autopilot && typeof data.autopilot === "object") {
+                const keepKey = state.autopilot.apiKey;
+                const keepUser = state.autopilot.profileUser;
+                Object.assign(state.autopilot, data.autopilot);
+                if (!state.autopilot.apiKey && keepKey) state.autopilot.apiKey = keepKey;
+                if (!state.autopilot.profileUser && keepUser) state.autopilot.profileUser = keepUser;
+              }
               if (data.apps) {
                 ["kidsdesk", "playrug", "backroom"].forEach(function (id) {
                   if (data.apps[id]) {
@@ -481,6 +548,87 @@
             })
             .catch(function () {});
         } catch (_e) {}
+      }
+
+      /* === UCB1 MULTI-ARMED BANDIT POST-SELECTION ALGORITHM === */
+      function rankBanditArms(filterAppId) {
+        const now = Date.now();
+        const statsMap = state.refStats || {};
+        const skipped = (state.autopilot && state.autopilot.skippedArms) || {};
+        let totalRuns = 0;
+        BANDIT_ARMS.forEach(function (arm) {
+          const st = statsMap[arm.ref] || {};
+          totalRuns += Number(st.runs) || 0;
+        });
+
+        const appLastPosted = { kidsdesk: 0, playrug: 0, backroom: 0 };
+        BANDIT_ARMS.forEach(function (arm) {
+          const st = statsMap[arm.ref] || {};
+          if ((Number(st.lastPostedAt) || 0) > appLastPosted[arm.appId]) {
+            appLastPosted[arm.appId] = Number(st.lastPostedAt) || 0;
+          }
+        });
+
+        const candidates = BANDIT_ARMS.filter(function (a) {
+          if (filterAppId && a.appId !== filterAppId) return false;
+          return !skipped[a.armId];
+        });
+        const pool = candidates.length ? candidates : BANDIT_ARMS.filter(function (a) {
+          return !filterAppId || a.appId === filterAppId;
+        });
+
+        return pool.map(function (arm, idx) {
+          const st = statsMap[arm.ref] || {};
+          const runs = Number(st.runs) || 0;
+          const visits = Number(st.visits) || 0;
+          const touches = Number(st.touches) || 0;
+          const lastAt = Number(st.lastPostedAt) || 0;
+
+          const rewardMean = (visits + (2 * touches) + 1) / (runs + 2);
+          const exploreBonus = 1.35 * Math.sqrt(Math.log(totalRuns + 2) / (runs + 1));
+
+          const daysSinceArm = lastAt > 0 ? (now - lastAt) / 86400000 : 999;
+          const cooldownPenalty = daysSinceArm < 10 ? (10 - daysSinceArm) * 0.45 : 0;
+
+          const daysSinceApp = appLastPosted[arm.appId] > 0 ? (now - appLastPosted[arm.appId]) / 86400000 : 30;
+          const appBalanceBonus = Math.min(0.6, daysSinceApp * 0.06);
+
+          const hasPairedVideo = state.mediaVault.some(function (m) {
+            return m.appId === arm.appId || m.ref === arm.ref;
+          });
+          const mediaBonus = hasPairedVideo ? 0.18 : 0;
+
+          const tieBreak = (BANDIT_ARMS.length - idx) * 0.001;
+          const score = rewardMean + exploreBonus + appBalanceBonus + mediaBonus - cooldownPenalty + tieBreak;
+
+          let reason = "Testing fresh angle";
+          if (touches > 0 || visits > 0) {
+            reason = visits + " visits · " + touches + " toy touches";
+          } else if (hasPairedVideo) {
+            reason = "Video ready in Vault";
+          }
+
+          return {
+            arm: arm,
+            runs: runs,
+            visits: visits,
+            touches: touches,
+            engagementPoints: visits + (2 * touches),
+            score: Math.round(score * 100) / 100,
+            reason: reason,
+            hasPairedVideo: hasPairedVideo
+          };
+        }).sort(function (a, b) {
+          return b.score - a.score;
+        });
+      }
+
+      function buildArmFullPost(arm) {
+        const app = state.apps[arm.appId];
+        const meta = APP_META[arm.appId];
+        const base = ((app && app.url) || meta.defaultUrl).replace(/\/+$/, "");
+        const tracked = base + "/?ref=" + encodeURIComponent(arm.ref);
+        return arm.text.replace(/\{\{LINK\}\}/g, tracked);
       }
 
       function showToast(msg) {
@@ -584,6 +732,54 @@
         bd.classList.remove("flex");
       }
 
+      function openAutopilotKeysModal() {
+        openModal("Autopilot Key & Auto-Reply", function (box) {
+          const ap = state.autopilot;
+          box.innerHTML =
+            '<div class="space-y-3.5">' +
+              '<div class="space-y-2">' +
+                '<div class="font-bold text-[17px]">Upload-Post Account (FB · IG · YT · TikTok)</div>' +
+                '<input id="apUserInp" type="text" placeholder="Upload-Post Profile Username" value="' + esc(ap.profileUser) + '" class="w-full px-3.5 py-3 rounded-xl border border-[#D4D0C8]" />' +
+                '<input id="apKeyInp" type="password" placeholder="Upload-Post API Key" value="' + esc(ap.apiKey) + '" class="w-full px-3.5 py-3 rounded-xl border border-[#D4D0C8]" />' +
+              "</div>" +
+              '<div class="space-y-2 pt-2 border-t border-[#ECE9E2]">' +
+                '<div class="font-bold text-[17px]">Optional Webhook URL (Make / n8n / Bluesky)</div>' +
+                '<input id="apWebhookInp" type="url" placeholder="https://... (optional)" value="' + esc(ap.webhookUrl || "") + '" class="w-full px-3.5 py-2.5 rounded-xl border border-[#D4D0C8]" />' +
+              "</div>" +
+              '<div class="p-3 rounded-xl bg-[#FAF8F5] border border-[#D4D0C8] space-y-2">' +
+                '<div class="flex items-center justify-between gap-2">' +
+                  '<div>' +
+                    '<div class="font-bold text-[17px]">Auto-DM Free Book Pass on Comment</div>' +
+                    '<div class="text-[14px] text-[#374151]">Replies with a 350-credit pass when parents comment keyword</div>' +
+                  "</div>" +
+                  '<input id="apAutoReplyChk" type="checkbox"' + (ap.autoReplyEnabled ? " checked" : "") + ' class="w-6 h-6 accent-[#15803D]" />' +
+                "</div>" +
+                '<input id="apKeywordInp" type="text" placeholder="Comment keyword (e.g. BOOK)" value="' + esc(ap.autoReplyKeyword || "BOOK") + '" class="w-full px-3 py-2 rounded-xl border border-[#D4D0C8] bg-white" />' +
+              "</div>" +
+              '<button id="btnSaveApCreds" type="button" class="w-full tap-btn bg-[#15803D] text-white">Save Autopilot Settings</button>' +
+            "</div>";
+
+          box.querySelector("#btnSaveApCreds").addEventListener("click", function () {
+            ap.profileUser = (box.querySelector("#apUserInp").value || "").trim();
+            ap.apiKey = (box.querySelector("#apKeyInp").value || "").trim();
+            ap.webhookUrl = (box.querySelector("#apWebhookInp").value || "").trim();
+            ap.autoReplyEnabled = Boolean(box.querySelector("#apAutoReplyChk").checked);
+            ap.autoReplyKeyword = ((box.querySelector("#apKeywordInp").value || "BOOK").trim() || "BOOK").toUpperCase();
+            saveState();
+            syncAutopilotConfigToWorker();
+            if (ap.autoReplyEnabled && IS_LIVE_CLOUDFLARE) {
+              syncRemoteIfLive("/api/admin/autocomment", {
+                keyword: ap.autoReplyKeyword,
+                enabled: true
+              });
+            }
+            closeModal();
+            render();
+            showToast("Saved Autopilot settings");
+          });
+        });
+      }
+
       document.getElementById("btnCloseModal").addEventListener("click", closeModal);
       document.getElementById("modalBackdrop").addEventListener("click", function (e) {
         if (e.target.id === "modalBackdrop") closeModal();
@@ -620,7 +816,7 @@
                 "</div>" +
                 '<p class="text-[#374151] text-[17px]">' +
                   (isLive
-                    ? "Your pre-launch family IPs (" + state.mutedFamilyIps + " muted) are permanently ignored. Every real visitor and button touch is now counted."
+                    ? "Your pre-launch family IPs (" + state.mutedFamilyIps + " muted) are permanently ignored. Every real visitor and button touch now trains the post-picking algorithm."
                     : "Every phone or home Wi-Fi that opens kidsDesk, playRug, or backRoom right now is automatically added to your Family Ignore List (" + state.mutedFamilyIps + " muted so far).") +
                 "</p>" +
               "</div>" +
@@ -693,6 +889,33 @@
       }
 
       function renderHome(stage) {
+        const ap = state.autopilot;
+        const ranked = rankBanditArms(null);
+        const nextPick = ranked[0];
+        const cadenceText = ap.cadence === "daily" ? "Daily 8am HST" : "Mon · Wed · Fri 8am HST";
+        const vaultCount = state.mediaVault.length;
+
+        const autopilotStrip =
+          '<div class="card-crisp p-3.5 flex items-center justify-between gap-3 ' + (ap.enabled ? "border-[#86EFAC] bg-[#F0FDF4]" : "") + '">' +
+            '<button id="btnHomeOpenAutopilot" type="button" class="text-left min-w-0 flex-1 bg-transparent border-0 p-0 cursor-pointer">' +
+              '<div class="flex items-center gap-2">' +
+                '<span class="text-[19px] font-extrabold text-[#111827]">🤖 Launch Autopilot</span>' +
+                '<span class="px-2.5 py-0.5 rounded-full text-[13px] font-extrabold ' +
+                  (ap.enabled ? "bg-[#15803D] text-white" : "bg-[#E5E7EB] text-[#374151]") + '">' +
+                  (ap.enabled ? cadenceText : "OFF") +
+                "</span>" +
+              "</div>" +
+              '<div class="text-[15px] text-[#374151] truncate mt-0.5">' +
+                (nextPick
+                  ? "Next pick: " + esc(nextPick.arm.appName) + " — " + esc(nextPick.arm.label) + (vaultCount ? " (" + vaultCount + " videos)" : "")
+                  : "Algorithm picks & posts top-performing angles automatically") +
+              "</div>" +
+            "</button>" +
+            '<button id="btnHomeToggleAutopilot" type="button" role="switch" aria-checked="' + (ap.enabled ? "true" : "false") + '" class="ios-switch">' +
+              '<span class="ios-switch-knob"></span>' +
+            "</button>" +
+          "</div>";
+
         const cardsHtml = ["kidsdesk", "playrug", "backroom"].map(function (id) {
           const meta = APP_META[id];
           const app = state.apps[id];
@@ -738,8 +961,31 @@
 
         stage.innerHTML =
           '<div class="flex-1 flex flex-col gap-3 justify-between">' +
+            autopilotStrip +
             cardsHtml +
           "</div>";
+
+        document.getElementById("btnHomeToggleAutopilot").addEventListener("click", function () {
+          if (!ap.enabled && !ap.apiKey && !ap.webhookUrl) {
+            openAutopilotKeysModal();
+            showToast("Paste your free Upload-Post key once to turn on 24/7 Autopilot");
+            return;
+          }
+          ap.enabled = !ap.enabled;
+          saveState();
+          syncAutopilotConfigToWorker();
+          render();
+          showToast(ap.enabled ? "24/7 Launch Autopilot is ON" : "Launch Autopilot paused");
+        });
+
+        document.getElementById("btnHomeOpenAutopilot").addEventListener("click", function () {
+          state.activeApp = nextPick ? nextPick.arm.appId : "kidsdesk";
+          state.activeTab = "advertising";
+          state.apps[state.activeApp].adSubView = "autopost";
+          state.view = "app";
+          saveState();
+          render();
+        });
 
         stage.querySelectorAll("[data-open-app]").forEach(function (card) {
           card.addEventListener("click", function () {
@@ -915,7 +1161,7 @@
 
         panel.querySelector("#btnOpenInboxGift").addEventListener("click", function () {
           openModal(meta.name + " — Inbox & Setup", function (box) {
-            const originUrl = IS_LIVE_CLOUDFLARE ? window.location.origin : "https://launch-hub.cryptobotman.workers.dev";
+            const originUrl = IS_LIVE_CLOUDFLARE ? window.location.origin : "https://launch.cryptobotman.workers.dev";
             const snippet = '<script src="' + originUrl + '/beacon.js" data-app="' + appId + '" defer><\/script>';
             const giftHtml = appId === "kidsdesk"
               ? '<div class="p-3.5 rounded-xl border border-[#D4D0C8] bg-[#FAF8F5] space-y-2">' +
@@ -936,7 +1182,7 @@
                 "</div>" +
                 '<div class="p-3.5 rounded-xl border border-[#D4D0C8] bg-[#FAF8F5] space-y-2">' +
                   '<div class="font-bold text-[18px]">1-Line App Tracker & Banner Tag</div>' +
-                  '<p class="text-[15px] text-[#374151]">Paste once before &lt;/body&gt; in ' + esc(meta.name) + " to connect button touches, family IP mute, and live banners:</p>" +
+                  '<p class="text-[15px] text-[#374151]">Already installed in all 3 apps. Connects post ?ref= attribution, button touches, and family IP mute:</p>' +
                   '<button id="btnCopyBeaconTag" type="button" class="w-full tap-btn bg-white border border-[#111827] text-[#111827]">Copy 1-Line Tracker Tag</button>' +
                 "</div>" +
               "</div>";
@@ -971,14 +1217,14 @@
       function renderAdvertisingTab(panel, appId) {
         const meta = APP_META[appId];
         const app = state.apps[appId];
-        const sub = app.adSubView || "posts";
+        const sub = app.adSubView || "autopost";
 
         const subNav =
           '<div class="grid grid-cols-3 gap-1.5">' +
             [
+              { id: "autopost", label: "Autopilot" },
               { id: "posts", label: "Posts & Links" },
-              { id: "steps", label: "7-Step Setup" },
-              { id: "autopost", label: "Videos & Auto" }
+              { id: "steps", label: "7-Step Setup" }
             ].map(function (s) {
               const on = sub === s.id;
               return (
@@ -1024,7 +1270,7 @@
           bodyHtml =
             '<div class="card-crisp p-3.5 space-y-2">' +
               '<div class="flex items-center justify-between px-1 pb-1">' +
-                '<span class="font-extrabold text-[18px]">One-Time Launch Setup</span>' +
+                '<span class="font-extrabold text-[18px]">One-Time $0 Launch Setup</span>' +
                 '<span class="px-3 py-0.5 rounded-full text-[15px] font-bold bg-[#DCFCE7] text-[#14532D]">' + doneCount + " / 7 Done</span>" +
               "</div>" +
               SETUP_STEPS.map(function (st) {
@@ -1045,23 +1291,37 @@
             "</div>";
         } else {
           const ap = state.autopilot;
-          const hasKey = Boolean(ap.profileUser && ap.apiKey);
+          const hasKey = Boolean((ap.profileUser && ap.apiKey) || ap.webhookUrl);
+          const rankedAll = rankBanditArms(null);
+          const topPick = rankedAll[0];
+          const appVault = state.mediaVault.filter(function (m) { return m.appId === appId; });
           const qItem = STARTER_QUEUE[app.queueIdx] || STARTER_QUEUE[0];
           const qDone = Boolean(app.queueDone && app.queueDone[qItem.id]);
 
           bodyHtml =
             '<div class="card-crisp p-4 space-y-3.5">' +
-              '<a href="' + VIDEO_STUDIO_URL + '" target="_blank" rel="noopener" class="w-full tap-btn bg-[#111827] text-white py-3.5 text-[18px] no-underline">' +
-                "🎬 Open Video Studio (37 Ads) ↗" +
-              "</a>" +
-
-              '<div class="p-3.5 rounded-xl border border-[#D4D0C8] bg-[#FAF8F5] space-y-2.5">' +
-                '<div class="flex items-center justify-between gap-2">' +
-                  '<span class="font-extrabold text-[18px]">1-Click Auto-Post</span>' +
-                  '<button id="btnAutopilotKeyModal" type="button" class="px-3 py-1 rounded-lg border border-[#D4D0C8] bg-white font-bold text-[15px]">' +
-                    (hasKey ? "✓ @" + esc(ap.profileUser) : "Paste API Key") +
+              /* 1. Master 24/7 Autopilot Switch + Cadence */
+              '<div class="p-3.5 rounded-xl border ' + (ap.enabled ? "border-[#86EFAC] bg-[#F0FDF4]" : "border-[#D4D0C8] bg-[#FAF8F5]") + ' space-y-3">' +
+                '<div class="flex items-center justify-between gap-3">' +
+                  '<div class="min-w-0">' +
+                    '<div class="font-extrabold text-[19px] text-[#111827]">24/7 Algorithmic Autopilot</div>' +
+                    '<div class="text-[15px] text-[#374151]">Cloudflare Cron picks winning posts & publishes automatically</div>' +
+                  "</div>" +
+                  '<button id="btnAutopilotMasterSwitch" type="button" role="switch" aria-checked="' + (ap.enabled ? "true" : "false") + '" class="ios-switch">' +
+                    '<span class="ios-switch-knob"></span>' +
                   "</button>" +
                 "</div>" +
+
+                '<div class="grid grid-cols-2 gap-2">' +
+                  '<select id="autopilotCadenceSelect" aria-label="Autopilot posting frequency" class="px-3 py-2 rounded-xl border border-[#D4D0C8] bg-white font-bold text-[15px]">' +
+                    '<option value="mwf"' + (ap.cadence !== "daily" ? " selected" : "") + '>Calm: Mon · Wed · Fri</option>' +
+                    '<option value="daily"' + (ap.cadence === "daily" ? " selected" : "") + '>Steady: Daily 8am</option>' +
+                  "</select>" +
+                  '<button id="btnAutopilotKeyModal" type="button" class="tap-btn min-h-[42px] px-3 bg-white border border-[#D4D0C8] text-[#111827] text-[15px] truncate">' +
+                    (hasKey ? "✓ Connected" + (ap.profileUser ? " @" + esc(ap.profileUser) : "") : "🔑 Connect Key") +
+                  "</button>" +
+                "</div>" +
+
                 '<div class="grid grid-cols-4 gap-1.5">' +
                   [
                     { k: "fb", l: "FB" },
@@ -1078,18 +1338,47 @@
                     );
                   }).join("") +
                 "</div>" +
+              "</div>" +
+
+              /* 2. Algorithm's Current #1 Winner Pick */
+              (topPick
+                ? '<div class="p-3.5 rounded-xl border border-[#D4D0C8] bg-white space-y-2.5">' +
+                    '<div class="flex items-center justify-between gap-2">' +
+                      '<span class="text-[14px] font-extrabold uppercase tracking-wide text-[#15803D]">Algorithm Next Pick · Score ' + topPick.score + "</span>" +
+                      '<span class="text-[14px] font-semibold text-[#374151]">' + esc(topPick.reason) + "</span>" +
+                    "</div>" +
+                    '<div class="font-extrabold text-[18px] text-[#111827]">' + esc(topPick.arm.appName) + " — " + esc(topPick.arm.label) + "</div>" +
+                    '<div class="grid grid-cols-3 gap-2">' +
+                      '<button id="btnRunAlgorithmNow" type="button" class="col-span-2 tap-btn min-h-[44px] bg-[#15803D] text-white text-[16px]">Post Winner Now</button>' +
+                      '<button id="btnSkipWinnerPick" type="button" class="tap-btn min-h-[44px] bg-[#F3F4F6] text-[#111827] text-[15px]">Rotate</button>' +
+                    "</div>" +
+                  "</div>"
+                : "") +
+
+              /* 3. Drop-Once Video Vault + Instant MP4 Send */
+              '<div class="p-3.5 rounded-xl border border-[#D4D0C8] bg-[#FAF8F5] space-y-2.5">' +
+                '<div class="flex items-center justify-between gap-2">' +
+                  '<span class="font-bold text-[17px]">Video Vault (' + appVault.length + " saved for " + esc(meta.name) + ')</span>' +
+                  '<a href="' + VIDEO_STUDIO_URL + '" target="_blank" rel="noopener" class="text-[15px] font-bold text-[#111827] underline">37 Studio Ads ↗</a>' +
+                "</div>" +
                 '<div class="grid grid-cols-2 gap-2">' +
-                  '<label class="tap-btn bg-white border border-[#D4D0C8] text-[#111827] text-[16px] px-3 cursor-pointer truncate">' +
-                    '<input id="videoFileInput" type="file" accept="video/*" class="hidden" />' +
-                    (attachedVideoFile ? "✓ " + esc(attachedVideoFile.name) : "1. Pick Saved MP4") +
+                  '<label class="tap-btn bg-white border border-[#D4D0C8] text-[#111827] text-[15px] px-3 cursor-pointer truncate">' +
+                    '<input id="videoFileInput" type="file" accept="video/*" multiple class="hidden" />' +
+                    (attachedVideoFile ? "✓ " + esc(attachedVideoFile.name) : "+ Drop MP4s") +
                   "</label>" +
-                  '<button id="btnSendAutopost" type="button" class="tap-btn bg-[#15803D] text-white text-[16px] px-3">2. Post Everywhere</button>' +
+                  '<button id="btnSendAutopost" type="button" class="tap-btn bg-[#111827] text-white text-[15px] px-3">' +
+                    (IS_LIVE_CLOUDFLARE ? "Save / Post MP4" : "Post Saved MP4") +
+                  "</button>" +
+                "</div>" +
+                '<div class="flex gap-2">' +
+                  '<input id="vaultVideoUrlInp" type="url" placeholder="Or paste public .mp4 URL for 24/7 Cron" class="flex-1 px-3 py-2 rounded-xl border border-[#D4D0C8] bg-white text-[15px]" />' +
+                  '<button id="btnAddVaultUrl" type="button" class="tap-btn min-h-[42px] px-3.5 bg-white border border-[#111827] text-[#111827] text-[15px]">Add</button>' +
                 "</div>" +
               "</div>" +
 
               (appId === "kidsdesk"
                 ? '<div class="p-3.5 rounded-xl border border-[#D4D0C8] bg-white space-y-2">' +
-                    '<div class="font-bold text-[16px] text-[#374151]">4-Week Posting Queue (3 / week)</div>' +
+                    '<div class="font-bold text-[16px] text-[#374151]">4-Week Starter Video Queue</div>' +
                     '<select id="queueSelect" aria-label="4-week posting queue" class="w-full px-3 py-2.5 rounded-xl border border-[#D4D0C8] font-bold">' +
                       STARTER_QUEUE.map(function (q, idx) {
                         const mark = (app.queueDone && app.queueDone[q.id]) ? "✓ " : "";
@@ -1200,44 +1489,159 @@
           });
         });
 
+        const masterSw = panel.querySelector("#btnAutopilotMasterSwitch");
+        if (masterSw) {
+          masterSw.addEventListener("click", function () {
+            const ap = state.autopilot;
+            if (!ap.enabled && !ap.apiKey && !ap.webhookUrl) {
+              openAutopilotKeysModal();
+              showToast("Paste your Upload-Post key once first");
+              return;
+            }
+            ap.enabled = !ap.enabled;
+            saveState();
+            syncAutopilotConfigToWorker();
+            render();
+            showToast(ap.enabled ? "24/7 Cron Autopilot enabled!" : "Autopilot paused");
+          });
+        }
+
+        const cadSel = panel.querySelector("#autopilotCadenceSelect");
+        if (cadSel) {
+          cadSel.addEventListener("change", function () {
+            state.autopilot.cadence = cadSel.value === "daily" ? "daily" : "mwf";
+            saveState();
+            syncAutopilotConfigToWorker();
+            render();
+            showToast(state.autopilot.cadence === "daily" ? "Set to Daily 8am Autopilot" : "Set to Mon · Wed · Fri Autopilot");
+          });
+        }
+
         panel.querySelectorAll("[data-plat]").forEach(function (pb) {
           pb.addEventListener("click", function () {
             const k = pb.getAttribute("data-plat");
             state.autopilot[k] = !state.autopilot[k];
             saveState();
+            syncAutopilotConfigToWorker();
             render();
           });
         });
 
         const keyModalBtn = panel.querySelector("#btnAutopilotKeyModal");
         if (keyModalBtn) {
-          keyModalBtn.addEventListener("click", function () {
-            openModal("Upload-Post 1-Click Key", function (box) {
-              box.innerHTML =
-                '<div class="space-y-3">' +
-                  '<input id="apUserInp" type="text" placeholder="Upload-Post Profile Username" value="' + esc(state.autopilot.profileUser) + '" class="w-full px-3.5 py-3 rounded-xl border border-[#D4D0C8]" />' +
-                  '<input id="apKeyInp" type="password" placeholder="Upload-Post API Key" value="' + esc(state.autopilot.apiKey) + '" class="w-full px-3.5 py-3 rounded-xl border border-[#D4D0C8]" />' +
-                  '<button id="btnSaveApCreds" type="button" class="w-full tap-btn bg-[#15803D] text-white">Save Key</button>' +
-                "</div>";
-              box.querySelector("#btnSaveApCreds").addEventListener("click", function () {
-                state.autopilot.profileUser = (box.querySelector("#apUserInp").value || "").trim();
-                state.autopilot.apiKey = (box.querySelector("#apKeyInp").value || "").trim();
-                saveState();
-                closeModal();
-                render();
-                showToast("Saved Upload-Post key");
-              });
-            });
+          keyModalBtn.addEventListener("click", openAutopilotKeysModal);
+        }
+
+        const skipBtn = panel.querySelector("#btnSkipWinnerPick");
+        if (skipBtn) {
+          skipBtn.addEventListener("click", function () {
+            const ranked = rankBanditArms(null);
+            if (!ranked.length) return;
+            state.autopilot.skippedArms = state.autopilot.skippedArms || {};
+            state.autopilot.skippedArms[ranked[0].arm.armId] = true;
+            if (Object.keys(state.autopilot.skippedArms).length >= BANDIT_ARMS.length) {
+              state.autopilot.skippedArms = {};
+            }
+            saveState();
+            syncAutopilotConfigToWorker();
+            render();
+            showToast("Rotated to next top-scoring post");
+          });
+        }
+
+        const runNowBtn = panel.querySelector("#btnRunAlgorithmNow");
+        if (runNowBtn) {
+          runNowBtn.addEventListener("click", function () {
+            const ranked = rankBanditArms(null);
+            if (!ranked.length) return;
+            const pick = ranked[0].arm;
+            const ap = state.autopilot;
+            if (IS_LIVE_CLOUDFLARE && ((ap.profileUser && ap.apiKey) || ap.webhookUrl)) {
+              showToast("Publishing algorithm pick across enabled channels...");
+              fetch(window.location.origin + "/api/admin/autopilot/run-now", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({ armId: pick.armId })
+              })
+                .then(function (r) { return r.json(); })
+                .then(function (d) {
+                  if (d && d.ok) {
+                    pullRemoteDashboardIfLive();
+                    showToast("Published: " + pick.appName + " — " + pick.label);
+                  } else {
+                    copyText(buildArmFullPost(pick), "Copied winner post (check API key for live push)");
+                  }
+                })
+                .catch(function () {
+                  copyText(buildArmFullPost(pick), "Copied winner post + tracked link!");
+                });
+            } else {
+              state.refStats[pick.ref] = state.refStats[pick.ref] || { runs: 0, visits: 0, touches: 0, lastPostedAt: 0 };
+              state.refStats[pick.ref].runs += 1;
+              state.refStats[pick.ref].lastPostedAt = Date.now();
+              saveState();
+              render();
+              copyText(buildArmFullPost(pick), "Copied algorithm's #1 post + tracked link!");
+            }
+          });
+        }
+
+        const addUrlBtn = panel.querySelector("#btnAddVaultUrl");
+        if (addUrlBtn) {
+          addUrlBtn.addEventListener("click", function () {
+            const inp = panel.querySelector("#vaultVideoUrlInp");
+            const val = (inp && inp.value || "").trim();
+            if (!val || !/^https?:\/\//i.test(val)) {
+              showToast("Paste an https:// .mp4 video link first");
+              return;
+            }
+            const item = {
+              id: "vid-" + Date.now().toString(36),
+              appId: appId,
+              name: val.split("/").pop().slice(0, 40) || (appId + ".mp4"),
+              url: val,
+              addedAt: Date.now()
+            };
+            state.mediaVault.push(item);
+            inp.value = "";
+            saveState();
+            syncRemoteIfLive("/api/admin/media-url", item);
+            render();
+            showToast("Added video to 24/7 Cron Vault");
           });
         }
 
         const fileInp = panel.querySelector("#videoFileInput");
         if (fileInp) {
           fileInp.addEventListener("change", function () {
-            if (fileInp.files && fileInp.files[0]) {
+            if (fileInp.files && fileInp.files.length) {
               attachedVideoFile = fileInp.files[0];
-              render();
-              showToast("Attached " + attachedVideoFile.name);
+              if (IS_LIVE_CLOUDFLARE) {
+                const files = Array.from(fileInp.files);
+                showToast("Saving " + files.length + " video(s) to 24/7 Cron Vault...");
+                Promise.all(files.map(function (f) {
+                  const fd = new FormData();
+                  fd.append("appId", appId);
+                  fd.append("video", f, f.name);
+                  return fetch(window.location.origin + "/api/media/upload", { method: "POST", body: fd })
+                    .then(function (r) { return r.json(); })
+                    .catch(function () { return null; });
+                })).then(function (results) {
+                  const okItems = results.filter(function (x) { return x && x.ok && x.item; }).map(function (x) { return x.item; });
+                  if (okItems.length) {
+                    okItems.forEach(function (it) { state.mediaVault.push(it); });
+                    saveState();
+                    render();
+                    showToast("Saved " + okItems.length + " MP4(s) to 24/7 Vault!");
+                  } else {
+                    render();
+                    showToast("Attached " + attachedVideoFile.name + " (ready to post)");
+                  }
+                });
+              } else {
+                render();
+                showToast("Attached " + attachedVideoFile.name);
+              }
             }
           });
         }
@@ -1252,15 +1656,16 @@
               return;
             }
             if (!ap.profileUser || !ap.apiKey) {
-              showToast("Tap 'Paste API Key' once first");
+              openAutopilotKeysModal();
+              showToast("Paste your Upload-Post API key once first");
               return;
             }
             if (!attachedVideoFile) {
-              showToast("Tap '1. Pick Saved MP4' first");
+              showToast("Tap '+ Drop MP4s' first");
               return;
             }
             if (!IS_LIVE_CLOUDFLARE) {
-              showToast("Upload Hub Zip to Cloudflare to send live MP4s");
+              showToast("Upload Hub Zip to Launch repo to send live MP4s");
               return;
             }
             const fd = new FormData();
@@ -1322,6 +1727,7 @@
 
         const sortedTouched = propsWithCounts.slice().sort(function (a, b) { return b.count - a.count; });
         const untouchedOnly = propsWithCounts.filter(function (p) { return p.count === 0; });
+        const rankedAppPosts = rankBanditArms(appId);
 
         let listContent = "";
         if (sub === "top") {
@@ -1338,6 +1744,21 @@
                     '<div class="w-full h-2.5 bg-[#ECE9E2] rounded-full overflow-hidden">' +
                       '<div class="h-full rounded-full transition-all" style="width:' + pct + "%;background:" + meta.barColor + '"></div>' +
                     "</div>" +
+                  "</div>"
+                );
+              }).join("") +
+            "</div>";
+        } else if (sub === "posts") {
+          listContent =
+            '<div class="card-crisp p-3.5 space-y-2.5">' +
+              rankedAppPosts.map(function (item) {
+                return (
+                  '<div class="flex items-center justify-between gap-2 py-2 border-b border-[#ECE9E2] last:border-b-0">' +
+                    '<div class="min-w-0">' +
+                      '<div class="text-[17px] font-bold text-[#111827] truncate">' + esc(item.arm.label) + "</div>" +
+                      '<div class="text-[14px] text-[#374151]">' + item.visits + " visits · " + item.touches + " toy touches · posted " + item.runs + "x</div>" +
+                    "</div>" +
+                    '<span class="px-2.5 py-1 rounded-lg bg-[#F0FDF4] border border-[#86EFAC] text-[#14532D] font-extrabold text-[15px] flex-shrink-0">' + item.score + "</span>" +
                   "</div>"
                 );
               }).join("") +
@@ -1359,7 +1780,7 @@
         } else {
           listContent =
             '<div class="card-crisp p-4 space-y-3">' +
-              '<p class="text-[17px] text-[#374151]">Verify that family IPs are ignored while real public taps count (blocked family taps on ' + esc(meta.name) + ": <strong>" + app.mutedBlocked + "</strong>):</p>" +
+              '<p class="text-[17px] text-[#374151]">Verify that family IPs are ignored while real public taps train the post algorithm (blocked family taps on ' + esc(meta.name) + ": <strong>" + app.mutedBlocked + "</strong>):</p>" +
               '<select id="simPropSelect" aria-label="Choose button to test" class="w-full px-3.5 py-3 rounded-xl border border-[#D4D0C8] font-bold bg-white">' +
                 meta.props.map(function (p) {
                   return '<option value="' + p.id + '">' + esc(p.name) + "</option>";
@@ -1385,15 +1806,16 @@
             "</div>" +
           "</div>" +
 
-          '<div class="grid grid-cols-3 gap-1.5">' +
+          '<div class="grid grid-cols-4 gap-1.5">' +
             [
-              { id: "top", label: "Top Touched" },
-              { id: "untouched", label: "Untouched (" + untouchedOnly.length + ")" },
-              { id: "test", label: "Test Filter" }
+              { id: "top", label: "Touches" },
+              { id: "posts", label: "Top Posts" },
+              { id: "untouched", label: "0-Touch (" + untouchedOnly.length + ")" },
+              { id: "test", label: "Test" }
             ].map(function (s) {
               const on = sub === s.id;
               return (
-                '<button type="button" data-act-sub="' + s.id + '" class="sub-pill px-2 border ' +
+                '<button type="button" data-act-sub="' + s.id + '" class="sub-pill px-1.5 border text-[15px] ' +
                   (on ? "bg-[#111827] text-white border-[#111827]" : "bg-white text-[#111827] border-[#D4D0C8]") + '">' +
                   s.label +
                 "</button>"
@@ -1434,13 +1856,19 @@
             }
             const selEl = panel.querySelector("#simPropSelect");
             const pid = selEl ? selEl.value : meta.props[0].id;
+            const activePost = meta.posts[app.postIdx] || meta.posts[0];
             if (totalTouchesFor(appId) === 0 || app.visits === 0) {
               app.visits += 1;
             }
             app.touches[pid] = (Number(app.touches[pid]) || 0) + 1;
+            if (activePost && !activePost.isBio) {
+              state.refStats[activePost.ref] = state.refStats[activePost.ref] || { runs: 1, visits: 0, touches: 0, lastPostedAt: 0 };
+              state.refStats[activePost.ref].visits += 1;
+              state.refStats[activePost.ref].touches += 1;
+            }
             saveState();
             render();
-            showToast("Counted real visitor touch!");
+            showToast("Counted visitor + boosted post score!");
           });
         }
 
@@ -1450,6 +1878,7 @@
             app.visits = 0;
             app.mutedBlocked = 0;
             meta.props.forEach(function (p) { app.touches[p.id] = 0; });
+            meta.posts.forEach(function (p) { delete state.refStats[p.ref]; });
             saveState();
             render();
             showToast("Reset " + meta.name + " counters to 0");

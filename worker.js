@@ -1,11 +1,104 @@
-// === 3-APP LAUNCH & MAINTENANCE HUB | CLOUDFLARE WORKER (worker.js) ===
-// Connects via GitHub + wrangler.jsonc so Cloudflare enables Worker execution & HUB_KV Bindings.
+// === 3-APP LAUNCH & ALGORITHMIC AUTOPILOT HUB | CLOUDFLARE WORKER (worker.js) ===
+// Runs 24/7 at $0/mo on Cloudflare Workers + Cron Triggers + HUB_KV.
 
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
   "Access-Control-Allow-Headers": "Content-Type"
 };
+
+const BANDIT_CATALOG = [
+  {
+    armId: "kidsdesk:fb-group-story",
+    appId: "kidsdesk",
+    appName: "kidsDesk",
+    ref: "fb-group-story",
+    label: "Honest Anti-Tablet Post",
+    defaultUrl: "https://kidsdesk.alongwithyou.app",
+    text: "Honestly, I have reservations about tablets myself. I moved my family out to rural Hawai'i to get away from the noise and the chaos, not add to it.\n\nMost kids' apps are built like little slot machines to keep them glued to a glass screen. I wanted the opposite—something calm enough to reach a kid who's already been absorbed by tablets and gaming, teach them something real, and then let them put it down and go outside.\n\nSo besides soil and writing books, I built kidsDesk. It opens free right in your browser with no download, no ads, and no chat rooms. Kids can read illustrated stories aloud, see how fractions actually balance on a scale, make and print their own paper book to color at the table, and when the timer's up, the desk goes to sleep.\n\nTry it free here: {{LINK}}"
+  },
+  {
+    armId: "kidsdesk:fb-family-3apps",
+    appId: "kidsdesk",
+    appName: "kidsDesk",
+    ref: "fb-family-3apps",
+    label: "All 3 Spaces — 20 Minutes, Then Go Outside",
+    defaultUrl: "https://kidsdesk.alongwithyou.app",
+    text: "I'll be honest—even I hesitate before handing a screen to a kid. We moved to rural Hawai'i for real dirt, real books, and quiet, and most apps feel like the exact opposite of that.\n\nSo I built three calm, zero-ad browser spaces meant to be used for 20 minutes and put away:\n\n1. playRug (ages 2–5): Quiet watercolors, finger-tracing letters in sand, and 120 simple phonics books for first-time readers (https://playrug.alongwithyou.app/?ref=fb-family-3apps)\n2. kidsDesk (ages 4–12): A wooden desk with 200+ read-aloud stories, 120 early phonics readers, visual math blocks and fraction scales, a built-in shutoff timer, and a book maker you can print on paper ({{LINK}})\n3. backRoom (teens — still being built, feel free to poke around): Posable comic studios plus 30 step-by-step guides for fixing a real bike chain, skate bearings, a flat car tire, or things around the house (https://backroom.alongwithyou.app/?ref=fb-family-3apps)\n\nNo downloads, no logins, no ads."
+  },
+  {
+    armId: "kidsdesk:reel-dinner",
+    appId: "kidsdesk",
+    appName: "kidsDesk",
+    ref: "reel-dinner",
+    label: "20-Minute Dinner Prep Caption",
+    defaultUrl: "https://kidsdesk.alongwithyou.app",
+    text: "I don't love tablets either. That's why I built kidsDesk with a shutoff timer and books you can print out on paper—so when you genuinely need 20 quiet minutes to get dinner on the table, they're reading real stories or balancing fraction scales instead of zoning out on junk videos.\n\nOpens free in Safari or Chrome, zero ads: {{LINK}}"
+  },
+  {
+    armId: "kidsdesk:teacher-share",
+    appId: "kidsdesk",
+    appName: "kidsDesk",
+    ref: "teacher-share",
+    label: "Teachers, Tutors & Homeschool Parents",
+    defaultUrl: "https://kidsdesk.alongwithyou.app",
+    text: "After 20+ years teaching and coaching kids, I still prefer real paper and real dirt over screens. To me, a screen only earns its place when it makes a hard idea click faster so a kid can get back to real life.\n\nOn kidsDesk, kids watch 1/4 + 1/4 tip an actual balance scale, roll letter blends down a wooden ramp as one continuous sound, and read illustrated books with a clean 2-line reader. Works free in any browser with zero student logins or ads: {{LINK}}"
+  },
+  {
+    armId: "playrug:fb-preschool",
+    appId: "playrug",
+    appName: "playRug",
+    ref: "fb-preschool",
+    label: "Honest Anti-Tablet Preschool Post",
+    defaultUrl: "https://playrug.alongwithyou.app",
+    text: "I'll be the first to admit I don't think toddlers belong on tablets. We live out in rural Hawai'i, and I'd pick mud, wooden blocks, and a paper picture book over a screen every single day.\n\nStill, every parent hits those 15 minutes where you have to cook dinner or help an older kid. I built playRug—quiet watercolors, sand-tray letter tracing, and 120 gentle first-reader phonics books.\n\nZero ads, no login, opens free in your browser: {{LINK}}"
+  },
+  {
+    armId: "playrug:fb-first-readers",
+    appId: "playrug",
+    appName: "playRug",
+    ref: "fb-first-readers",
+    label: "120 Free First-Reader Phonics Books",
+    defaultUrl: "https://playrug.alongwithyou.app",
+    text: "I'm pretty old-school about screens, so when I wrote and illustrated 120 First Reader and Step-2 phonics books for playRug, I stripped out all the hyper cartoon noise—just step-by-step decodable words, warm watercolor pages, pure letter sounds, and sand-tray tracing.\n\n100% free in your browser with zero sign-up: {{LINK}}"
+  },
+  {
+    armId: "playrug:reel-moon",
+    appId: "playrug",
+    appName: "playRug",
+    ref: "reel-moon",
+    label: "Quiet Bedtime & Moon Telescope",
+    defaultUrl: "https://playrug.alongwithyou.app",
+    text: "Most toddler apps wind kids up right when they need to slow down. On playRug, there are no flashing points or buzzers—just quiet watercolors, a brass window telescope looking out at the moon, and a silk Goodnight Curtain when it's time to put the screen away.\n\nOpens free in Safari or Chrome, zero ads: {{LINK}}"
+  },
+  {
+    armId: "backroom:fb-teen-preview",
+    appId: "backroom",
+    appName: "backRoom",
+    ref: "fb-teen-preview",
+    label: "Pulling Teens Back Into Real Life",
+    defaultUrl: "https://backroom.alongwithyou.app",
+    text: "I moved to rural Hawai'i to get away from endless noise, and watching what scrolling feeds and grind-heavy games do to teenagers made me want to build the exact opposite.\n\nbackRoom hands teens tools that send them back out into the real world: 30 step-by-step guides for fixing their own bike chain, skateboard bearings, flat car tire, or tripped breaker, plus posable comic studios.\n\nStill being built—try what's live free (zero ads, no login): {{LINK}}"
+  },
+  {
+    armId: "backroom:reel-diy",
+    appId: "backroom",
+    appName: "backRoom",
+    ref: "reel-diy",
+    label: "30 Real-Life Car, Bike & Home Fixes",
+    defaultUrl: "https://backroom.alongwithyou.app",
+    text: "A phone should help a teenager fix a dropped bike chain, check their own car oil, or jump-start a dead battery—not trap them scrolling for three hours.\n\nbackRoom is still being built, and all 30 illustrated skate, bike, car, and home fix-it walkthroughs are open free in your browser: {{LINK}}"
+  },
+  {
+    armId: "backroom:reel-comics",
+    appId: "backroom",
+    appName: "backRoom",
+    ref: "reel-comics",
+    label: "Make Comics Instead of Scrolling",
+    defaultUrl: "https://backroom.alongwithyou.app",
+    text: "Twenty minutes building your own manga or 1930s ink comic beats two hours of passive scrolling every time. No account, no ads, no download—early preview open free in your browser: {{LINK}}"
+  }
+];
 
 const MEM_STORE = {
   state: null,
@@ -16,32 +109,60 @@ function defaultHubState() {
   return {
     trackingMode: "prelaunch",
     mutedFamilyIps: 1,
+    autopilot: {
+      enabled: false,
+      cadence: "mwf",
+      profileUser: "",
+      apiKey: "",
+      webhookUrl: "",
+      autoReplyKeyword: "BOOK",
+      autoReplyEnabled: false,
+      fb: true,
+      ig: true,
+      yt: true,
+      tt: false,
+      skippedArms: {},
+      lastAutoPostAt: 0,
+      totalAutoPosts: 0
+    },
+    refStats: {},
+    mediaVault: [],
+    autopilotLog: [],
     apps: {
-      kidsdesk: { paused: false, crossLinks: true, specialOn: false, bannerText: "", cacheEpoch: 1, visits: 0, mutedBlocked: 0, touches: {}, crashes: [], inbox: [] },
-      playrug: { paused: false, crossLinks: true, specialOn: false, bannerText: "", cacheEpoch: 1, visits: 0, mutedBlocked: 0, touches: {}, crashes: [], inbox: [] },
-      backroom: { paused: false, crossLinks: true, specialOn: true, bannerText: "Still being built — feel free to try it!", cacheEpoch: 1, visits: 0, mutedBlocked: 0, touches: {}, crashes: [], inbox: [] }
+      kidsdesk: { url: "https://kidsdesk.alongwithyou.app", paused: false, crossLinks: true, specialOn: false, bannerText: "", cacheEpoch: 1, visits: 0, mutedBlocked: 0, touches: {}, crashes: [], inbox: [] },
+      playrug: { url: "https://playrug.alongwithyou.app", paused: false, crossLinks: true, specialOn: false, bannerText: "", cacheEpoch: 1, visits: 0, mutedBlocked: 0, touches: {}, crashes: [], inbox: [] },
+      backroom: { url: "https://backroom.alongwithyou.app", paused: false, crossLinks: true, specialOn: true, bannerText: "Still being built — feel free to try it!", cacheEpoch: 1, visits: 0, mutedBlocked: 0, touches: {}, crashes: [], inbox: [] }
     },
     gifts: {}
   };
 }
 
 async function loadHubState(env) {
+  let st = null;
   if (env && env.HUB_KV) {
-    const raw = await env.HUB_KV.get("hub_state_v1", "json");
-    if (raw) return raw;
+    st = await env.HUB_KV.get("hub_state_v1", "json");
   }
-  try {
-    const cacheHit = await caches.default.match("https://launch-hub.internal/hub_state_v1");
-    if (cacheHit) {
-      const parsed = await cacheHit.json();
-      if (parsed) {
-        MEM_STORE.state = parsed;
-        return parsed;
-      }
-    }
-  } catch (_e) {}
-  if (!MEM_STORE.state) MEM_STORE.state = defaultHubState();
-  return MEM_STORE.state;
+  if (!st) {
+    try {
+      const cacheHit = await caches.default.match("https://launch-hub.internal/hub_state_v1");
+      if (cacheHit) st = await cacheHit.json();
+    } catch (_e) {}
+  }
+  const base = defaultHubState();
+  if (!st || typeof st !== "object") {
+    MEM_STORE.state = base;
+    return base;
+  }
+  st.autopilot = Object.assign(base.autopilot, st.autopilot || {});
+  st.refStats = st.refStats || {};
+  st.mediaVault = Array.isArray(st.mediaVault) ? st.mediaVault : [];
+  st.autopilotLog = Array.isArray(st.autopilotLog) ? st.autopilotLog : [];
+  st.apps = st.apps || base.apps;
+  ["kidsdesk", "playrug", "backroom"].forEach(id => {
+    st.apps[id] = Object.assign(base.apps[id], st.apps[id] || {});
+  });
+  MEM_STORE.state = st;
+  return st;
 }
 
 async function saveHubState(env, st) {
@@ -98,7 +219,173 @@ function jsonResp(obj, status = 200) {
   });
 }
 
+function pickBanditWinner(st, forcedArmId) {
+  if (forcedArmId) {
+    const found = BANDIT_CATALOG.find(a => a.armId === forcedArmId);
+    if (found) return found;
+  }
+  const now = Date.now();
+  const statsMap = st.refStats || {};
+  const skipped = (st.autopilot && st.autopilot.skippedArms) || {};
+  let totalRuns = 0;
+  const appLast = { kidsdesk: 0, playrug: 0, backroom: 0 };
+
+  BANDIT_CATALOG.forEach(arm => {
+    const rs = statsMap[arm.ref] || {};
+    totalRuns += Number(rs.runs) || 0;
+    if ((Number(rs.lastPostedAt) || 0) > appLast[arm.appId]) {
+      appLast[arm.appId] = Number(rs.lastPostedAt) || 0;
+    }
+  });
+
+  let pool = BANDIT_CATALOG.filter(a => !skipped[a.armId]);
+  if (!pool.length) pool = BANDIT_CATALOG;
+
+  let best = pool[0];
+  let bestScore = -1e9;
+  pool.forEach((arm, idx) => {
+    const rs = statsMap[arm.ref] || {};
+    const runs = Number(rs.runs) || 0;
+    const visits = Number(rs.visits) || 0;
+    const touches = Number(rs.touches) || 0;
+    const lastAt = Number(rs.lastPostedAt) || 0;
+
+    const mean = (visits + 2 * touches + 1) / (runs + 2);
+    const explore = 1.35 * Math.sqrt(Math.log(totalRuns + 2) / (runs + 1));
+    const daysArm = lastAt > 0 ? (now - lastAt) / 86400000 : 999;
+    const cooldown = daysArm < 10 ? (10 - daysArm) * 0.45 : 0;
+    const daysApp = appLast[arm.appId] > 0 ? (now - appLast[arm.appId]) / 86400000 : 30;
+    const appBonus = Math.min(0.6, daysApp * 0.06);
+    const hasVid = (st.mediaVault || []).some(m => m.appId === arm.appId);
+    const score = mean + explore + appBonus + (hasVid ? 0.18 : 0) - cooldown + (BANDIT_CATALOG.length - idx) * 0.001;
+    if (score > bestScore) {
+      bestScore = score;
+      best = arm;
+    }
+  });
+  return best;
+}
+
+function mapPlatformNames(ap) {
+  const out = [];
+  if (ap.fb) out.push("facebook");
+  if (ap.ig) out.push("instagram");
+  if (ap.yt) out.push("youtube");
+  if (ap.tt) out.push("tiktok");
+  return out;
+}
+
+async function executeAutopilotPublish(env, st, forcedArmId, originBase) {
+  const ap = st.autopilot || {};
+  const arm = pickBanditWinner(st, forcedArmId);
+  const appCfg = st.apps[arm.appId] || {};
+  const baseUrl = (appCfg.url || arm.defaultUrl).replace(/\/+$/, "");
+  const trackedLink = baseUrl + "/?ref=" + encodeURIComponent(arm.ref);
+  const caption = arm.text.replace(/\{\{LINK\}\}/g, trackedLink);
+  const platforms = mapPlatformNames(ap);
+
+  const matchingVideos = (st.mediaVault || []).filter(m => m.appId === arm.appId);
+  const chosenVideo = matchingVideos.length
+    ? matchingVideos[(Number((st.refStats[arm.ref] || {}).runs) || 0) % matchingVideos.length]
+    : null;
+
+  let publishedOk = false;
+  let detail = "";
+
+  if (ap.apiKey && ap.profileUser && platforms.length) {
+    if (chosenVideo) {
+      const videoPublicUrl = chosenVideo.url.startsWith("http")
+        ? chosenVideo.url
+        : (originBase || "https://launch.cryptobotman.workers.dev").replace(/\/+$/, "") + chosenVideo.url;
+      const outFd = new FormData();
+      outFd.append("user", ap.profileUser);
+      outFd.append("title", caption);
+      platforms.forEach(p => outFd.append("platform[]", p));
+      outFd.append("video", videoPublicUrl);
+      const resp = await fetch("https://api.upload-post.com/api/upload", {
+        method: "POST",
+        headers: { "Authorization": "Apikey " + ap.apiKey },
+        body: outFd
+      });
+      publishedOk = resp.ok;
+      detail = "upload-post-video:" + resp.status;
+    } else {
+      const textPlats = platforms.filter(p => p === "facebook");
+      if (textPlats.length) {
+        const resp = await fetch("https://api.upload-post.com/api/upload_text", {
+          method: "POST",
+          headers: {
+            "Authorization": "Apikey " + ap.apiKey,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            user: ap.profileUser,
+            title: caption,
+            platform: textPlats
+          })
+        });
+        publishedOk = resp.ok;
+        detail = "upload-post-text:" + resp.status;
+      }
+    }
+  }
+
+  if (ap.webhookUrl && /^https:\/\//i.test(ap.webhookUrl)) {
+    try {
+      const wResp = await fetch(ap.webhookUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          appId: arm.appId,
+          ref: arm.ref,
+          label: arm.label,
+          caption: caption,
+          link: trackedLink,
+          videoUrl: chosenVideo ? chosenVideo.url : "",
+          platforms: platforms
+        })
+      });
+      if (wResp.ok) publishedOk = true;
+      detail = (detail ? detail + "|" : "") + "webhook:" + wResp.status;
+    } catch (_e) {}
+  }
+
+  if (publishedOk) {
+    st.refStats[arm.ref] = st.refStats[arm.ref] || { runs: 0, visits: 0, touches: 0, lastPostedAt: 0 };
+    st.refStats[arm.ref].runs = (Number(st.refStats[arm.ref].runs) || 0) + 1;
+    st.refStats[arm.ref].lastPostedAt = Date.now();
+    st.autopilot.lastAutoPostAt = Date.now();
+    st.autopilot.totalAutoPosts = (Number(st.autopilot.totalAutoPosts) || 0) + 1;
+    st.autopilotLog = (st.autopilotLog || []).slice(-29);
+    st.autopilotLog.push({
+      at: Date.now(),
+      armId: arm.armId,
+      label: arm.appName + " — " + arm.label,
+      detail: detail
+    });
+    await saveHubState(env, st);
+  }
+
+  return { ok: publishedOk, armId: arm.armId, label: arm.label, detail: detail || "no_credentials_or_media" };
+}
+
 export default {
+  async scheduled(_event, env, _ctx) {
+    const st = await loadHubState(env);
+    const ap = st.autopilot || {};
+    if (!ap.enabled) return;
+
+    const now = Date.now();
+    if (ap.lastAutoPostAt && (now - ap.lastAutoPostAt) < 20 * 3600 * 1000) return;
+
+    if (ap.cadence !== "daily") {
+      const dayUtc = new Date(now).getUTCDay(); // Mon=1, Wed=3, Fri=5
+      if (dayUtc !== 1 && dayUtc !== 3 && dayUtc !== 5) return;
+    }
+
+    await executeAutopilotPublish(env, st, null, "https://launch.cryptobotman.workers.dev");
+  },
+
   async fetch(request, env) {
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: CORS_HEADERS });
@@ -120,9 +407,17 @@ export default {
       });
     }
 
+    if (url.pathname === "/api/gift/verify" && request.method === "GET") {
+      const code = (url.searchParams.get("code") || "").trim().toUpperCase();
+      const st = await loadHubState(env);
+      const hit = st.gifts && st.gifts[code];
+      return jsonResp({ ok: Boolean(hit), code, credits: hit ? hit.credits : 0 });
+    }
+
     if (url.pathname === "/api/pulse" && request.method === "POST") {
       const body = await request.json().catch(() => ({}));
       const appId = ["kidsdesk", "playrug", "backroom"].includes(body.app) ? body.app : "kidsdesk";
+      const refTag = String(body.ref || "").trim().slice(0, 48);
       const st = await loadHubState(env);
       const app = st.apps[appId];
       const ipHash = await hashCallerIp(request, env);
@@ -142,10 +437,18 @@ export default {
 
       if (body.type === "visit") {
         app.visits = (app.visits || 0) + 1;
+        if (refTag) {
+          st.refStats[refTag] = st.refStats[refTag] || { runs: 0, visits: 0, touches: 0, lastPostedAt: 0 };
+          st.refStats[refTag].visits = (Number(st.refStats[refTag].visits) || 0) + 1;
+        }
       } else if (body.type === "touch" && body.prop) {
         const key = String(body.prop).slice(0, 48);
         app.touches = app.touches || {};
         app.touches[key] = (app.touches[key] || 0) + 1;
+        if (refTag) {
+          st.refStats[refTag] = st.refStats[refTag] || { runs: 0, visits: 0, touches: 0, lastPostedAt: 0 };
+          st.refStats[refTag].touches = (Number(st.refStats[refTag].touches) || 0) + 1;
+        }
       } else if (body.type === "crash") {
         app.crashes = (app.crashes || []).slice(-19);
         app.crashes.push({ button: String(body.button || "Button").slice(0, 40), reason: String(body.reason || "Error").slice(0, 120) });
@@ -159,7 +462,147 @@ export default {
       const ipHash = await hashCallerIp(request, env);
       await muteIpForever(env, st, ipHash);
       await saveHubState(env, st);
-      return jsonResp({ ok: true, trackingMode: st.trackingMode, mutedFamilyIps: st.mutedFamilyIps || 1, apps: st.apps });
+      const safeAutopilot = Object.assign({}, st.autopilot, {
+        apiKey: st.autopilot && st.autopilot.apiKey ? "saved" : ""
+      });
+      return jsonResp({
+        ok: true,
+        trackingMode: st.trackingMode,
+        mutedFamilyIps: st.mutedFamilyIps || 1,
+        autopilot: safeAutopilot,
+        refStats: st.refStats || {},
+        mediaVault: st.mediaVault || [],
+        autopilotLog: st.autopilotLog || [],
+        apps: st.apps
+      });
+    }
+
+    if (url.pathname === "/api/admin/autopilot" && request.method === "POST") {
+      const body = await request.json().catch(() => ({}));
+      const st = await loadHubState(env);
+      if (body.autopilot && typeof body.autopilot === "object") {
+        const incoming = body.autopilot;
+        const prevKey = st.autopilot.apiKey;
+        st.autopilot = Object.assign(st.autopilot, incoming);
+        if (incoming.apiKey === "saved" || !incoming.apiKey) {
+          st.autopilot.apiKey = prevKey;
+        }
+        await saveHubState(env, st);
+      }
+      return jsonResp({ ok: true });
+    }
+
+    if (url.pathname === "/api/admin/autopilot/run-now" && request.method === "POST") {
+      const body = await request.json().catch(() => ({}));
+      const st = await loadHubState(env);
+      const res = await executeAutopilotPublish(env, st, body.armId || null, url.origin);
+      return jsonResp(res, res.ok ? 200 : 400);
+    }
+
+    if (url.pathname === "/api/admin/autocomment" && request.method === "POST") {
+      const body = await request.json().catch(() => ({}));
+      const st = await loadHubState(env);
+      const ap = st.autopilot || {};
+      if (!ap.apiKey || !ap.profileUser) {
+        return jsonResp({ ok: false, error: "Save Upload-Post key first" }, 400);
+      }
+      const code = "GIFT-AUTO350";
+      st.gifts = st.gifts || {};
+      st.gifts[code] = { credits: 350, createdAt: Date.now() };
+      await saveHubState(env, st);
+      const giftLink = "https://kidsdesk.alongwithyou.app/?gift=" + code + "&ref=auto-comment";
+      const replyMsg = "Here is your free 350-credit Bookmaker pass for kidsDesk (opens right in your browser with zero ads or login): " + giftLink;
+      try {
+        const r = await fetch("https://api.upload-post.com/api/uploadposts/autodms/rules", {
+          method: "POST",
+          headers: {
+            "Authorization": "Apikey " + ap.apiKey,
+            "Content-Type": "application/json"
+          },
+          body: JSON.stringify({
+            user: ap.profileUser,
+            keyword: String(body.keyword || "BOOK").toUpperCase(),
+            message: replyMsg
+          })
+        });
+        return jsonResp({ ok: r.ok, status: r.status });
+      } catch (_e) {
+        return jsonResp({ ok: false }, 502);
+      }
+    }
+
+    if (url.pathname === "/api/admin/media-url" && request.method === "POST") {
+      const body = await request.json().catch(() => ({}));
+      const st = await loadHubState(env);
+      if (body.url && /^https?:\/\//i.test(body.url)) {
+        st.mediaVault = st.mediaVault || [];
+        st.mediaVault.push({
+          id: String(body.id || ("vid-" + Date.now())),
+          appId: ["kidsdesk", "playrug", "backroom"].includes(body.appId) ? body.appId : "kidsdesk",
+          name: String(body.name || "clip.mp4").slice(0, 60),
+          url: String(body.url),
+          addedAt: Date.now()
+        });
+        await saveHubState(env, st);
+      }
+      return jsonResp({ ok: true });
+    }
+
+    if (url.pathname === "/api/media/upload" && request.method === "POST") {
+      const fd = await request.formData();
+      const appId = ["kidsdesk", "playrug", "backroom"].includes(fd.get("appId")) ? fd.get("appId") : "kidsdesk";
+      const file = fd.get("video");
+      if (!file || typeof file.arrayBuffer !== "function") {
+        return jsonResp({ ok: false, error: "Missing video file" }, 400);
+      }
+      const buf = await file.arrayBuffer();
+      if (buf.byteLength > 22 * 1024 * 1024) {
+        return jsonResp({ ok: false, error: "Keep Vault clips under 22 MB" }, 413);
+      }
+      const id = "clip-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 6);
+      const mime = file.type || "video/mp4";
+      if (env && env.HUB_KV) {
+        await env.HUB_KV.put("media_blob_" + id, buf, { metadata: { mime } });
+      }
+      try {
+        await caches.default.put(
+          "https://launch-hub.internal/media/" + id,
+          new Response(buf, { headers: { "Content-Type": mime, "Cache-Control": "public, max-age=31536000" } })
+        );
+      } catch (_e) {}
+
+      const st = await loadHubState(env);
+      const item = {
+        id,
+        appId,
+        name: String(file.name || (id + ".mp4")).slice(0, 60),
+        url: "/api/media/" + id + ".mp4",
+        addedAt: Date.now()
+      };
+      st.mediaVault = st.mediaVault || [];
+      st.mediaVault.push(item);
+      await saveHubState(env, st);
+      return jsonResp({ ok: true, item });
+    }
+
+    if (url.pathname.startsWith("/api/media/") && request.method === "GET") {
+      const id = url.pathname.replace("/api/media/", "").replace(/\.[a-z0-9]+$/i, "");
+      try {
+        const cHit = await caches.default.match("https://launch-hub.internal/media/" + id);
+        if (cHit) return cHit;
+      } catch (_e) {}
+      if (env && env.HUB_KV) {
+        const { value, metadata } = await env.HUB_KV.getWithMetadata("media_blob_" + id, "arrayBuffer");
+        if (value) {
+          return new Response(value, {
+            headers: {
+              "Content-Type": (metadata && metadata.mime) || "video/mp4",
+              "Cache-Control": "public, max-age=31536000"
+            }
+          });
+        }
+      }
+      return new Response("Clip Not Found", { status: 404 });
     }
 
     if (url.pathname === "/api/admin/mode" && request.method === "POST") {
@@ -179,6 +622,7 @@ export default {
       const st = await loadHubState(env);
       if (body.app && st.apps[body.app] && body.config) {
         Object.assign(st.apps[body.app], {
+          url: String(body.config.url || st.apps[body.app].url || ""),
           paused: Boolean(body.config.paused),
           crossLinks: body.config.crossLinks !== false,
           specialOn: Boolean(body.config.specialOn),
@@ -195,7 +639,7 @@ export default {
       const st = await loadHubState(env);
       if (body.code) {
         st.gifts = st.gifts || {};
-        st.gifts[body.code] = { credits: Number(body.credits) || 350, createdAt: Date.now() };
+        st.gifts[String(body.code).toUpperCase()] = { credits: Number(body.credits) || 350, createdAt: Date.now() };
         await saveHubState(env, st);
       }
       return jsonResp({ ok: true });
@@ -203,18 +647,21 @@ export default {
 
     if (url.pathname === "/api/autopost" && request.method === "POST") {
       const incoming = await request.formData();
-      const apiKey = String(incoming.get("apiKey") || "").trim();
-      const profileUser = String(incoming.get("profileUser") || "").trim();
+      const st = await loadHubState(env);
+      let apiKey = String(incoming.get("apiKey") || "").trim();
+      if (!apiKey || apiKey === "saved") apiKey = (st.autopilot && st.autopilot.apiKey) || "";
+      const profileUser = String(incoming.get("profileUser") || (st.autopilot && st.autopilot.profileUser) || "").trim();
       const title = String(incoming.get("title") || "").trim();
       const platforms = String(incoming.get("platforms") || "").split(",").map(s => s.trim()).filter(Boolean);
       const video = incoming.get("video");
       if (!apiKey || !profileUser || !video || !platforms.length) {
         return jsonResp({ ok: false, error: "Missing Upload-Post key, profile, platforms, or video file" }, 400);
       }
+      const platMap = { fb: "facebook", ig: "instagram", yt: "youtube", tt: "tiktok" };
       const outFd = new FormData();
       outFd.append("user", profileUser);
       outFd.append("title", title);
-      platforms.forEach(p => outFd.append("platform[]", p));
+      platforms.forEach(p => outFd.append("platform[]", platMap[p] || p));
       outFd.append("video", video);
       const upResp = await fetch("https://api.upload-post.com/api/upload", {
         method: "POST",

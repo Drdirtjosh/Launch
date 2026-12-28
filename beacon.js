@@ -1,13 +1,25 @@
-/* === 3-App Launch & Maintenance Hub Drop-In Beacon (kidsDesk, playRug, backRoom) === */
+/* === 3-App Launch & Autopilot Attribution Beacon (kidsDesk, playRug, backRoom) === */
 (function () {
   var scriptEl = document.currentScript || document.querySelector('script[data-app]');
   var appId = (scriptEl && scriptEl.getAttribute('data-app') || 'kidsdesk').toLowerCase();
-  var hubOrigin = scriptEl && scriptEl.src ? new URL(scriptEl.src).origin : 'https://launch-hub.cryptobotman.workers.dev';
+  var hubOrigin = scriptEl && scriptEl.src ? new URL(scriptEl.src).origin : 'https://launch.cryptobotman.workers.dev';
+  var refKey = 'hub_active_ref_' + appId;
+  var activeRef = '';
+
+  try {
+    var urlRef = new URLSearchParams(location.search).get('ref') || '';
+    if (urlRef) {
+      activeRef = urlRef.slice(0, 48);
+      sessionStorage.setItem(refKey, activeRef);
+    } else {
+      activeRef = sessionStorage.getItem(refKey) || '';
+    }
+  } catch (_e) {}
 
   function sendPulse(payload) {
     try {
       var url = hubOrigin + '/api/pulse';
-      var body = JSON.stringify(Object.assign({ app: appId, href: location.pathname + location.search }, payload));
+      var body = JSON.stringify(Object.assign({ app: appId, ref: activeRef, href: location.pathname + location.search }, payload));
       if (navigator.sendBeacon) {
         navigator.sendBeacon(url, new Blob([body], { type: 'application/json' }));
       } else {
@@ -60,7 +72,7 @@
       .catch(function () {});
   } catch (_e) {}
 
-  sendPulse({ type: 'visit', ref: new URLSearchParams(location.search).get('ref') || '' });
+  sendPulse({ type: 'visit' });
 
   document.addEventListener('pointerdown', function (e) {
     var t = e.target && e.target.closest ? e.target.closest('[data-track], [data-prop], [data-room], button, a, [role="button"], [id]') : null;
