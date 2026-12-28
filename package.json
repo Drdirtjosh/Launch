@@ -1,0 +1,10 @@
+{
+  "name": "launch-hub",
+  "version": "2.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "postinstall": "node -e \"require('fs').writeFileSync('.assetsignore','_worker.js\\nworker.js\\nwrangler.jsonc\\npackage.json\\n')\"",
+    "build": "node -e \"require('fs').writeFileSync('.assetsignore','_worker.js\\nworker.js\\nwrangler.jsonc\\npackage.json\\n')\""
+  }
+}

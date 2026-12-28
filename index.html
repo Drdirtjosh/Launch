@@ -1,0 +1,1475 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Launch Hub" />
+  <meta name="theme-color" content="#F6F4EF" />
+  <link rel="manifest" href="manifest.json" />
+  <title>index</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/qrcode-generator@1.4.4/qrcode.min.js"></script>
+  <style>
+    :root {
+      --bg-paper: #F6F4EF;
+      --bg-card: #FFFFFF;
+      --ink-main: #111827;
+      --ink-sub: #374151;
+      --border-crisp: #D4D0C8;
+    }
+    * {
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      background: var(--bg-paper);
+      color: var(--ink-main);
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
+      font-size: 17px;
+      line-height: 1.38;
+      overscroll-behavior-y: none;
+    }
+    .safe-shell {
+      min-height: 100dvh;
+      max-width: 640px;
+      margin: 0 auto;
+      display: flex;
+      flex-direction: column;
+      padding-top: env(safe-area-inset-top, 0px);
+      padding-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    .card-crisp {
+      background: var(--bg-card);
+      border: 1.5px solid var(--border-crisp);
+      border-radius: 18px;
+      box-shadow: 0 2px 6px rgba(17, 24, 39, 0.04);
+    }
+    .tap-btn {
+      min-height: 48px;
+      border-radius: 14px;
+      font-weight: 700;
+      font-size: 17px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      transition: transform 0.08s ease, background-color 0.14s ease;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .tap-btn:active {
+      transform: scale(0.97);
+    }
+    .ios-switch {
+      position: relative;
+      width: 60px;
+      height: 36px;
+      border-radius: 999px;
+      background: #CBD5E1;
+      transition: background-color 0.18s ease;
+      flex-shrink: 0;
+      cursor: pointer;
+      border: none;
+      padding: 0;
+    }
+    .ios-switch[aria-checked="true"] {
+      background: #15803D;
+    }
+    .ios-switch-knob {
+      position: absolute;
+      top: 3px;
+      left: 3px;
+      width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      background: #FFFFFF;
+      box-shadow: 0 2px 5px rgba(0, 0, 0, 0.22);
+      transition: transform 0.18s ease;
+    }
+    .ios-switch[aria-checked="true"] .ios-switch-knob {
+      transform: translateX(24px);
+    }
+    .tab-pill {
+      min-height: 48px;
+      font-size: 17px;
+      font-weight: 700;
+      border-radius: 12px;
+      transition: all 0.14s ease;
+    }
+    .sub-pill {
+      min-height: 44px;
+      font-size: 16px;
+      font-weight: 700;
+      border-radius: 11px;
+      transition: all 0.14s ease;
+    }
+    textarea, input, select {
+      font-size: 17px !important;
+      color: #111827;
+    }
+  </style>
+</head>
+<body>
+  <div class="safe-shell">
+    <!-- TOP BAR -->
+    <header class="px-4 py-2.5 flex items-center justify-between gap-2 border-b border-[#DEDAD2] bg-[#F6F4EF] sticky top-0 z-20">
+      <div class="flex items-center gap-2 min-w-0">
+        <button id="btnBackHome" type="button" class="hidden tap-btn px-3.5 bg-white border border-[#C8C3B8] text-[#111827] text-[17px]">
+          ← All
+        </button>
+        <h1 id="headerTitle" class="text-[21px] font-extrabold tracking-tight text-[#111827] truncate">
+          3-App Hub
+        </h1>
+      </div>
+
+      <div class="flex items-center gap-2 flex-shrink-0">
+        <a id="btnOpenLiveApp" href="https://kidsdesk.alongwithyou.app" target="_blank" rel="noopener" class="hidden tap-btn px-3.5 bg-white border border-[#C8C3B8] text-[#111827] text-[16px] no-underline">
+          Open ↗
+        </a>
+        <button id="btnModeToggle" type="button" class="tap-btn px-3.5 text-[15px] border">
+          <span id="modeDot" class="w-3 h-3 rounded-full inline-block"></span>
+          <span id="modeLabel">Pre-Launch</span>
+        </button>
+      </div>
+    </header>
+
+    <!-- MAIN CONTENT AREA -->
+    <main id="mainStage" class="flex-1 flex flex-col px-4 py-3 gap-3">
+      <!-- Populated dynamically with zero flicker -->
+    </main>
+
+    <!-- BOTTOM QUICK APP BAR -->
+    <nav id="bottomNav" class="px-3 py-2 border-t border-[#DEDAD2] bg-[#F6F4EF] grid grid-cols-4 gap-2 sticky bottom-0 z-20">
+      <button type="button" data-nav="home" class="nav-jump tap-btn min-h-[46px] text-[16px] rounded-xl">
+        All
+      </button>
+      <button type="button" data-nav="kidsdesk" class="nav-jump tap-btn min-h-[46px] text-[16px] rounded-xl">
+        kidsDesk
+      </button>
+      <button type="button" data-nav="playrug" class="nav-jump tap-btn min-h-[46px] text-[16px] rounded-xl">
+        playRug
+      </button>
+      <button type="button" data-nav="backroom" class="nav-jump tap-btn min-h-[46px] text-[16px] rounded-xl">
+        backRoom
+      </button>
+    </nav>
+  </div>
+
+  <!-- MODAL SHEET (Zero clutter — used for Banner Edit, Mode Confirm, QR, API Key, Inbox, Crash Log) -->
+  <div id="modalBackdrop" class="fixed inset-0 bg-black/50 z-40 hidden items-end sm:items-center justify-center p-3">
+    <div class="bg-white w-full max-w-[500px] rounded-2xl border-2 border-[#D4D0C8] p-5 shadow-xl max-h-[88dvh] overflow-y-auto">
+      <div class="flex items-center justify-between gap-3 mb-3">
+        <h2 id="modalTitle" class="text-[21px] font-extrabold text-[#111827]">Details</h2>
+        <button id="btnCloseModal" type="button" class="tap-btn px-4 min-h-[44px] bg-[#F3F4F6] text-[#111827] text-[17px]">
+          Done
+        </button>
+      </div>
+      <div id="modalBody" class="text-[17px] text-[#111827]"></div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toastBar" class="fixed bottom-20 left-1/2 -translate-x-1/2 z-50 hidden bg-[#111827] text-white px-5 py-3 rounded-2xl shadow-lg text-[17px] font-bold max-w-[92vw] text-center"></div>
+
+  <script>
+    document.title = "3-App Launch Hub";
+
+    (function () {
+      const STORAGE_KEY = "josh_3app_launch_hub_v1";
+      const VIDEO_STUDIO_URL = "https://tiny-credit-4161.cryptobotman.workers.dev";
+      const IS_LIVE_CLOUDFLARE = /\.(pages\.dev|workers\.dev|alongwithyou\.app)$/i.test(window.location.hostname);
+
+      const APP_META = {
+        kidsdesk: {
+          id: "kidsdesk",
+          name: "kidsDesk",
+          ages: "Ages 4–12",
+          version: "v207",
+          accentBg: "#DCFCE7",
+          accentText: "#14532D",
+          accentBorder: "#86EFAC",
+          barColor: "#15803D",
+          defaultUrl: "https://kidsdesk.alongwithyou.app",
+          specialLabel: "AI Cost Brake",
+          specialSub: "Pauses paid AI book/voice spending; free books stay open",
+          props: [
+            { id: "open_book", name: "Open Book (Create / Stories)" },
+            { id: "kids_library", name: "Kids Library (200 Books)" },
+            { id: "crayons_paint", name: "Crayons & Paint Studio" },
+            { id: "comp_book", name: "Composition Book (Packs)" },
+            { id: "calculator", name: "Solar Block Calculator" },
+            { id: "learning_center", name: "Hacky Sack (Learning Center)" },
+            { id: "gamebox", name: "gameBox Arcade" },
+            { id: "name_tag", name: "Wooden Name Tag & Orbie" }
+          ],
+          posts: [
+            {
+                        "label": "Honest Anti-Tablet Post (Main Group Post)",
+                        "ref": "fb-group-story",
+                        "supportsKidName": true,
+                        "text": "Honestly, I have reservations about tablets myself. I moved my family out to rural Hawai'i to get away from the noise and the chaos, not add to it.\n\nMost kids' apps are built like little slot machines to keep them glued to a glass screen. I wanted the opposite—something calm enough to reach a kid who's already been absorbed by tablets and gaming, teach them something real, and then let them put it down and go outside.\n\nSo besides soil and writing books, I built kidsDesk. It opens free right in your browser with no download, no ads, and no chat rooms. Kids can read illustrated stories aloud, see how fractions actually balance on a scale, make and print their own paper book to color at the table, and when the timer's up, the desk goes to sleep.\n\nIf you're even a little curious, try it here: {{LINK}}\n\nDrop your kid's first name in the comments and I'll reply with a link that puts their name right on the wooden name tag."
+            },
+            {
+                        "label": "All 3 Spaces — 20 Minutes, Then Go Outside",
+                        "ref": "fb-family-3apps",
+                        "supportsKidName": true,
+                        "text": "I'll be honest—even I hesitate before handing a screen to a kid. We moved to rural Hawai'i for real dirt, real books, and quiet, and most apps feel like the exact opposite of that.\n\nSo I built three calm, zero-ad browser spaces meant to be used for 20 minutes and put away:\n\n1. playRug (ages 2–5): Quiet watercolors, finger-tracing letters in sand, and 60 simple phonics books for first-time readers (https://playrug.alongwithyou.app/?ref=fb-family-3apps)\n2. kidsDesk (ages 4–12): A wooden desk with 200+ read-aloud stories, visual math blocks and fraction scales, a built-in shutoff timer, and a book maker you can print on paper ({{LINK}})\n3. backRoom (teens — still being built, feel free to poke around): Posable comic studios plus 30 step-by-step guides for fixing a real bike chain, skate bearings, a flat car tire, or things around the house (https://backroom.alongwithyou.app/?ref=fb-family-3apps)\n\nNo downloads, no logins, no ads. Just tools that respect your kid's head."
+            },
+            {
+                        "label": "Friends & Family Wall Post (Personal Voice)",
+                        "ref": "fb-friends",
+                        "supportsKidName": true,
+                        "text": "Besides poetry, soil, and writing, I've been working on something very special—even though anyone who knows me knows how hesitant I am about screens and tablets.\n\nI wanted to build a calm wooden desk that could engage a kid who's been pulled into tablets and the gaming world, get them reading and making real books you can print on paper, and gently shut itself off when time is up. And I think it landed.\n\nIf you're even the slightest bit interested, please check it out: {{LINK}}\n\nTell me your kid's first name in the comments and I'll send a link with their name on the name tag, ready to go (and let me know if you want a free code to try the custom illustrated book maker). Love you all."
+            },
+            {
+                        "label": "20-Minute Dinner Prep Video Caption",
+                        "ref": "reel-dinner",
+                        "supportsKidName": false,
+                        "text": "I don't love tablets either. That's why I built kidsDesk with a shutoff timer and books you can print out on paper—so when you genuinely need 20 quiet minutes to get dinner on the table, they're reading real stories or balancing fraction scales instead of zoning out on junk videos.\n\nOpens free in Safari or Chrome, zero ads: {{LINK}}"
+            },
+            {
+                        "label": "Teachers, Tutors & Homeschool Parents",
+                        "ref": "teacher-share",
+                        "supportsKidName": false,
+                        "text": "After 20+ years teaching and coaching kids, I still prefer real paper and real dirt over screens. To me, a screen only earns its place when it makes a hard idea click faster so a kid can get back to real life.\n\nOn kidsDesk, kids watch 1/4 + 1/4 tip an actual balance scale, roll letter blends down a wooden ramp as one sound, and read illustrated books with a clean 2-line reader. Works free in any browser with zero student logins or ads: {{LINK}}"
+            },
+            {
+                        "label": "Profile Bio (IG / FB / YouTube)",
+                        "ref": "bio",
+                        "supportsKidName": false,
+                        "text": "Built in rural Hawai'i by dad & author Josh Eisman (Dr. Dirt) for parents who don't love tablets either. Read-aloud books, printable book maker & visual math—use for 20 mins, then go outside:\n{{LINK}}"
+            }
+          ]
+        },
+        playrug: {
+          id: "playrug",
+          name: "playRug",
+          ages: "Ages 2–5",
+          version: "v46",
+          accentBg: "#E0F2FE",
+          accentText: "#0C4A6E",
+          accentBorder: "#7DD3FC",
+          barColor: "#0284C7",
+          defaultUrl: "https://playrug.alongwithyou.app",
+          specialLabel: "Quiet Touch Start",
+          specialSub: "Starts toddlers in Touch Mode without microphone popups",
+          props: [
+            { id: "rocket", name: "Rocket (Number-Power & Stomp)" },
+            { id: "sand_tray", name: "Outdoor Sand Tray (Letter Trace)" },
+            { id: "paint_sponge", name: "Gouache & Sea-Sponge Paint" },
+            { id: "moon_telescope", name: "Brass Telescope (Moon & Stars)" },
+            { id: "feelings_mirror", name: "Feelings & Smiling Tooth Mirror" },
+            { id: "pond_skip", name: "Pond & Rock Skipping" },
+            { id: "seesaw_blocks", name: "Two-Sided Seesaw & Blocks" },
+            { id: "first_readers", name: "60 First Readers & My Art Book" }
+          ],
+          posts: [
+            {
+                        "label": "Honest Anti-Tablet Preschool Post",
+                        "ref": "fb-preschool",
+                        "supportsKidName": false,
+                        "text": "I'll be the first to admit I don't think toddlers belong on tablets. We live out in rural Hawai'i, and I'd pick mud, wooden blocks, and a paper picture book over a screen every single day.\n\nStill, every parent hits those 15 minutes where you have to cook dinner or help an older kid. I hated that the only options were loud, flashing apps built to hook little brains, so I built playRug—quiet watercolors, sand-tray letter tracing, and 60 gentle first-reader phonics books.\n\nZero ads, no login, opens free in your browser, and calm enough that they can put it right back down: {{LINK}}"
+            },
+            {
+                        "label": "60 Free First-Reader Phonics Books Post",
+                        "ref": "fb-first-readers",
+                        "supportsKidName": false,
+                        "text": "I'm pretty old-school about screens, so when I wrote and illustrated 60 First Reader books for playRug, I stripped out all the hyper cartoon noise—just 222 short-vowel and early sight words, warm watercolor pages, pure letter sounds, and sand-tray tracing.\n\nIt's 100% free in your browser with zero sign-up. Read a story or two together, then close the cover and go play: {{LINK}}"
+            },
+            {
+                        "label": "Quiet Bedtime & Moon Telescope Caption",
+                        "ref": "reel-moon",
+                        "supportsKidName": false,
+                        "text": "Most toddler apps wind kids up right when they need to slow down. On playRug, there are no flashing points or buzzers—just quiet watercolors, a brass window telescope looking out at the moon, and a silk Goodnight Curtain when it's time to put the screen away.\n\nOpens free in Safari or Chrome, zero ads: {{LINK}}"
+            },
+            {
+                        "label": "Profile Bio (playRug)",
+                        "ref": "bio",
+                        "supportsKidName": false,
+                        "text": "playRug • For parents of 2–5 yr olds who don't love screens either. 60 calm phonics books, sand letter tracing & watercolors from rural Hawai'i. Zero ads, easy to put down:\n{{LINK}}"
+            }
+          ]
+        },
+        backroom: {
+          id: "backroom",
+          name: "backRoom",
+          ages: "Ages 12–18+",
+          version: "v16",
+          accentBg: "#FEF3C7",
+          accentText: "#78350F",
+          accentBorder: "#FCD34D",
+          barColor: "#D97706",
+          defaultUrl: "https://backroom.alongwithyou.app",
+          specialLabel: '"Being Built" Banner',
+          specialSub: "Shows welcoming beta note at the top of backRoom",
+          props: [
+            { id: "skate_bike", name: "Skate, Bike & Scooter Fixes (14)" },
+            { id: "car_toolbox", name: "Car & Home Fix-It Toolbox (16)" },
+            { id: "toon_ink", name: "90s Toon & 1930s Ink Studio" },
+            { id: "manga_maker", name: "Manga Character & Comic Studio" },
+            { id: "game_builder", name: "Game Builder (In Progress)" },
+            { id: "bookshelf", name: "Custom Bookshelf (In Progress)" }
+          ],
+          posts: [
+            {
+                        "label": "Pulling Teens Back Into Real Life Post",
+                        "ref": "fb-teen-preview",
+                        "supportsKidName": false,
+                        "text": "I moved to rural Hawai'i to get away from endless noise, and watching what scrolling feeds and grind-heavy games do to teenagers made me want to build the exact opposite.\n\nI'm currently building backRoom—not to keep teens glued to a glass screen, but to hand them tools that send them back out into the real world. Right now it has 30 step-by-step guides for fixing their own bike chain, skateboard bearings, flat car tire, or tripped breaker, plus posable comic studios and outdoor camera tools.\n\nIt's still being built, so feel free to jump in and try what's live for free (zero ads, no login): {{LINK}}"
+            },
+            {
+                        "label": "30 Real-Life Car, Bike & Home Fixes Caption",
+                        "ref": "reel-diy",
+                        "supportsKidName": false,
+                        "text": "A phone should help a teenager fix a dropped bike chain, check their own car oil, or jump-start a dead battery—not trap them scrolling for three hours.\n\nbackRoom is still being built, and all 30 illustrated skate, bike, car, and home fix-it walkthroughs are open free in your browser: {{LINK}}"
+            },
+            {
+                        "label": "Make Comics Instead of Scrolling Caption",
+                        "ref": "reel-comics",
+                        "supportsKidName": false,
+                        "text": "Twenty minutes building your own manga or 1930s ink comic beats two hours of passive scrolling every time. No account, no ads, no download—early preview open free in your browser: {{LINK}}"
+            },
+            {
+                        "label": "Profile Bio (backRoom)",
+                        "ref": "bio",
+                        "supportsKidName": false,
+                        "text": "backRoom • Built to get teens off endless feeds and doing real things. 30 car/bike/home fix-it guides & comic studios. Still being built—try free:\n{{LINK}}"
+            }
+          ]
+        }
+      };
+
+      const SETUP_STEPS = [
+        { id: "s1", title: "1. Make Facebook Page", link: "https://www.facebook.com/pages/create", btn: "Open" },
+        { id: "s2", title: "2. Switch Instagram to Creator", link: "https://www.instagram.com/", btn: "Open" },
+        { id: "s3", title: "3. Make YouTube Channel", link: "https://www.youtube.com/create_channel", btn: "Open" },
+        { id: "s4", title: "4. Connect Free at Upload-Post", link: "https://www.upload-post.com/", btn: "Connect" },
+        { id: "s5", title: "5. Copy 1 Upload-Post API Key", link: "https://app.upload-post.com/api-keys", btn: "Get Key" },
+        { id: "s6", title: "6. Upload Hub Zip to Cloudflare", link: "https://dash.cloudflare.com/", btn: "Cloudflare" },
+        { id: "s7", title: "7. Flip Hub to Live & Auto-Post", link: "", btn: "" }
+      ];
+
+      const STARTER_QUEUE = [
+        { id: "wk1-1", label: "Wk 1 · Post 1: 210s Master Tour (Pin)", ref: "fb-wt11-210s" },
+        { id: "wk1-2", label: "Wk 1 · Post 2: 90s Busy Parents Reel", ref: "ig-ad11-peace" },
+        { id: "wk1-3", label: "Wk 1 · Post 3: Silent Fractions Short #18", ref: "reel-short18" },
+        { id: "wk2-1", label: "Wk 2 · Post 1: 210s Learning Center", ref: "fb-lc01-210s" },
+        { id: "wk2-2", label: "Wk 2 · Post 2: Earn Every 'Why?' Ad", ref: "ig-ad01-why" },
+        { id: "wk2-3", label: "Wk 2 · Post 3: Color Friend Short #1", ref: "reel-short01" },
+        { id: "wk3-1", label: "Wk 3 · Post 1: Reluctant Readers Ad", ref: "ig-ad07-read" },
+        { id: "wk3-2", label: "Wk 3 · Post 2: Water Cycle Short #8", ref: "yt-short08" },
+        { id: "wk3-3", label: "Wk 3 · Post 3: Block Calculator & Pies", ref: "fb-ad08-math" },
+        { id: "wk4-1", label: "Wk 4 · Post 1: Grandma Voice Bedtime", ref: "fb-ad02-bedtime" },
+        { id: "wk4-2", label: "Wk 4 · Post 2: Seesaw Physics Short #10", ref: "reel-short10" },
+        { id: "wk4-3", label: "Wk 4 · Post 3: 30,000-Ft Offline Pack", ref: "ig-ad04-travel" }
+      ];
+
+      function makeDefaultAppState(appId) {
+        const meta = APP_META[appId];
+        const touches = {};
+        meta.props.forEach(function (p) { touches[p.id] = 0; });
+        return {
+          url: meta.defaultUrl,
+          paused: false,
+          crossLinks: true,
+          specialOn: appId === "backroom" ? true : false,
+          bannerText: appId === "backroom" ? "Still being built — feel free to try it!" : "",
+          cacheEpoch: 1,
+          crashes: [],
+          inbox: [],
+          postIdx: 0,
+          kidName: "",
+          adSubView: "posts",
+          actSubView: "top",
+          queueIdx: 0,
+          queueDone: {},
+          visits: 0,
+          mutedBlocked: 0,
+          touches: touches
+        };
+      }
+
+      function loadState() {
+        const base = {
+          view: "home",
+          activeApp: "kidsdesk",
+          activeTab: "maintenance",
+          trackingMode: "prelaunch",
+          mutedFamilyIps: 1,
+          setupDone: {},
+          autopilot: {
+            profileUser: "",
+            apiKey: "",
+            fb: true,
+            ig: true,
+            yt: true,
+            tt: false
+          },
+          apps: {
+            kidsdesk: makeDefaultAppState("kidsdesk"),
+            playrug: makeDefaultAppState("playrug"),
+            backroom: makeDefaultAppState("backroom")
+          }
+        };
+        try {
+          const raw = window.localStorage.getItem(STORAGE_KEY);
+          if (!raw) return base;
+          const parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== "object") return base;
+          base.trackingMode = parsed.trackingMode === "live" ? "live" : "prelaunch";
+          base.mutedFamilyIps = Math.max(1, Number(parsed.mutedFamilyIps) || 1);
+          base.setupDone = parsed.setupDone || {};
+          base.autopilot = Object.assign(base.autopilot, parsed.autopilot || {});
+          ["kidsdesk", "playrug", "backroom"].forEach(function (id) {
+            if (parsed.apps && parsed.apps[id]) {
+              const merged = Object.assign(makeDefaultAppState(id), parsed.apps[id]);
+              merged.touches = Object.assign(makeDefaultAppState(id).touches, parsed.apps[id].touches || {});
+              base.apps[id] = merged;
+            }
+          });
+          return base;
+        } catch (_e) {
+          return base;
+        }
+      }
+
+      const state = loadState();
+      let attachedVideoFile = null;
+      let toastTimer = null;
+
+      function saveState() {
+        try {
+          window.localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (_e) {}
+      }
+
+      function syncRemoteIfLive(path, payload) {
+        if (!IS_LIVE_CLOUDFLARE) return;
+        try {
+          fetch(window.location.origin + path, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify(payload)
+          }).catch(function () {});
+        } catch (_e) {}
+      }
+
+      function pullRemoteDashboardIfLive() {
+        if (!IS_LIVE_CLOUDFLARE) return;
+        try {
+          fetch(window.location.origin + "/api/admin/dashboard")
+            .then(function (r) { return r.ok ? r.json() : null; })
+            .then(function (data) {
+              if (!data || !data.ok) return;
+              if (data.trackingMode) state.trackingMode = data.trackingMode;
+              if (typeof data.mutedFamilyIps === "number") state.mutedFamilyIps = Math.max(1, data.mutedFamilyIps);
+              if (data.apps) {
+                ["kidsdesk", "playrug", "backroom"].forEach(function (id) {
+                  if (data.apps[id]) {
+                    Object.assign(state.apps[id], data.apps[id]);
+                  }
+                });
+              }
+              saveState();
+              render();
+            })
+            .catch(function () {});
+        } catch (_e) {}
+      }
+
+      function showToast(msg) {
+        const el = document.getElementById("toastBar");
+        el.textContent = msg;
+        el.classList.remove("hidden");
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          el.classList.add("hidden");
+        }, 2400);
+      }
+
+      function copyText(str, okMsg) {
+        const done = function () { showToast(okMsg || "Copied!"); };
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(str).then(done).catch(function () {
+            fallbackCopy(str, done);
+          });
+        } else {
+          fallbackCopy(str, done);
+        }
+      }
+
+      function fallbackCopy(str, cb) {
+        try {
+          const ta = document.createElement("textarea");
+          ta.value = str;
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          document.execCommand("copy");
+          document.body.removeChild(ta);
+          if (cb) cb();
+        } catch (_e) {
+          showToast("Press and hold text to copy");
+        }
+      }
+
+      function esc(s) {
+        return String(s == null ? "" : s)
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function totalTouchesFor(appId) {
+        const t = state.apps[appId].touches || {};
+        return Object.keys(t).reduce(function (sum, k) { return sum + (Number(t[k]) || 0); }, 0);
+      }
+
+      function topPropSummary(appId) {
+        const meta = APP_META[appId];
+        const t = state.apps[appId].touches || {};
+        const sorted = meta.props.slice().sort(function (a, b) {
+          return (t[b.id] || 0) - (t[a.id] || 0);
+        });
+        if (!sorted.length || (t[sorted[0].id] || 0) === 0) {
+          return state.trackingMode === "prelaunch"
+            ? "Muting family IPs until Go Live"
+            : "No public button touches yet";
+        }
+        return "Top: " + sorted[0].name.split(" (")[0] + " (" + t[sorted[0].id] + ")";
+      }
+
+      function buildTrackedLink(appId) {
+        const app = state.apps[appId];
+        const meta = APP_META[appId];
+        const post = meta.posts[app.postIdx] || meta.posts[0];
+        const base = (app.url || meta.defaultUrl).replace(/\/+$/, "");
+        const params = [];
+        if (appId === "kidsdesk" && app.kidName.trim()) {
+          params.push("name=" + encodeURIComponent(app.kidName.trim()));
+        }
+        params.push("ref=" + encodeURIComponent(post.ref || "post"));
+        return base + "/?" + params.join("&");
+      }
+
+      function buildPostBody(appId) {
+        const app = state.apps[appId];
+        const meta = APP_META[appId];
+        const post = meta.posts[app.postIdx] || meta.posts[0];
+        return post.text.replace(/\{\{LINK\}\}/g, buildTrackedLink(appId));
+      }
+
+      function openModal(title, htmlBuilder) {
+        document.getElementById("modalTitle").textContent = title;
+        const body = document.getElementById("modalBody");
+        body.innerHTML = "";
+        htmlBuilder(body);
+        const bd = document.getElementById("modalBackdrop");
+        bd.classList.remove("hidden");
+        bd.classList.add("flex");
+      }
+
+      function closeModal() {
+        const bd = document.getElementById("modalBackdrop");
+        bd.classList.add("hidden");
+        bd.classList.remove("flex");
+      }
+
+      document.getElementById("btnCloseModal").addEventListener("click", closeModal);
+      document.getElementById("modalBackdrop").addEventListener("click", function (e) {
+        if (e.target.id === "modalBackdrop") closeModal();
+      });
+
+      document.getElementById("btnBackHome").addEventListener("click", function () {
+        state.view = "home";
+        saveState();
+        render();
+      });
+
+      document.querySelectorAll(".nav-jump").forEach(function (btn) {
+        btn.addEventListener("click", function () {
+          const target = btn.getAttribute("data-nav");
+          if (target === "home") {
+            state.view = "home";
+          } else {
+            state.view = "app";
+            state.activeApp = target;
+          }
+          saveState();
+          render();
+        });
+      });
+
+      document.getElementById("btnModeToggle").addEventListener("click", function () {
+        openModal("Tracking & Family IP Mute", function (box) {
+          const isLive = state.trackingMode === "live";
+          box.innerHTML =
+            '<div class="space-y-4">' +
+              '<div class="p-4 rounded-xl border border-[#D4D0C8] bg-[#FAF8F5]">' +
+                '<div class="font-extrabold text-[19px] mb-1">' +
+                  (isLive ? "🟢 Live Public Tracking is ON" : "🛡️ Pre-Launch Mode is ON") +
+                "</div>" +
+                '<p class="text-[#374151] text-[17px]">' +
+                  (isLive
+                    ? "Your pre-launch family IPs (" + state.mutedFamilyIps + " muted) are permanently ignored. Every real visitor and button touch is now counted."
+                    : "Every phone or home Wi-Fi that opens kidsDesk, playRug, or backRoom right now is automatically added to your Family Ignore List (" + state.mutedFamilyIps + " muted so far).") +
+                "</p>" +
+              "</div>" +
+              '<button id="modalFlipModeBtn" type="button" class="w-full tap-btn px-4 py-3.5 text-white text-[18px] ' +
+                (isLive ? "bg-[#B45309]" : "bg-[#15803D]") + '">' +
+                (isLive ? "Switch Back to Pre-Launch (Mute New Family IP)" : "Lock Family IPs & Start Live Public Tracking") +
+              "</button>" +
+              '<button id="modalMuteThisDeviceBtn" type="button" class="w-full tap-btn px-4 py-3 bg-[#F3F4F6] border border-[#D4D0C8] text-[#111827] text-[17px]">' +
+                "+ Mute Current Wi-Fi / Phone IP (" + state.mutedFamilyIps + " Muted)" +
+              "</button>" +
+            "</div>";
+
+          box.querySelector("#modalFlipModeBtn").addEventListener("click", function () {
+            state.trackingMode = isLive ? "prelaunch" : "live";
+            saveState();
+            syncRemoteIfLive("/api/admin/mode", { trackingMode: state.trackingMode });
+            closeModal();
+            render();
+            showToast(state.trackingMode === "live" ? "Live tracking started!" : "Pre-Launch family mute active");
+          });
+
+          box.querySelector("#modalMuteThisDeviceBtn").addEventListener("click", function () {
+            state.mutedFamilyIps += 1;
+            saveState();
+            syncRemoteIfLive("/api/admin/mode", { muteCallerIp: true });
+            closeModal();
+            render();
+            showToast("Current IP added to Family Ignore List");
+          });
+        });
+      });
+
+      function renderHeaderAndNav() {
+        const backBtn = document.getElementById("btnBackHome");
+        const titleEl = document.getElementById("headerTitle");
+        const openBtn = document.getElementById("btnOpenLiveApp");
+
+        if (state.view === "home") {
+          backBtn.classList.add("hidden");
+          openBtn.classList.add("hidden");
+          titleEl.textContent = "3-App Hub";
+        } else {
+          const meta = APP_META[state.activeApp];
+          backBtn.classList.remove("hidden");
+          openBtn.classList.remove("hidden");
+          openBtn.href = state.apps[state.activeApp].url || meta.defaultUrl;
+          titleEl.textContent = meta.name;
+        }
+
+        const modeBtn = document.getElementById("btnModeToggle");
+        const modeDot = document.getElementById("modeDot");
+        const modeLbl = document.getElementById("modeLabel");
+        if (state.trackingMode === "live") {
+          modeBtn.className = "tap-btn px-3.5 min-h-[44px] text-[15px] bg-[#DCFCE7] border border-[#86EFAC] text-[#14532D]";
+          modeDot.className = "w-2.5 h-2.5 rounded-full bg-[#15803D] inline-block";
+          modeLbl.textContent = "Live";
+        } else {
+          modeBtn.className = "tap-btn px-3.5 min-h-[44px] text-[15px] bg-[#FEF3C7] border border-[#FCD34D] text-[#78350F]";
+          modeDot.className = "w-2.5 h-2.5 rounded-full bg-[#D97706] inline-block";
+          modeLbl.textContent = "Pre-Launch";
+        }
+
+        document.querySelectorAll(".nav-jump").forEach(function (btn) {
+          const nav = btn.getAttribute("data-nav");
+          const active = (state.view === "home" && nav === "home") || (state.view === "app" && state.activeApp === nav);
+          btn.className = active
+            ? "nav-jump tap-btn min-h-[46px] text-[16px] rounded-xl bg-[#111827] text-white"
+            : "nav-jump tap-btn min-h-[46px] text-[16px] rounded-xl bg-white border border-[#D4D0C8] text-[#111827]";
+        });
+      }
+
+      function renderHome(stage) {
+        const cardsHtml = ["kidsdesk", "playrug", "backroom"].map(function (id) {
+          const meta = APP_META[id];
+          const app = state.apps[id];
+          const touches = totalTouchesFor(id);
+          const alertCount = (app.crashes ? app.crashes.length : 0) + (app.inbox ? app.inbox.length : 0);
+
+          let statusBadge = '<span class="px-3 py-1 rounded-full text-[15px] font-bold bg-[#DCFCE7] text-[#14532D]">Live</span>';
+          if (app.paused) {
+            statusBadge = '<span class="px-3 py-1 rounded-full text-[15px] font-bold bg-[#FEE2E2] text-[#991B1B]">Paused</span>';
+          } else if (id === "backroom" && app.specialOn) {
+            statusBadge = '<span class="px-3 py-1 rounded-full text-[15px] font-bold bg-[#FEF3C7] text-[#78350F]">Being Built</span>';
+          }
+
+          const alertDot = alertCount > 0
+            ? '<span class="px-2.5 py-0.5 rounded-full text-[14px] font-extrabold bg-[#DC2626] text-white">' + alertCount + "</span>"
+            : "";
+
+          const subNote = (id === "backroom" && app.specialOn && !app.paused)
+            ? '"' + esc(app.bannerText) + '"'
+            : esc(topPropSummary(id));
+
+          return (
+            '<button type="button" data-open-app="' + id + '" class="card-crisp w-full text-left p-4 flex-1 flex flex-col justify-between gap-2 active:scale-[0.99] transition-transform cursor-pointer">' +
+              '<div class="flex items-center justify-between gap-2 w-full">' +
+                '<div class="flex items-center gap-2.5 min-w-0">' +
+                  '<span class="text-[23px] font-extrabold text-[#111827]">' + esc(meta.name) + "</span>" +
+                  '<span class="text-[15px] font-semibold text-[#374151]">' + esc(meta.ages) + "</span>" +
+                  alertDot +
+                "</div>" +
+                statusBadge +
+              "</div>" +
+              '<div class="flex items-baseline justify-between gap-3 w-full">' +
+                '<div class="flex items-baseline gap-4">' +
+                  '<div><span class="text-[28px] font-extrabold text-[#111827]">' + app.visits + '</span> <span class="text-[16px] font-semibold text-[#374151]">Visits</span></div>' +
+                  '<div><span class="text-[28px] font-extrabold text-[#111827]">' + touches + '</span> <span class="text-[16px] font-semibold text-[#374151]">Touches</span></div>' +
+                "</div>" +
+                '<span class="text-[17px] font-bold text-[#111827]">Open →</span>' +
+              "</div>" +
+              '<div class="text-[16px] font-medium text-[#374151] truncate w-full">' + subNote + "</div>" +
+            "</button>"
+          );
+        }).join("");
+
+        stage.innerHTML =
+          '<div class="flex-1 flex flex-col gap-3 justify-between">' +
+            cardsHtml +
+          "</div>";
+
+        stage.querySelectorAll("[data-open-app]").forEach(function (card) {
+          card.addEventListener("click", function () {
+            state.activeApp = card.getAttribute("data-open-app");
+            state.view = "app";
+            saveState();
+            render();
+          });
+        });
+      }
+
+      function renderAppPage(stage) {
+        const appId = state.activeApp;
+        const tabs = [
+          { id: "maintenance", label: "Maintenance" },
+          { id: "advertising", label: "Advertising" },
+          { id: "activity", label: "Activity" }
+        ];
+
+        const tabsBar =
+          '<div class="grid grid-cols-3 gap-1.5 bg-[#E5E1D8] p-1.5 rounded-2xl">' +
+            tabs.map(function (t) {
+              const on = state.activeTab === t.id;
+              return (
+                '<button type="button" data-tab="' + t.id + '" class="tab-pill ' +
+                  (on ? "bg-white text-[#111827] shadow-sm" : "text-[#374151]") + '">' +
+                  t.label +
+                "</button>"
+              );
+            }).join("") +
+          "</div>";
+
+        stage.innerHTML = tabsBar + '<div id="tabPanel" class="flex-1 flex flex-col gap-3"></div>';
+
+        stage.querySelectorAll("[data-tab]").forEach(function (btn) {
+          btn.addEventListener("click", function () {
+            state.activeTab = btn.getAttribute("data-tab");
+            saveState();
+            render();
+          });
+        });
+
+        const panel = document.getElementById("tabPanel");
+        if (state.activeTab === "maintenance") renderMaintenanceTab(panel, appId);
+        else if (state.activeTab === "advertising") renderAdvertisingTab(panel, appId);
+        else renderActivityTab(panel, appId);
+      }
+
+      function switchRowHtml(key, title, subtitle, checked) {
+        return (
+          '<div class="flex items-center justify-between gap-3 py-3 px-4 border-b border-[#ECE9E2] last:border-b-0">' +
+            '<div class="min-w-0">' +
+              '<div class="text-[19px] font-bold text-[#111827]">' + esc(title) + "</div>" +
+              '<div class="text-[15px] text-[#374151]">' + esc(subtitle) + "</div>" +
+            "</div>" +
+            '<button type="button" role="switch" aria-checked="' + (checked ? "true" : "false") + '" data-switch="' + key + '" class="ios-switch">' +
+              '<span class="ios-switch-knob"></span>' +
+            "</button>" +
+          "</div>"
+        );
+      }
+
+      function renderMaintenanceTab(panel, appId) {
+        const meta = APP_META[appId];
+        const app = state.apps[appId];
+        const crashCount = app.crashes ? app.crashes.length : 0;
+
+        const bannerEditStrip = (appId === "backroom" && app.specialOn)
+          ? '<div class="px-4 py-3 bg-[#FEF3C7]/60 border-b border-[#ECE9E2] flex items-center justify-between gap-2">' +
+              '<span class="text-[16px] font-semibold text-[#78350F] truncate">"' + esc(app.bannerText) + '"</span>' +
+              '<button id="btnEditBannerWords" type="button" class="tap-btn min-h-[40px] px-3.5 bg-white border border-[#F59E0B] text-[#78350F] text-[16px] flex-shrink-0">Edit</button>' +
+            "</div>"
+          : "";
+
+        panel.innerHTML =
+          '<div class="card-crisp overflow-hidden">' +
+            switchRowHtml("specialOn", meta.specialLabel, meta.specialSub, app.specialOn) +
+            bannerEditStrip +
+            switchRowHtml("crossLinks", "Cross-App Age Links", "Connects playRug, kidsDesk & backRoom doors", app.crossLinks) +
+            switchRowHtml("paused", "Maintenance Pause Screen", 'Shows visitors "Quick update — right back!"', app.paused) +
+            '<div class="flex items-center justify-between gap-3 py-3 px-4">' +
+              '<div>' +
+                '<div class="text-[19px] font-bold text-[#111827]">Phone Cache Refresh</div>' +
+                '<div class="text-[15px] text-[#374151]">Active push: Cache #' + app.cacheEpoch + " (" + meta.version + ")</div>" +
+              "</div>" +
+              '<button id="btnFlushSw" type="button" class="tap-btn px-4 min-h-[44px] bg-[#111827] text-white text-[16px]">Refresh</button>' +
+            "</div>" +
+          "</div>" +
+
+          '<div class="grid grid-cols-2 gap-2.5">' +
+            '<button id="btnOpenCrashes" type="button" class="card-crisp tap-btn py-3.5 px-3 text-[17px] ' +
+              (crashCount > 0 ? "border-[#DC2626] bg-[#FEF2F2] text-[#991B1B]" : "text-[#111827]") + '">' +
+              (crashCount > 0 ? "⚠️ Broken (" + crashCount + ")" : "✓ 0 Broken Buttons") +
+            "</button>" +
+            '<button id="btnOpenInboxGift" type="button" class="card-crisp tap-btn py-3.5 px-3 text-[17px] text-[#111827]">' +
+              (appId === "kidsdesk" ? "Inbox & Gift Link" : "Inbox & Tracker Tag") +
+            "</button>" +
+          "</div>";
+
+        panel.querySelectorAll("[data-switch]").forEach(function (sw) {
+          sw.addEventListener("click", function () {
+            const key = sw.getAttribute("data-switch");
+            app[key] = !app[key];
+            saveState();
+            syncRemoteIfLive("/api/admin/config", { app: appId, config: app });
+            render();
+            showToast("Updated " + meta.name);
+          });
+        });
+
+        const editBannerBtn = panel.querySelector("#btnEditBannerWords");
+        if (editBannerBtn) {
+          editBannerBtn.addEventListener("click", function () {
+            openModal("backRoom Welcome Banner", function (box) {
+              box.innerHTML =
+                '<div class="space-y-3">' +
+                  '<label class="block font-bold text-[17px]">Words shown at top of backRoom:</label>' +
+                  '<input id="bannerInputBox" type="text" value="' + esc(app.bannerText) + '" class="w-full px-3.5 py-3 rounded-xl border-2 border-[#D4D0C8]" />' +
+                  '<button id="btnSaveBannerWords" type="button" class="w-full tap-btn bg-[#111827] text-white py-3">Save Banner Words</button>' +
+                "</div>";
+              box.querySelector("#btnSaveBannerWords").addEventListener("click", function () {
+                const val = (box.querySelector("#bannerInputBox").value || "").trim();
+                app.bannerText = val || "Still being built — feel free to try it!";
+                saveState();
+                syncRemoteIfLive("/api/admin/config", { app: appId, config: app });
+                closeModal();
+                render();
+                showToast("Saved backRoom banner");
+              });
+            });
+          });
+        }
+
+        panel.querySelector("#btnFlushSw").addEventListener("click", function () {
+          app.cacheEpoch = (Number(app.cacheEpoch) || 1) + 1;
+          saveState();
+          syncRemoteIfLive("/api/admin/config", { app: appId, config: app });
+          render();
+          showToast("Pushed Cache #" + app.cacheEpoch + " refresh to phones");
+        });
+
+        panel.querySelector("#btnOpenCrashes").addEventListener("click", function () {
+          openModal(meta.name + " — Broken-Button Watch", function (box) {
+            const list = app.crashes || [];
+            if (!list.length) {
+              box.innerHTML =
+                '<div class="p-4 rounded-xl bg-[#DCFCE7]/50 border border-[#86EFAC] text-[#14532D] font-semibold text-[18px]">' +
+                  "All clear — zero broken buttons, audio failures, or crashes reported on " + esc(meta.name) + "." +
+                "</div>";
+              return;
+            }
+            box.innerHTML =
+              '<div class="space-y-3">' +
+                list.map(function (c, i) {
+                  return (
+                    '<div class="p-3.5 rounded-xl border border-[#FCA5A5] bg-[#FEF2F2] flex items-center justify-between gap-2">' +
+                      '<div><div class="font-bold text-[#991B1B]">' + esc(c.button) + '</div><div class="text-[15px] text-[#7F1D1D]">' + esc(c.reason) + "</div></div>" +
+                      '<button type="button" data-clear-crash="' + i + '" class="tap-btn px-3 min-h-[40px] bg-white border border-[#FCA5A5] text-[#991B1B] text-[15px]">Clear</button>' +
+                    "</div>"
+                  );
+                }).join("") +
+              "</div>";
+            box.querySelectorAll("[data-clear-crash]").forEach(function (b) {
+              b.addEventListener("click", function () {
+                app.crashes.splice(Number(b.getAttribute("data-clear-crash")), 1);
+                saveState();
+                closeModal();
+                render();
+              });
+            });
+          });
+        });
+
+        panel.querySelector("#btnOpenInboxGift").addEventListener("click", function () {
+          openModal(meta.name + " — Inbox & Setup", function (box) {
+            const originUrl = IS_LIVE_CLOUDFLARE ? window.location.origin : "https://launch-hub.cryptobotman.workers.dev";
+            const snippet = '<script src="' + originUrl + '/beacon.js" data-app="' + appId + '" defer><\/script>';
+            const giftHtml = appId === "kidsdesk"
+              ? '<div class="p-3.5 rounded-xl border border-[#D4D0C8] bg-[#FAF8F5] space-y-2">' +
+                  '<div class="font-bold text-[18px]">1-Tap Parent / Teacher Gift Pass</div>' +
+                  '<button id="btnMakeGiftLink" type="button" class="w-full tap-btn bg-[#15803D] text-white">Copy Free 350-Credit Book Pass Link</button>' +
+                "</div>"
+              : "";
+
+            box.innerHTML =
+              '<div class="space-y-4">' +
+                giftHtml +
+                '<div class="p-3.5 rounded-xl border border-[#D4D0C8] bg-[#FAF8F5] space-y-2">' +
+                  '<div class="font-bold text-[18px]">Live App Link</div>' +
+                  '<div class="flex gap-2">' +
+                    '<input id="appDomainInput" type="url" value="' + esc(app.url) + '" class="flex-1 px-3 py-2.5 rounded-xl border border-[#D4D0C8] bg-white" />' +
+                    '<button id="btnSaveAppDomain" type="button" class="tap-btn px-4 bg-[#111827] text-white">Save</button>' +
+                  "</div>" +
+                "</div>" +
+                '<div class="p-3.5 rounded-xl border border-[#D4D0C8] bg-[#FAF8F5] space-y-2">' +
+                  '<div class="font-bold text-[18px]">1-Line App Tracker & Banner Tag</div>' +
+                  '<p class="text-[15px] text-[#374151]">Paste once before &lt;/body&gt; in ' + esc(meta.name) + " to connect button touches, family IP mute, and live banners:</p>" +
+                  '<button id="btnCopyBeaconTag" type="button" class="w-full tap-btn bg-white border border-[#111827] text-[#111827]">Copy 1-Line Tracker Tag</button>' +
+                "</div>" +
+              "</div>";
+
+            const giftBtn = box.querySelector("#btnMakeGiftLink");
+            if (giftBtn) {
+              giftBtn.addEventListener("click", function () {
+                const code = "GIFT-" + Math.random().toString(36).substring(2, 7).toUpperCase();
+                const link = (app.url || meta.defaultUrl).replace(/\/+$/, "") + "/?gift=" + code;
+                syncRemoteIfLive("/api/admin/gift", { code: code, credits: 350 });
+                copyText(link, "Copied 350-Credit Gift Link (" + code + ")");
+              });
+            }
+
+            box.querySelector("#btnSaveAppDomain").addEventListener("click", function () {
+              const v = (box.querySelector("#appDomainInput").value || "").trim();
+              if (v) {
+                app.url = v;
+                saveState();
+                render();
+                showToast("Saved " + meta.name + " URL");
+              }
+            });
+
+            box.querySelector("#btnCopyBeaconTag").addEventListener("click", function () {
+              copyText(snippet, "Copied 1-line tracker tag!");
+            });
+          });
+        });
+      }
+
+      function renderAdvertisingTab(panel, appId) {
+        const meta = APP_META[appId];
+        const app = state.apps[appId];
+        const sub = app.adSubView || "posts";
+
+        const subNav =
+          '<div class="grid grid-cols-3 gap-1.5">' +
+            [
+              { id: "posts", label: "Posts & Links" },
+              { id: "steps", label: "7-Step Setup" },
+              { id: "autopost", label: "Videos & Auto" }
+            ].map(function (s) {
+              const on = sub === s.id;
+              return (
+                '<button type="button" data-ad-sub="' + s.id + '" class="sub-pill px-2 border ' +
+                  (on ? "bg-[#111827] text-white border-[#111827]" : "bg-white text-[#111827] border-[#D4D0C8]") + '">' +
+                  s.label +
+                "</button>"
+              );
+            }).join("") +
+          "</div>";
+
+        let bodyHtml = "";
+
+        if (sub === "posts") {
+          const post = meta.posts[app.postIdx] || meta.posts[0];
+          const fullText = buildPostBody(appId);
+          const linkOnly = buildTrackedLink(appId);
+
+          const kidNameRow = (appId === "kidsdesk" && post.supportsKidName)
+            ? '<div class="flex gap-2">' +
+                '<input id="kidNameInput" type="text" placeholder="Child name for comment reply (e.g. Maya)" value="' + esc(app.kidName) + '" class="flex-1 px-3.5 py-2.5 rounded-xl border border-[#D4D0C8] bg-[#FAF8F5]" />' +
+                '<button id="btnCopyNameReply" type="button" class="tap-btn px-3.5 bg-[#DCFCE7] border border-[#86EFAC] text-[#14532D] text-[16px] flex-shrink-0">Copy Reply</button>' +
+              "</div>"
+            : "";
+
+          bodyHtml =
+            '<div class="card-crisp p-4 flex-1 flex flex-col gap-3">' +
+              '<select id="postSelectDropdown" aria-label="Choose post template" class="w-full px-3.5 py-3 rounded-xl border-2 border-[#D4D0C8] bg-white font-bold">' +
+                meta.posts.map(function (p, i) {
+                  return '<option value="' + i + '"' + (i === app.postIdx ? " selected" : "") + ">" + esc(p.label) + "</option>";
+                }).join("") +
+              "</select>" +
+              kidNameRow +
+              '<textarea id="postPreviewBox" rows="6" aria-label="Post text" class="w-full p-3.5 rounded-xl border border-[#D4D0C8] bg-[#FAF8F5] leading-snug flex-1">' + esc(fullText) + "</textarea>" +
+              '<div class="grid grid-cols-3 gap-2">' +
+                '<button id="btnCopyFullPost" type="button" class="col-span-2 tap-btn bg-[#15803D] text-white text-[17px]">Copy Post + Link</button>' +
+                '<button id="btnShowQr" type="button" class="tap-btn bg-white border border-[#111827] text-[#111827] text-[17px]">QR Code</button>' +
+              "</div>" +
+              '<button id="btnCopyJustLink" type="button" class="tap-btn min-h-[42px] bg-[#F3F4F6] text-[#111827] text-[15px] px-3 truncate">Copy Link Only: ' + esc(linkOnly.replace(/^https?:\/\//, "")) + "</button>" +
+            "</div>";
+        } else if (sub === "steps") {
+          const doneCount = SETUP_STEPS.filter(function (s) { return Boolean(state.setupDone[s.id]); }).length;
+          bodyHtml =
+            '<div class="card-crisp p-3.5 space-y-2">' +
+              '<div class="flex items-center justify-between px-1 pb-1">' +
+                '<span class="font-extrabold text-[18px]">One-Time Launch Setup</span>' +
+                '<span class="px-3 py-0.5 rounded-full text-[15px] font-bold bg-[#DCFCE7] text-[#14532D]">' + doneCount + " / 7 Done</span>" +
+              "</div>" +
+              SETUP_STEPS.map(function (st) {
+                const checked = Boolean(state.setupDone[st.id]);
+                const linkBtn = st.link
+                  ? '<a href="' + esc(st.link) + '" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg bg-[#F3F4F6] border border-[#D4D0C8] text-[#111827] font-bold text-[15px] no-underline flex-shrink-0">' + esc(st.btn) + " ↗</a>"
+                  : "";
+                return (
+                  '<div class="flex items-center justify-between gap-2.5 py-2 px-2 rounded-xl ' + (checked ? "bg-[#F3F4F6]/70" : "") + '">' +
+                    '<label class="flex items-center gap-3 min-w-0 cursor-pointer flex-1">' +
+                      '<input type="checkbox" data-step-chk="' + st.id + '"' + (checked ? " checked" : "") + ' class="w-6 h-6 accent-[#15803D] rounded flex-shrink-0" />' +
+                      '<span class="text-[17px] font-semibold ' + (checked ? "line-through text-[#6B7280]" : "text-[#111827]") + '">' + esc(st.title) + "</span>" +
+                    "</label>" +
+                    linkBtn +
+                  "</div>"
+                );
+              }).join("") +
+            "</div>";
+        } else {
+          const ap = state.autopilot;
+          const hasKey = Boolean(ap.profileUser && ap.apiKey);
+          const qItem = STARTER_QUEUE[app.queueIdx] || STARTER_QUEUE[0];
+          const qDone = Boolean(app.queueDone && app.queueDone[qItem.id]);
+
+          bodyHtml =
+            '<div class="card-crisp p-4 space-y-3.5">' +
+              '<a href="' + VIDEO_STUDIO_URL + '" target="_blank" rel="noopener" class="w-full tap-btn bg-[#111827] text-white py-3.5 text-[18px] no-underline">' +
+                "🎬 Open Video Studio (37 Ads) ↗" +
+              "</a>" +
+
+              '<div class="p-3.5 rounded-xl border border-[#D4D0C8] bg-[#FAF8F5] space-y-2.5">' +
+                '<div class="flex items-center justify-between gap-2">' +
+                  '<span class="font-extrabold text-[18px]">1-Click Auto-Post</span>' +
+                  '<button id="btnAutopilotKeyModal" type="button" class="px-3 py-1 rounded-lg border border-[#D4D0C8] bg-white font-bold text-[15px]">' +
+                    (hasKey ? "✓ @" + esc(ap.profileUser) : "Paste API Key") +
+                  "</button>" +
+                "</div>" +
+                '<div class="grid grid-cols-4 gap-1.5">' +
+                  [
+                    { k: "fb", l: "FB" },
+                    { k: "ig", l: "IG" },
+                    { k: "yt", l: "YT" },
+                    { k: "tt", l: "TikTok" }
+                  ].map(function (p) {
+                    const on = Boolean(ap[p.k]);
+                    return (
+                      '<button type="button" data-plat="' + p.k + '" class="tap-btn min-h-[42px] text-[15px] border ' +
+                        (on ? "bg-[#DCFCE7] border-[#86EFAC] text-[#14532D]" : "bg-white border-[#D4D0C8] text-[#374151]") + '">' +
+                        (on ? "✓ " : "") + p.l +
+                      "</button>"
+                    );
+                  }).join("") +
+                "</div>" +
+                '<div class="grid grid-cols-2 gap-2">' +
+                  '<label class="tap-btn bg-white border border-[#D4D0C8] text-[#111827] text-[16px] px-3 cursor-pointer truncate">' +
+                    '<input id="videoFileInput" type="file" accept="video/*" class="hidden" />' +
+                    (attachedVideoFile ? "✓ " + esc(attachedVideoFile.name) : "1. Pick Saved MP4") +
+                  "</label>" +
+                  '<button id="btnSendAutopost" type="button" class="tap-btn bg-[#15803D] text-white text-[16px] px-3">2. Post Everywhere</button>' +
+                "</div>" +
+              "</div>" +
+
+              (appId === "kidsdesk"
+                ? '<div class="p-3.5 rounded-xl border border-[#D4D0C8] bg-white space-y-2">' +
+                    '<div class="font-bold text-[16px] text-[#374151]">4-Week Posting Queue (3 / week)</div>' +
+                    '<select id="queueSelect" aria-label="4-week posting queue" class="w-full px-3 py-2.5 rounded-xl border border-[#D4D0C8] font-bold">' +
+                      STARTER_QUEUE.map(function (q, idx) {
+                        const mark = (app.queueDone && app.queueDone[q.id]) ? "✓ " : "";
+                        return '<option value="' + idx + '"' + (idx === app.queueIdx ? " selected" : "") + ">" + mark + esc(q.label) + "</option>";
+                      }).join("") +
+                    "</select>" +
+                    '<button id="btnToggleQueueDone" type="button" class="w-full tap-btn min-h-[42px] text-[16px] ' +
+                      (qDone ? "bg-[#DCFCE7] text-[#14532D]" : "bg-[#F3F4F6] text-[#111827]") + '">' +
+                      (qDone ? "✓ Marked Posted (Tap to Undo)" : "Mark This Queue Slot Posted") +
+                    "</button>" +
+                  "</div>"
+                : "") +
+            "</div>";
+        }
+
+        panel.innerHTML = subNav + bodyHtml;
+
+        panel.querySelectorAll("[data-ad-sub]").forEach(function (b) {
+          b.addEventListener("click", function () {
+            app.adSubView = b.getAttribute("data-ad-sub");
+            saveState();
+            render();
+          });
+        });
+
+        const sel = panel.querySelector("#postSelectDropdown");
+        if (sel) {
+          sel.addEventListener("change", function () {
+            app.postIdx = Number(sel.value) || 0;
+            saveState();
+            render();
+          });
+        }
+
+        const kidInp = panel.querySelector("#kidNameInput");
+        if (kidInp) {
+          kidInp.addEventListener("input", function () {
+            app.kidName = kidInp.value;
+            saveState();
+            const box = panel.querySelector("#postPreviewBox");
+            if (box) box.value = buildPostBody(appId);
+            const lBtn = panel.querySelector("#btnCopyJustLink");
+            if (lBtn) lBtn.textContent = "Copy Link Only: " + buildTrackedLink(appId).replace(/^https?:\/\//, "");
+          });
+        }
+
+        const nameReplyBtn = panel.querySelector("#btnCopyNameReply");
+        if (nameReplyBtn) {
+          nameReplyBtn.addEventListener("click", function () {
+            const nm = (app.kidName || "").trim();
+            const link = buildTrackedLink("kidsdesk");
+            const msg = nm
+              ? "Here's " + nm + "'s desk with their name waiting on the wooden name tag—no login or ads, and you can set the timer or print out anything they make: " + link
+              : "Here you go—opens free in Safari or Chrome with no login or ads, and you can set the timer or print out anything they make: " + link;
+            copyText(msg, nm ? "Copied " + nm + "'s desk reply!" : "Copied parent reply!");
+          });
+        }
+
+        const copyPostBtn = panel.querySelector("#btnCopyFullPost");
+        if (copyPostBtn) {
+          copyPostBtn.addEventListener("click", function () {
+            const box = panel.querySelector("#postPreviewBox");
+            copyText(box ? box.value : buildPostBody(appId), "Copied post + tracked link!");
+          });
+        }
+
+        const copyLinkBtn = panel.querySelector("#btnCopyJustLink");
+        if (copyLinkBtn) {
+          copyLinkBtn.addEventListener("click", function () {
+            copyText(buildTrackedLink(appId), "Copied tracked link!");
+          });
+        }
+
+        const qrBtn = panel.querySelector("#btnShowQr");
+        if (qrBtn) {
+          qrBtn.addEventListener("click", function () {
+            const targetUrl = buildTrackedLink(appId);
+            openModal(meta.name + " QR Code", function (box) {
+              let qrMarkup = "";
+              if (typeof window.qrcode === "function") {
+                const qr = window.qrcode(0, "M");
+                qr.addData(targetUrl);
+                qr.make();
+                qrMarkup = qr.createSvgTag({ cellSize: 6, margin: 3, scalable: true });
+              } else {
+                qrMarkup = '<div class="p-6 text-center font-bold">Link ready below</div>';
+              }
+              box.innerHTML =
+                '<div class="flex flex-col items-center gap-3">' +
+                  '<div class="w-56 h-56 p-3 bg-white border-2 border-[#111827] rounded-2xl flex items-center justify-center [&>svg]:w-full [&>svg]:h-full">' +
+                    qrMarkup +
+                  "</div>" +
+                  '<div class="text-[16px] font-semibold text-center break-all text-[#374151]">' + esc(targetUrl) + "</div>" +
+                  '<button id="modalCopyQrLink" type="button" class="w-full tap-btn bg-[#111827] text-white">Copy QR Link</button>' +
+                "</div>";
+              box.querySelector("#modalCopyQrLink").addEventListener("click", function () {
+                copyText(targetUrl, "Copied QR link!");
+              });
+            });
+          });
+        }
+
+        panel.querySelectorAll("[data-step-chk]").forEach(function (cb) {
+          cb.addEventListener("change", function () {
+            state.setupDone[cb.getAttribute("data-step-chk")] = cb.checked;
+            saveState();
+            render();
+          });
+        });
+
+        panel.querySelectorAll("[data-plat]").forEach(function (pb) {
+          pb.addEventListener("click", function () {
+            const k = pb.getAttribute("data-plat");
+            state.autopilot[k] = !state.autopilot[k];
+            saveState();
+            render();
+          });
+        });
+
+        const keyModalBtn = panel.querySelector("#btnAutopilotKeyModal");
+        if (keyModalBtn) {
+          keyModalBtn.addEventListener("click", function () {
+            openModal("Upload-Post 1-Click Key", function (box) {
+              box.innerHTML =
+                '<div class="space-y-3">' +
+                  '<input id="apUserInp" type="text" placeholder="Upload-Post Profile Username" value="' + esc(state.autopilot.profileUser) + '" class="w-full px-3.5 py-3 rounded-xl border border-[#D4D0C8]" />' +
+                  '<input id="apKeyInp" type="password" placeholder="Upload-Post API Key" value="' + esc(state.autopilot.apiKey) + '" class="w-full px-3.5 py-3 rounded-xl border border-[#D4D0C8]" />' +
+                  '<button id="btnSaveApCreds" type="button" class="w-full tap-btn bg-[#15803D] text-white">Save Key</button>' +
+                "</div>";
+              box.querySelector("#btnSaveApCreds").addEventListener("click", function () {
+                state.autopilot.profileUser = (box.querySelector("#apUserInp").value || "").trim();
+                state.autopilot.apiKey = (box.querySelector("#apKeyInp").value || "").trim();
+                saveState();
+                closeModal();
+                render();
+                showToast("Saved Upload-Post key");
+              });
+            });
+          });
+        }
+
+        const fileInp = panel.querySelector("#videoFileInput");
+        if (fileInp) {
+          fileInp.addEventListener("change", function () {
+            if (fileInp.files && fileInp.files[0]) {
+              attachedVideoFile = fileInp.files[0];
+              render();
+              showToast("Attached " + attachedVideoFile.name);
+            }
+          });
+        }
+
+        const sendApBtn = panel.querySelector("#btnSendAutopost");
+        if (sendApBtn) {
+          sendApBtn.addEventListener("click", function () {
+            const ap = state.autopilot;
+            const plats = ["fb", "ig", "yt", "tt"].filter(function (k) { return ap[k]; });
+            if (!plats.length) {
+              showToast("Pick at least 1 platform (FB, IG, YT, or TikTok)");
+              return;
+            }
+            if (!ap.profileUser || !ap.apiKey) {
+              showToast("Tap 'Paste API Key' once first");
+              return;
+            }
+            if (!attachedVideoFile) {
+              showToast("Tap '1. Pick Saved MP4' first");
+              return;
+            }
+            if (!IS_LIVE_CLOUDFLARE) {
+              showToast("Upload Hub Zip to Cloudflare to send live MP4s");
+              return;
+            }
+            const fd = new FormData();
+            fd.append("profileUser", ap.profileUser);
+            fd.append("apiKey", ap.apiKey);
+            fd.append("platforms", plats.join(","));
+            fd.append("title", buildPostBody(appId));
+            fd.append("video", attachedVideoFile, attachedVideoFile.name);
+            showToast("Sending video to checked platforms...");
+            fetch(window.location.origin + "/api/autopost", { method: "POST", body: fd })
+              .then(function (r) { return r.json(); })
+              .then(function (d) {
+                showToast(d && d.ok ? "Posted across checked platforms!" : "Check Upload-Post key or file size");
+              })
+              .catch(function () {
+                showToast("Network error sending video");
+              });
+          });
+        }
+
+        const qSel = panel.querySelector("#queueSelect");
+        if (qSel) {
+          qSel.addEventListener("change", function () {
+            app.queueIdx = Number(qSel.value) || 0;
+            saveState();
+            render();
+          });
+        }
+
+        const qDoneBtn = panel.querySelector("#btnToggleQueueDone");
+        if (qDoneBtn) {
+          qDoneBtn.addEventListener("click", function () {
+            const qItem = STARTER_QUEUE[app.queueIdx] || STARTER_QUEUE[0];
+            app.queueDone = app.queueDone || {};
+            app.queueDone[qItem.id] = !app.queueDone[qItem.id];
+            saveState();
+            render();
+          });
+        }
+      }
+
+      function renderActivityTab(panel, appId) {
+        const meta = APP_META[appId];
+        const app = state.apps[appId];
+        const totalTouches = totalTouchesFor(appId);
+        const sub = app.actSubView || "top";
+
+        const knownIds = {};
+        const propsWithCounts = meta.props.map(function (p) {
+          knownIds[p.id] = true;
+          return { id: p.id, name: p.name, count: Number(app.touches[p.id]) || 0 };
+        });
+        Object.keys(app.touches || {}).forEach(function (k) {
+          if (!knownIds[k] && (Number(app.touches[k]) || 0) > 0) {
+            propsWithCounts.push({ id: k, name: k.replace(/[_-]+/g, " "), count: Number(app.touches[k]) || 0 });
+          }
+        });
+        const maxCount = Math.max(1, propsWithCounts.reduce(function (m, x) { return Math.max(m, x.count); }, 0));
+
+        const sortedTouched = propsWithCounts.slice().sort(function (a, b) { return b.count - a.count; });
+        const untouchedOnly = propsWithCounts.filter(function (p) { return p.count === 0; });
+
+        let listContent = "";
+        if (sub === "top") {
+          listContent =
+            '<div class="card-crisp p-3.5 space-y-2.5">' +
+              sortedTouched.slice(0, 6).map(function (p) {
+                const pct = totalTouches > 0 ? Math.round((p.count / maxCount) * 100) : 0;
+                return (
+                  '<div class="space-y-1">' +
+                    '<div class="flex items-baseline justify-between gap-2">' +
+                      '<span class="text-[17px] font-bold text-[#111827] truncate">' + esc(p.name) + "</span>" +
+                      '<span class="text-[18px] font-extrabold text-[#111827] flex-shrink-0">' + p.count + "</span>" +
+                    "</div>" +
+                    '<div class="w-full h-2.5 bg-[#ECE9E2] rounded-full overflow-hidden">' +
+                      '<div class="h-full rounded-full transition-all" style="width:' + pct + "%;background:" + meta.barColor + '"></div>' +
+                    "</div>" +
+                  "</div>"
+                );
+              }).join("") +
+            "</div>";
+        } else if (sub === "untouched") {
+          listContent =
+            '<div class="card-crisp p-4 space-y-2">' +
+              (untouchedOnly.length === 0
+                ? '<div class="text-[18px] font-bold text-[#15803D]">Every button in ' + esc(meta.name) + " has been touched!</div>"
+                : untouchedOnly.map(function (p) {
+                    return (
+                      '<div class="flex items-center justify-between py-2 border-b border-[#ECE9E2] last:border-b-0">' +
+                        '<span class="text-[18px] font-semibold text-[#111827]">' + esc(p.name) + "</span>" +
+                        '<span class="text-[15px] font-bold text-[#6B7280]">0 touches</span>' +
+                      "</div>"
+                    );
+                  }).join("")) +
+            "</div>";
+        } else {
+          listContent =
+            '<div class="card-crisp p-4 space-y-3">' +
+              '<p class="text-[17px] text-[#374151]">Verify that family IPs are ignored while real public taps count (blocked family taps on ' + esc(meta.name) + ": <strong>" + app.mutedBlocked + "</strong>):</p>" +
+              '<select id="simPropSelect" aria-label="Choose button to test" class="w-full px-3.5 py-3 rounded-xl border border-[#D4D0C8] font-bold bg-white">' +
+                meta.props.map(function (p) {
+                  return '<option value="' + p.id + '">' + esc(p.name) + "</option>";
+                }).join("") +
+              "</select>" +
+              '<div class="grid grid-cols-2 gap-2">' +
+                '<button id="btnSimFamilyTap" type="button" class="tap-btn bg-[#FEF3C7] border border-[#FCD34D] text-[#78350F] px-3 text-[16px]">Tap as Family IP</button>' +
+                '<button id="btnSimPublicTap" type="button" class="tap-btn bg-[#15803D] text-white px-3 text-[16px]">Tap as New Visitor</button>' +
+              "</div>" +
+              '<button id="btnResetTestCounts" type="button" class="w-full tap-btn min-h-[42px] bg-[#F3F4F6] text-[#374151] text-[15px]">Reset Test Counters to 0</button>' +
+            "</div>";
+        }
+
+        panel.innerHTML =
+          '<div class="grid grid-cols-2 gap-2.5">' +
+            '<div class="card-crisp p-3.5">' +
+              '<div class="text-[15px] font-bold text-[#374151]">Real Visitors</div>' +
+              '<div class="text-[32px] font-extrabold text-[#111827] leading-tight">' + app.visits + "</div>" +
+            "</div>" +
+            '<div class="card-crisp p-3.5">' +
+              '<div class="text-[15px] font-bold text-[#374151]">Button Touches</div>' +
+              '<div class="text-[32px] font-extrabold text-[#111827] leading-tight">' + totalTouches + "</div>" +
+            "</div>" +
+          "</div>" +
+
+          '<div class="grid grid-cols-3 gap-1.5">' +
+            [
+              { id: "top", label: "Top Touched" },
+              { id: "untouched", label: "Untouched (" + untouchedOnly.length + ")" },
+              { id: "test", label: "Test Filter" }
+            ].map(function (s) {
+              const on = sub === s.id;
+              return (
+                '<button type="button" data-act-sub="' + s.id + '" class="sub-pill px-2 border ' +
+                  (on ? "bg-[#111827] text-white border-[#111827]" : "bg-white text-[#111827] border-[#D4D0C8]") + '">' +
+                  s.label +
+                "</button>"
+              );
+            }).join("") +
+          "</div>" +
+
+          listContent;
+
+        panel.querySelectorAll("[data-act-sub]").forEach(function (b) {
+          b.addEventListener("click", function () {
+            app.actSubView = b.getAttribute("data-act-sub");
+            saveState();
+            render();
+          });
+        });
+
+        const famBtn = panel.querySelector("#btnSimFamilyTap");
+        if (famBtn) {
+          famBtn.addEventListener("click", function () {
+            app.mutedBlocked = (Number(app.mutedBlocked) || 0) + 1;
+            saveState();
+            render();
+            showToast("Ignored! Muted Family IP was blocked (+0)");
+          });
+        }
+
+        const pubBtn = panel.querySelector("#btnSimPublicTap");
+        if (pubBtn) {
+          pubBtn.addEventListener("click", function () {
+            if (state.trackingMode === "prelaunch") {
+              state.mutedFamilyIps += 1;
+              app.mutedBlocked += 1;
+              saveState();
+              render();
+              showToast("Pre-Launch ON: IP added to Family Mute List (+0)");
+              return;
+            }
+            const selEl = panel.querySelector("#simPropSelect");
+            const pid = selEl ? selEl.value : meta.props[0].id;
+            if (totalTouchesFor(appId) === 0 || app.visits === 0) {
+              app.visits += 1;
+            }
+            app.touches[pid] = (Number(app.touches[pid]) || 0) + 1;
+            saveState();
+            render();
+            showToast("Counted real visitor touch!");
+          });
+        }
+
+        const rstBtn = panel.querySelector("#btnResetTestCounts");
+        if (rstBtn) {
+          rstBtn.addEventListener("click", function () {
+            app.visits = 0;
+            app.mutedBlocked = 0;
+            meta.props.forEach(function (p) { app.touches[p.id] = 0; });
+            saveState();
+            render();
+            showToast("Reset " + meta.name + " counters to 0");
+          });
+        }
+      }
+
+      function render() {
+        renderHeaderAndNav();
+        const stage = document.getElementById("mainStage");
+        if (state.view === "home") {
+          renderHome(stage);
+        } else {
+          renderAppPage(stage);
+        }
+      }
+
+      render();
+      pullRemoteDashboardIfLive();
+    })();
+  </script>
+</body>
+</html>
