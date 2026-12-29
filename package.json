@@ -1,10 +1,10 @@
 {
   "name": "launch-hub",
-  "version": "3.1.0",
+  "version": "5.0.0",
   "private": true,
   "type": "module",
   "scripts": {
-    "postinstall": "node -e \"require('fs').writeFileSync('.assetsignore','_worker.js\\nworker.js\\nwrangler.jsonc\\npackage.json\\n')\"",
-    "build": "node -e \"require('fs').writeFileSync('.assetsignore','_worker.js\\nworker.js\\nwrangler.jsonc\\npackage.json\\n')\""
+    "postinstall": "node -e \"require('fs').writeFileSync('.assetsignore','_worker.js\\nworker.js\\nworker 2.js\\nwrangler.jsonc\\npackage.json\\n.assetsignore\\n')\"",
+    "build": "node -e \"require('fs').writeFileSync('.assetsignore','_worker.js\\nworker.js\\nworker 2.js\\nwrangler.jsonc\\npackage.json\\n.assetsignore\\n')\""
   }
 }

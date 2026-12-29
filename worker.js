@@ -109,6 +109,7 @@ function defaultHubState() {
   return {
     trackingMode: "prelaunch",
     mutedFamilyIps: 1,
+    creatorPreviewKey: "",
     autopilot: {
       enabled: false,
       cadence: "mwf",
@@ -127,6 +128,7 @@ function defaultHubState() {
     },
     refStats: {},
     mediaVault: [],
+    videoPlacements: {},
     autopilotLog: [],
     inboxAll: [],
     emailConfig: {
@@ -137,9 +139,9 @@ function defaultHubState() {
       webhookUrl: ""
     },
     apps: {
-      kidsdesk: { url: "https://kidsdesk.alongwithyou.app", paused: false, crossLinks: true, specialOn: false, bannerText: "", cacheEpoch: 1, visits: 0, mutedBlocked: 0, touches: {}, crashes: [], inbox: [] },
-      playrug: { url: "https://playrug.alongwithyou.app", paused: false, crossLinks: true, specialOn: false, bannerText: "", cacheEpoch: 1, visits: 0, mutedBlocked: 0, touches: {}, crashes: [], inbox: [] },
-      backroom: { url: "https://backroom.alongwithyou.app", paused: false, crossLinks: true, specialOn: true, bannerText: "Still being built — feel free to try it!", cacheEpoch: 1, visits: 0, mutedBlocked: 0, touches: {}, crashes: [], inbox: [] }
+      kidsdesk: { url: "https://kidsdesk.alongwithyou.app", paused: false, crossLinks: true, specialOn: false, bannerText: "", cacheEpoch: 1, hiddenProps: [], visits: 0, mutedBlocked: 0, touches: {}, crashes: [], inbox: [] },
+      playrug: { url: "https://playrug.alongwithyou.app", paused: false, crossLinks: true, specialOn: false, bannerText: "", cacheEpoch: 1, hiddenProps: [], visits: 0, mutedBlocked: 0, touches: {}, crashes: [], inbox: [] },
+      backroom: { url: "https://backroom.alongwithyou.app", paused: false, crossLinks: true, specialOn: true, bannerText: "Still being built — feel free to try it!", cacheEpoch: 1, hiddenProps: [], visits: 0, mutedBlocked: 0, touches: {}, crashes: [], inbox: [] }
     },
     gifts: {}
   };
@@ -167,13 +169,20 @@ async function loadHubState(env) {
   st.autopilot = Object.assign(base.autopilot, st.autopilot || {});
   st.refStats = st.refStats || {};
   st.mediaVault = Array.isArray(st.mediaVault) ? st.mediaVault : [];
+  st.videoPlacements = (st.videoPlacements && typeof st.videoPlacements === 'object' && !Array.isArray(st.videoPlacements)) ? st.videoPlacements : {};
   st.autopilotLog = Array.isArray(st.autopilotLog) ? st.autopilotLog : [];
   st.inboxAll = Array.isArray(st.inboxAll) ? st.inboxAll : [];
   st.emailConfig = Object.assign(base.emailConfig, st.emailConfig || {});
   if (!st.emailConfig.toEmail) st.emailConfig.toEmail = "joshthebestdad@gmail.com";
   st.apps = st.apps || base.apps;
+  if (!st.creatorPreviewKey || typeof st.creatorPreviewKey !== "string" || st.creatorPreviewKey.length < 12) {
+    const rnd = new Uint8Array(12);
+    crypto.getRandomValues(rnd);
+    st.creatorPreviewKey = Array.from(rnd).map(b => b.toString(16).padStart(2, "0")).join("");
+  }
   ["kidsdesk", "playrug", "backroom"].forEach(id => {
     st.apps[id] = Object.assign(base.apps[id], st.apps[id] || {});
+    st.apps[id].hiddenProps = Array.isArray(st.apps[id].hiddenProps) ? st.apps[id].hiddenProps : [];
   });
   MEM_STORE.state = st;
   return st;
@@ -395,7 +404,12 @@ function pickBanditWinner(st, forcedArmId) {
     const cooldown = daysArm < 10 ? (10 - daysArm) * 0.45 : 0;
     const daysApp = appLast[arm.appId] > 0 ? (now - appLast[arm.appId]) / 86400000 : 30;
     const appBonus = Math.min(0.6, daysApp * 0.06);
-    const hasVid = (st.mediaVault || []).some(m => m.appId === arm.appId);
+    const vpList = Object.values(st.videoPlacements || {});
+    const hasExactVid = vpList.some(p => p && p.appId === arm.appId && p.postRef === arm.ref && p.mediaUrl) ||
+      (st.mediaVault || []).some(m => m && m.appId === arm.appId && m.postRef === arm.ref && m.url);
+    const hasAppVid = hasExactVid || vpList.some(p => p && p.appId === arm.appId && p.mediaUrl) ||
+      (st.mediaVault || []).some(m => m && m.appId === arm.appId && m.url);
+    const hasVid = hasAppVid;
     const score = mean + explore + appBonus + (hasVid ? 0.18 : 0) - cooldown + (BANDIT_CATALOG.length - idx) * 0.001;
     if (score > bestScore) {
       bestScore = score;
@@ -423,10 +437,28 @@ async function executeAutopilotPublish(env, st, forcedArmId, originBase) {
   const caption = arm.text.replace(/\{\{LINK\}\}/g, trackedLink);
   const platforms = mapPlatformNames(ap);
 
-  const matchingVideos = (st.mediaVault || []).filter(m => m.appId === arm.appId);
-  const chosenVideo = matchingVideos.length
-    ? matchingVideos[(Number((st.refStats[arm.ref] || {}).runs) || 0) % matchingVideos.length]
-    : null;
+  const vpArr = Object.values(st.videoPlacements || {}).filter(p => p && p.appId === arm.appId && p.mediaUrl);
+  const exactPlaced = vpArr.filter(p => p.postRef === arm.ref);
+  const isReelArm = /^reel-/i.test(arm.ref || "");
+  const slotPlaced = vpArr.filter(p => isReelArm ? (p.slot === "short" || p.slot === "commercial") : (p.slot === "pin" || p.slot === "commercial"));
+  const vaultExact = (st.mediaVault || []).filter(m => m && m.appId === arm.appId && m.postRef === arm.ref && m.url);
+  const matchingVideos = (st.mediaVault || []).filter(m => m && m.appId === arm.appId && m.url);
+  const runIdx = Number((st.refStats[arm.ref] || {}).runs) || 0;
+  let chosenVideo = null;
+  if (exactPlaced.length) {
+    const p = exactPlaced[runIdx % exactPlaced.length];
+    chosenVideo = { id: p.videoId, appId: p.appId, name: p.title || p.videoId, url: p.mediaUrl };
+  } else if (vaultExact.length) {
+    chosenVideo = vaultExact[runIdx % vaultExact.length];
+  } else if (slotPlaced.length) {
+    const p = slotPlaced[runIdx % slotPlaced.length];
+    chosenVideo = { id: p.videoId, appId: p.appId, name: p.title || p.videoId, url: p.mediaUrl };
+  } else if (vpArr.length) {
+    const p = vpArr[runIdx % vpArr.length];
+    chosenVideo = { id: p.videoId, appId: p.appId, name: p.title || p.videoId, url: p.mediaUrl };
+  } else if (matchingVideos.length) {
+    chosenVideo = matchingVideos[runIdx % matchingVideos.length];
+  }
 
   let publishedOk = false;
   let detail = "";
@@ -533,16 +565,25 @@ export default {
 
     if (url.pathname === "/api/config" && request.method === "GET") {
       const appId = (url.searchParams.get("app") || "kidsdesk").toLowerCase();
+      const creatorToken = (url.searchParams.get("creator") || "").trim();
       const st = await loadHubState(env);
       const cfg = st.apps[appId] || st.apps.kidsdesk;
+      const isCreator = Boolean(creatorToken && st.creatorPreviewKey && creatorToken === st.creatorPreviewKey);
+      const appPlacements = Object.values(st.videoPlacements || {}).filter(p => p && p.appId === appId);
+      const pinPlacement = appPlacements.find(p => p.slot === "pin" && p.mediaUrl) || appPlacements.find(p => p.slot === "pin") || null;
       return jsonResp({
         ok: true,
         app: appId,
+        isCreator,
+        featuredVideoUrl: pinPlacement && pinPlacement.mediaUrl ? pinPlacement.mediaUrl : "",
+        featuredVideoId: pinPlacement ? pinPlacement.videoId : "",
+        placedCount: appPlacements.length,
         paused: Boolean(cfg.paused),
         crossLinks: cfg.crossLinks !== false,
         specialOn: Boolean(cfg.specialOn),
         bannerText: cfg.bannerText || "",
-        cacheEpoch: cfg.cacheEpoch || 1
+        cacheEpoch: cfg.cacheEpoch || 1,
+        hiddenProps: Array.isArray(cfg.hiddenProps) ? cfg.hiddenProps : []
       });
     }
 
@@ -760,6 +801,7 @@ export default {
         resendApiKey: st.emailConfig && st.emailConfig.resendApiKey ? "saved" : ""
       });
       return jsonResp({
+        creatorPreviewKey: st.creatorPreviewKey || "",
         inboxAll: st.inboxAll || [],
         emailConfig: safeEmailConfig,
         ok: true,
@@ -768,6 +810,7 @@ export default {
         autopilot: safeAutopilot,
         refStats: st.refStats || {},
         mediaVault: st.mediaVault || [],
+        videoPlacements: st.videoPlacements || {},
         autopilotLog: st.autopilotLog || [],
         apps: st.apps
       });
@@ -844,19 +887,112 @@ export default {
       return jsonResp({ ok: true });
     }
 
+    if ((url.pathname === "/api/tts" || url.pathname === "/api/free-tts") && (request.method === "POST" || request.method === "GET")) {
+      const upstreamTts = "https://kidsdesk.alongwithyou.app" + url.pathname + url.search;
+      const initTts = {
+        method: request.method,
+        headers: { "Content-Type": request.headers.get("Content-Type") || "application/json" }
+      };
+      if (request.method === "POST") initTts.body = await request.arrayBuffer();
+      try {
+        const ttsRes = await fetch(upstreamTts, initTts);
+        const outH = new Headers(ttsRes.headers);
+        Object.entries(CORS_HEADERS).forEach(([k, v]) => outH.set(k, v));
+        return new Response(ttsRes.body, { status: ttsRes.status, headers: outH });
+      } catch (_e) {
+        return jsonResp({ ok: false, error: "TTS upstream unavailable" }, 502);
+      }
+    }
+
+    if (url.pathname === "/api/admin/video-place" && request.method === "POST") {
+      const body = await request.json().catch(() => ({}));
+      const st = await loadHubState(env);
+      st.videoPlacements = st.videoPlacements || {};
+      const action = String(body.action || "place");
+      if (action === "remove" && body.videoId) {
+        const vidKey = String(body.videoId);
+        delete st.videoPlacements[vidKey];
+      } else if (action === "place_batch" && Array.isArray(body.items)) {
+        body.items.forEach(raw => {
+          if (!raw || !raw.videoId) return;
+          const vidKey = String(raw.videoId);
+          const prev = st.videoPlacements[vidKey] || {};
+          st.videoPlacements[vidKey] = {
+            videoId: vidKey,
+            appId: ["kidsdesk", "playrug", "backroom"].includes(raw.appId) ? raw.appId : (prev.appId || "kidsdesk"),
+            title: String(raw.title || prev.title || vidKey).slice(0, 100),
+            slot: ["pin", "commercial", "short"].includes(raw.slot) ? raw.slot : (prev.slot || "commercial"),
+            postRef: String(raw.postRef != null ? raw.postRef : (prev.postRef || "")).slice(0, 60),
+            queueId: String(raw.queueId != null ? raw.queueId : (prev.queueId || "")).slice(0, 30),
+            mediaId: String(raw.mediaId || prev.mediaId || ""),
+            mediaUrl: String(raw.mediaUrl || prev.mediaUrl || ""),
+            placedAt: Date.now()
+          };
+        });
+      } else if (body.item && body.item.videoId) {
+        const raw = body.item;
+        const vidKey = String(raw.videoId);
+        const prev = st.videoPlacements[vidKey] || {};
+        if (raw.slot === "pin") {
+          Object.keys(st.videoPlacements).forEach(k => {
+            if (k !== vidKey && st.videoPlacements[k] && st.videoPlacements[k].appId === raw.appId && st.videoPlacements[k].slot === "pin") {
+              st.videoPlacements[k].slot = "commercial";
+            }
+          });
+        }
+        st.videoPlacements[vidKey] = {
+          videoId: vidKey,
+          appId: ["kidsdesk", "playrug", "backroom"].includes(raw.appId) ? raw.appId : (prev.appId || "kidsdesk"),
+          title: String(raw.title || prev.title || vidKey).slice(0, 100),
+          slot: ["pin", "commercial", "short"].includes(raw.slot) ? raw.slot : (prev.slot || "commercial"),
+          postRef: String(raw.postRef != null ? raw.postRef : (prev.postRef || "")).slice(0, 60),
+          queueId: String(raw.queueId != null ? raw.queueId : (prev.queueId || "")).slice(0, 30),
+          mediaId: String(raw.mediaId || prev.mediaId || ""),
+          mediaUrl: String(raw.mediaUrl || prev.mediaUrl || ""),
+          placedAt: Date.now()
+        };
+      }
+      await saveHubState(env, st);
+      return jsonResp({ ok: true, videoPlacements: st.videoPlacements });
+    }
+
+    if (url.pathname === "/api/admin/media-delete" && request.method === "POST") {
+      const body = await request.json().catch(() => ({}));
+      const st = await loadHubState(env);
+      const mediaId = String(body.mediaId || "");
+      const videoId = String(body.videoId || "");
+      if (mediaId) {
+        st.mediaVault = (st.mediaVault || []).filter(m => m && m.id !== mediaId);
+        if (env && env.HUB_KV) {
+          try { await env.HUB_KV.delete("media_blob_" + mediaId); } catch (_e) {}
+        }
+      }
+      if (videoId && st.videoPlacements && st.videoPlacements[videoId]) {
+        delete st.videoPlacements[videoId];
+      }
+      await saveHubState(env, st);
+      return jsonResp({ ok: true, mediaVault: st.mediaVault, videoPlacements: st.videoPlacements });
+    }
+
     if (url.pathname === "/api/media/upload" && request.method === "POST") {
       const fd = await request.formData();
       const appId = ["kidsdesk", "playrug", "backroom"].includes(fd.get("appId")) ? fd.get("appId") : "kidsdesk";
+      const videoId = String(fd.get("videoId") || "").trim();
+      const slot = ["pin", "commercial", "short"].includes(fd.get("slot")) ? fd.get("slot") : "commercial";
+      const postRef = String(fd.get("postRef") || "").trim().slice(0, 60);
+      const queueId = String(fd.get("queueId") || "").trim().slice(0, 30);
+      const title = String(fd.get("title") || "").trim().slice(0, 100);
       const file = fd.get("video");
       if (!file || typeof file.arrayBuffer !== "function") {
         return jsonResp({ ok: false, error: "Missing video file" }, 400);
       }
       const buf = await file.arrayBuffer();
-      if (buf.byteLength > 22 * 1024 * 1024) {
-        return jsonResp({ ok: false, error: "Keep Vault clips under 22 MB" }, 413);
+      if (buf.byteLength > 24 * 1024 * 1024) {
+        return jsonResp({ ok: false, error: "Keep Vault clips under 24 MB" }, 413);
       }
       const id = "clip-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 6);
       const mime = file.type || "video/mp4";
+      const ext = mime.toLowerCase().includes("webm") ? "webm" : "mp4";
       if (env && env.HUB_KV) {
         await env.HUB_KV.put("media_blob_" + id, buf, { metadata: { mime } });
       }
@@ -868,17 +1004,35 @@ export default {
       } catch (_e) {}
 
       const st = await loadHubState(env);
+      const clipUrl = "/api/media/" + id + "." + ext;
       const item = {
         id,
+        videoId: videoId || id,
         appId,
-        name: String(file.name || (id + ".mp4")).slice(0, 60),
-        url: "/api/media/" + id + ".mp4",
+        slot,
+        postRef,
+        queueId,
+        name: title || String(file.name || (id + "." + ext)).slice(0, 70),
+        url: clipUrl,
         addedAt: Date.now()
       };
-      st.mediaVault = st.mediaVault || [];
+      st.mediaVault = (st.mediaVault || []).filter(m => !(videoId && m && m.videoId === videoId));
       st.mediaVault.push(item);
+      st.videoPlacements = st.videoPlacements || {};
+      const pKey = videoId || id;
+      st.videoPlacements[pKey] = {
+        videoId: pKey,
+        appId,
+        title: item.name,
+        slot,
+        postRef,
+        queueId,
+        mediaId: id,
+        mediaUrl: clipUrl,
+        placedAt: Date.now()
+      };
       await saveHubState(env, st);
-      return jsonResp({ ok: true, item });
+      return jsonResp({ ok: true, item, placement: st.videoPlacements[pKey] });
     }
 
     if (url.pathname.startsWith("/api/media/") && request.method === "GET") {
@@ -913,17 +1067,130 @@ export default {
       return jsonResp({ ok: true, trackingMode: st.trackingMode, mutedFamilyIps: st.mutedFamilyIps });
     }
 
+    if (url.pathname.startsWith("/live-room/")) {
+      const parts = url.pathname.split("/").filter(Boolean);
+      const appId = (parts[1] || "").toLowerCase();
+      const st = await loadHubState(env);
+      const appCfg = st.apps[appId];
+      if (!appCfg) return new Response("Unknown room", { status: 404 });
+      const upstreamOrigin = (appCfg.url || ("https://" + appId + ".alongwithyou.app")).replace(/\/+$/, "");
+      const restPath = "/" + parts.slice(2).join("/");
+      const upstreamUrl = upstreamOrigin + restPath + url.search;
+
+      if (parts.length === 2 && !url.pathname.endsWith("/")) {
+        return Response.redirect(url.origin + "/live-room/" + appId + "/" + url.search, 302);
+      }
+
+      const init = {
+        method: request.method,
+        headers: new Headers(request.headers),
+        redirect: "follow"
+      };
+      init.headers.delete("host");
+      if (request.method !== "GET" && request.method !== "HEAD") {
+        init.body = request.body;
+      }
+      const upRes = await fetch(upstreamUrl, init);
+
+      if (restPath === "/" || restPath === "/index.html") {
+        let html = await upRes.text();
+        const proxyPrefix = "/live-room/" + appId + "/";
+        const proxyBoot = `<base href="${proxyPrefix}"><script>
+(function(){
+  var PFX = ${JSON.stringify(proxyPrefix)};
+  try { Object.defineProperty(navigator, "serviceWorker", { value: undefined }); } catch(_e) {}
+  if (location.search && location.search.indexOf("videostudio=1") !== -1) {
+    try { localStorage.removeItem("kd_bedtime_state_v1"); localStorage.removeItem("kd_daytime_session_timer_v1"); } catch(_e) {}
+  }
+  var origFetch = window.fetch;
+  if (origFetch) {
+    window.fetch = function(inp, init) {
+      if (typeof inp === "string" && inp.charAt(0) === "/" && inp.indexOf("/live-room/") !== 0 && inp.indexOf("/api/config") !== 0 && inp.indexOf("/api/pulse") !== 0) {
+        inp = PFX + inp.slice(1);
+      }
+      return origFetch.call(this, inp, init);
+    };
+  }
+  var origOpen = XMLHttpRequest.prototype.open;
+  XMLHttpRequest.prototype.open = function(m, u) {
+    if (typeof u === "string" && u.charAt(0) === "/" && u.indexOf("/live-room/") !== 0) {
+      arguments[1] = PFX + u.slice(1);
+    }
+    return origOpen.apply(this, arguments);
+  };
+})();
+</script>`;
+        html = html.replace("<head>", "<head>\n" + proxyBoot);
+        if (appId === "kidsdesk") html = injectKidsDeskLaunchRoomSync(html);
+        else if (appId === "backroom") html = injectBackroomLaunchRoomSync(html);
+        else if (appId === "playrug") html = injectPlayRugLaunchRoomSync(html);
+
+        const outHdrs = new Headers(upRes.headers);
+        outHdrs.delete("content-length");
+        outHdrs.delete("content-security-policy");
+        outHdrs.delete("x-frame-options");
+        outHdrs.set("cache-control", "no-store");
+        return new Response(html, { status: upRes.status, headers: outHdrs });
+      }
+
+      const passthruHdrs = new Headers(upRes.headers);
+      passthruHdrs.delete("x-frame-options");
+      passthruHdrs.delete("content-security-policy");
+      return new Response(upRes.body, { status: upRes.status, headers: passthruHdrs });
+    }
+
+    if (url.pathname === "/api/admin/check-room-sync" && request.method === "GET") {
+      const appId = (url.searchParams.get("app") || "kidsdesk").toLowerCase();
+      const st = await loadHubState(env);
+      const appCfg = st.apps[appId];
+      if (!appCfg) return jsonResp({ ok: false, synced: false });
+      try {
+        const target = (appCfg.url || "").replace(/\/+$/, "") + "/";
+        const r = await fetch(target, { cache: "no-store" });
+        const txt = await r.text();
+        const synced = txt.includes("__kdHubOnItemReady") || txt.includes("__prHubOnItemReady") || txt.includes("__brHubOnItemReady");
+        return jsonResp({ ok: true, app: appId, synced });
+      } catch (_e) {
+        return jsonResp({ ok: true, app: appId, synced: false });
+      }
+    }
+
+    if (url.pathname === "/api/admin/hidden-props" && request.method === "POST") {
+      const body = await request.json().catch(() => ({}));
+      const appId = String(body.app || "").toLowerCase();
+      const st = await loadHubState(env);
+      if (!st.apps[appId]) return jsonResp({ ok: false, error: "Unknown app" }, 400);
+      let list = Array.isArray(st.apps[appId].hiddenProps) ? st.apps[appId].hiddenProps.slice() : [];
+      if (Array.isArray(body.hiddenProps)) {
+        list = Array.from(new Set(body.hiddenProps.map(x => String(x || "").trim()).filter(Boolean)));
+      } else if (body.propId) {
+        const pid = String(body.propId).trim();
+        if (body.hidden) {
+          if (!list.includes(pid)) list.push(pid);
+        } else {
+          list = list.filter(x => x !== pid);
+        }
+      }
+      st.apps[appId].hiddenProps = list;
+      await saveHubState(env, st);
+      return jsonResp({ ok: true, app: appId, hiddenProps: list });
+    }
+
     if (url.pathname === "/api/admin/config" && request.method === "POST") {
       const body = await request.json().catch(() => ({}));
       const st = await loadHubState(env);
       if (body.app && st.apps[body.app] && body.config) {
+        const nextHidden = Array.isArray(body.config.hiddenProps)
+          ? Array.from(new Set(body.config.hiddenProps.map(x => String(x || "").trim()).filter(Boolean)))
+          : (st.apps[body.app].hiddenProps || []);
         Object.assign(st.apps[body.app], {
           url: String(body.config.url || st.apps[body.app].url || ""),
           paused: Boolean(body.config.paused),
           crossLinks: body.config.crossLinks !== false,
           specialOn: Boolean(body.config.specialOn),
           bannerText: String(body.config.bannerText || ""),
-          cacheEpoch: Number(body.config.cacheEpoch) || 1
+          cacheEpoch: Number(body.config.cacheEpoch) || 1,
+          hiddenProps: nextHidden
         });
         await saveHubState(env, st);
       }
@@ -973,3 +1240,779 @@ export default {
     return new Response("Not Found", { status: 404 });
   }
 };
+
+
+const __HUB_SHARED_ON_ITEM_UI_CODE = `
+(function () {
+  if (window.__hubOnItemUiInstalled) return;
+  window.__hubOnItemUiInstalled = true;
+
+  var activePopup = null;
+  var pinResolver = null;
+  var popEl = null;
+  var arrowEl = null;
+  var titleEl = null;
+  var openBtnEl = null;
+  var toggleBtnEl = null;
+  var closeBtnEl = null;
+  var pinsWrapEl = null;
+  var pinDomMap = {};
+
+  function getVisState() {
+    return window.__HUB_VISIBILITY__ || {
+      hiddenProps: [],
+      hiddenSet: new Set(),
+      isCreatorVerified: false,
+      viewMode: 'creator',
+      creatorBypass: false
+    };
+  }
+
+  function isHiddenInHub(propId) {
+    var st = getVisState();
+    if (st.hiddenSet && typeof st.hiddenSet.has === 'function') {
+      return st.hiddenSet.has(propId);
+    }
+    return Array.isArray(st.hiddenProps) && st.hiddenProps.indexOf(propId) !== -1;
+  }
+
+  function ensureDom() {
+    if (popEl && document.body && document.body.contains(popEl)) return;
+    if (!document.body) return;
+
+    pinsWrapEl = document.createElement('div');
+    pinsWrapEl.id = 'hub-only-me-pins';
+    pinsWrapEl.style.cssText = 'position:fixed;inset:0;pointer-events:none;z-index:2147483642;overflow:hidden;';
+    document.body.appendChild(pinsWrapEl);
+
+    popEl = document.createElement('div');
+    popEl.id = 'hub-on-item-pop';
+    popEl.style.cssText = [
+      'position:fixed',
+      'left:0',
+      'top:0',
+      'z-index:2147483646',
+      'display:none',
+      'flex-direction:column',
+      'gap:6px',
+      'background:rgba(17,24,39,0.97)',
+      'color:#FFFFFF',
+      'border:1.5px solid rgba(251,191,36,0.75)',
+      'border-radius:16px',
+      'padding:8px 10px 9px',
+      'box-shadow:0 14px 32px rgba(0,0,0,0.45)',
+      'font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,sans-serif',
+      'min-width:196px',
+      'max-width:min(268px, 90vw)',
+      'user-select:none',
+      '-webkit-user-select:none',
+      'touch-action:manipulation'
+    ].join(';');
+
+    var topRow = document.createElement('div');
+    topRow.style.cssText = 'display:flex;align-items:center;justify-content:space-between;gap:8px;';
+
+    titleEl = document.createElement('div');
+    titleEl.style.cssText = 'font-size:13px;font-weight:800;color:#FDE68A;line-height:1.2;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;';
+
+    closeBtnEl = document.createElement('button');
+    closeBtnEl.type = 'button';
+    closeBtnEl.textContent = '✕';
+    closeBtnEl.setAttribute('aria-label', 'Close');
+    closeBtnEl.style.cssText = 'background:rgba(255,255,255,0.12);border:none;color:#E5E7EB;border-radius:999px;width:22px;height:22px;font-size:12px;font-weight:800;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;flex-shrink:0;padding:0;';
+
+    topRow.appendChild(titleEl);
+    topRow.appendChild(closeBtnEl);
+
+    var btnRow = document.createElement('div');
+    btnRow.style.cssText = 'display:flex;align-items:center;gap:6px;';
+
+    openBtnEl = document.createElement('button');
+    openBtnEl.type = 'button';
+    openBtnEl.style.cssText = 'flex:1;min-height:36px;padding:0 11px;border-radius:10px;border:none;background:#FFFFFF;color:#111827;font-size:13.5px;font-weight:800;cursor:pointer;white-space:nowrap;';
+
+    toggleBtnEl = document.createElement('button');
+    toggleBtnEl.type = 'button';
+    toggleBtnEl.style.cssText = 'flex:1;min-height:36px;padding:0 11px;border-radius:10px;border:none;font-size:13.5px;font-weight:800;cursor:pointer;white-space:nowrap;';
+
+    btnRow.appendChild(openBtnEl);
+    btnRow.appendChild(toggleBtnEl);
+
+    arrowEl = document.createElement('div');
+    arrowEl.style.cssText = 'position:absolute;width:12px;height:12px;background:rgba(17,24,39,0.97);transform:rotate(45deg);pointer-events:none;';
+
+    popEl.appendChild(topRow);
+    popEl.appendChild(btnRow);
+    popEl.appendChild(arrowEl);
+    document.body.appendChild(popEl);
+
+    ['pointerdown', 'pointerup', 'click', 'mousedown', 'mouseup', 'touchstart', 'touchend'].forEach(function (evtName) {
+      popEl.addEventListener(evtName, function (ev) {
+        ev.stopPropagation();
+      });
+    });
+
+    closeBtnEl.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      window.__hubHideOnItemMenu();
+    });
+
+    openBtnEl.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      if (!activePopup) return;
+      var fn = activePopup.onOpenFn;
+      window.__hubHideOnItemMenu();
+      if (typeof fn === 'function') fn();
+    });
+
+    toggleBtnEl.addEventListener('click', function (ev) {
+      ev.preventDefault();
+      ev.stopPropagation();
+      if (!activePopup) return;
+      var pid = activePopup.propId;
+      var nextHide = !isHiddenInHub(pid);
+      if (typeof window.__hubRequestToggleHidden === 'function') {
+        window.__hubRequestToggleHidden(pid, nextHide, activePopup.label);
+      }
+      syncPopupVisuals();
+    });
+
+    document.addEventListener('pointerdown', function (ev) {
+      if (!activePopup || !popEl || popEl.style.display === 'none') return;
+      if (popEl.contains(ev.target)) return;
+      if (pinsWrapEl && pinsWrapEl.contains(ev.target)) return;
+      window.__hubHideOnItemMenu();
+    }, true);
+  }
+
+  function syncPopupVisuals() {
+    if (!activePopup || !popEl) return;
+    var hid = isHiddenInHub(activePopup.propId);
+    titleEl.textContent = (hid ? '🔒 ' : '') + activePopup.label + (hid ? ' (Only Me)' : '');
+    openBtnEl.textContent = '▶ ' + (activePopup.openLabel || 'Open');
+    if (hid) {
+      toggleBtnEl.textContent = '＋ Put On';
+      toggleBtnEl.style.background = '#16A34A';
+      toggleBtnEl.style.color = '#FFFFFF';
+    } else {
+      toggleBtnEl.textContent = '✕ Remove';
+      toggleBtnEl.style.background = '#DC2626';
+      toggleBtnEl.style.color = '#FFFFFF';
+    }
+  }
+
+  function positionPopupAt(pt) {
+    if (!popEl || !pt || !pt.visible) {
+      if (popEl) popEl.style.display = 'none';
+      return;
+    }
+    if (popEl.style.display === 'none') {
+      popEl.style.display = 'flex';
+    }
+    var vw = window.innerWidth || document.documentElement.clientWidth || 390;
+    var vh = window.innerHeight || document.documentElement.clientHeight || 700;
+    var rect = popEl.getBoundingClientRect();
+    var bw = rect.width || 220;
+    var bh = rect.height || 82;
+
+    var ix = Math.max(16, Math.min(vw - 16, pt.x));
+    var iy = Math.max(16, Math.min(vh - 16, pt.y));
+
+    var placeBelow = iy < (bh + 28);
+    var left = Math.max(10, Math.min(vw - bw - 10, ix - bw * 0.5));
+    var top = placeBelow
+      ? Math.min(vh - bh - 10, iy + 16)
+      : Math.max(10, iy - bh - 16);
+
+    popEl.style.left = Math.round(left) + 'px';
+    popEl.style.top = Math.round(top) + 'px';
+
+    var arrowLeft = Math.max(16, Math.min(bw - 26, ix - left - 6));
+    arrowEl.style.left = Math.round(arrowLeft) + 'px';
+    if (placeBelow) {
+      arrowEl.style.top = '-7px';
+      arrowEl.style.bottom = 'auto';
+      arrowEl.style.borderLeft = '1.5px solid rgba(251,191,36,0.75)';
+      arrowEl.style.borderTop = '1.5px solid rgba(251,191,36,0.75)';
+      arrowEl.style.borderRight = 'none';
+      arrowEl.style.borderBottom = 'none';
+    } else {
+      arrowEl.style.bottom = '-7px';
+      arrowEl.style.top = 'auto';
+      arrowEl.style.borderRight = '1.5px solid rgba(251,191,36,0.75)';
+      arrowEl.style.borderBottom = '1.5px solid rgba(251,191,36,0.75)';
+      arrowEl.style.borderLeft = 'none';
+      arrowEl.style.borderTop = 'none';
+    }
+  }
+
+  function updatePins() {
+    if (!pinsWrapEl) return;
+    var st = getVisState();
+    if (!st.creatorBypass || typeof pinResolver !== 'function') {
+      pinsWrapEl.style.display = 'none';
+      return;
+    }
+    var items = pinResolver() || [];
+    if (!items.length) {
+      pinsWrapEl.style.display = 'none';
+      return;
+    }
+    pinsWrapEl.style.display = 'block';
+    var seen = {};
+    var vw = window.innerWidth || 390;
+    var vh = window.innerHeight || 700;
+
+    for (var i = 0; i < items.length; i++) {
+      var it = items[i];
+      if (!it || !it.propId || !it.visible) continue;
+      if (it.x < -20 || it.x > vw + 20 || it.y < -20 || it.y > vh + 20) continue;
+      seen[it.propId] = true;
+      var badge = pinDomMap[it.propId];
+      if (!badge) {
+        badge = document.createElement('button');
+        badge.type = 'button';
+        badge.style.cssText = [
+          'position:absolute',
+          'transform:translate(-50%,-50%)',
+          'pointer-events:auto',
+          'background:rgba(17,24,39,0.92)',
+          'color:#FDE68A',
+          'border:1.5px solid #F59E0B',
+          'border-radius:999px',
+          'padding:2px 8px',
+          'font-family:-apple-system,sans-serif',
+          'font-size:11px',
+          'font-weight:800',
+          'box-shadow:0 4px 10px rgba(0,0,0,0.3)',
+          'cursor:pointer',
+          'white-space:nowrap'
+        ].join(';');
+        badge.textContent = '🔒 Only Me';
+        (function (captured) {
+          ['pointerdown', 'pointerup'].forEach(function (en) {
+            badge.addEventListener(en, function (e) { e.stopPropagation(); });
+          });
+          badge.addEventListener('click', function (e) {
+            e.preventDefault();
+            e.stopPropagation();
+            var cur = captured.latest;
+            if (!cur) return;
+            window.__hubShowOnItemMenu({
+              propId: cur.propId,
+              label: cur.label || cur.propId,
+              openLabel: cur.openLabel || 'Open',
+              getPointFn: function () { return { x: cur.x, y: cur.y, visible: true }; },
+              onOpenFn: cur.onOpenFn
+            });
+          });
+          badge.__holder = captured;
+        })({ latest: it });
+        pinDomMap[it.propId] = badge;
+        pinsWrapEl.appendChild(badge);
+      }
+      badge.__holder.latest = it;
+      badge.style.display = 'inline-flex';
+      badge.style.left = Math.round(it.x) + 'px';
+      badge.style.top = Math.round(it.y) + 'px';
+    }
+
+    Object.keys(pinDomMap).forEach(function (k) {
+      if (!seen[k]) pinDomMap[k].style.display = 'none';
+    });
+  }
+
+  function tickLoop() {
+    if (activePopup) {
+      var st = getVisState();
+      if (!st.creatorBypass) {
+        window.__hubHideOnItemMenu();
+      } else {
+        var pt = typeof activePopup.getPointFn === 'function'
+          ? activePopup.getPointFn()
+          : { x: activePopup.fallbackX || 180, y: activePopup.fallbackY || 220, visible: true };
+        positionPopupAt(pt);
+      }
+    }
+    updatePins();
+    requestAnimationFrame(tickLoop);
+  }
+
+  window.__hubShowOnItemMenu = function (opts) {
+    if (!opts || !opts.propId) return;
+    ensureDom();
+    activePopup = {
+      propId: String(opts.propId),
+      label: String(opts.label || opts.propId),
+      openLabel: String(opts.openLabel || 'Open'),
+      getPointFn: opts.getPointFn,
+      fallbackX: opts.x || 180,
+      fallbackY: opts.y || 220,
+      onOpenFn: opts.onOpenFn
+    };
+    syncPopupVisuals();
+    var pt = typeof activePopup.getPointFn === 'function'
+      ? activePopup.getPointFn()
+      : { x: activePopup.fallbackX, y: activePopup.fallbackY, visible: true };
+    positionPopupAt(pt);
+  };
+
+  window.__hubHideOnItemMenu = function () {
+    activePopup = null;
+    if (popEl) popEl.style.display = 'none';
+  };
+
+  window.__hubRegisterPinResolver = function (fn) {
+    ensureDom();
+    pinResolver = fn;
+  };
+
+  window.addEventListener('hub:visibility_changed', function () {
+    if (activePopup) syncPopupVisuals();
+    updatePins();
+  });
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', function () {
+      ensureDom();
+      requestAnimationFrame(tickLoop);
+    });
+  } else {
+    ensureDom();
+    requestAnimationFrame(tickLoop);
+  }
+})();
+`;
+
+// --- 1. KIDSDESK TRANSFORMER ---
+const KD_LAUNCH_SYNC_BOOT = `<script>
+window.__kdHubOnItemReady = true;
+window.__kdHubHiddenSet = new Set();
+window.__kdHubCreatorBypass = false;
+window.__kdHubDirectOpenBypass = false;
+window.__kdHubIsHidden = function (id) {
+  return !window.__kdHubCreatorBypass && window.__kdHubHiddenSet.has(id);
+};
+window.__kdHubInLaunchCreator = function () {
+  var vis = window.__HUB_VISIBILITY__;
+  return Boolean(vis && vis.inLaunchFrame && window.__kdHubCreatorBypass);
+};
+window.__kdHubPropNames = {
+  openBook: "Open Storybook",
+  smallBook: "Kids Library Book",
+  crayons: "Crayons & Paint Box",
+  compBook: "Composition Book",
+  digitalWatch: "Digital Wristwatch",
+  nameTag: "Wooden Name Tag",
+  glassRest: "Wooden Magnifying Glass",
+  letterBlocks: "ABC Letter Blocks",
+  hackySack: "Hacky Sack Math",
+  gameBox: "gameBox Arcade",
+  calculator: "Solar Calculator",
+  chalkboardCrossword: "Chalkboard Crossword",
+  hiddenOrbie: "Peekaboo Orbie"
+};
+window.__kdHubStudioToProp = {
+  bookmaker: "openBook",
+  bookcreator: "openBook",
+  bookshelf: "smallBook",
+  freedraw: "crayons",
+  homework: "compBook",
+  packmydesk: "compBook",
+  clockmachine: "digitalWatch",
+  herocreator: "nameTag",
+  speller: "letterBlocks",
+  orbiesmath: "hackySack",
+  gamebox: "gameBox",
+  calculator: "calculator",
+  crossword: "chalkboardCrossword",
+  orbiemunch: "hiddenOrbie"
+};
+window.__kdHubSyncDrawer = function () {
+  var btns = document.querySelectorAll(".drawer-jump-btn[data-jump]");
+  btns.forEach(function (btn) {
+    var j = btn.getAttribute("data-jump") || "";
+    var pid = window.__kdHubStudioToProp[j] || j;
+    var hideNow = window.__kdHubIsHidden(pid);
+    btn.style.display = hideNow ? "none" : "";
+    btn.style.opacity = (window.__kdHubCreatorBypass && window.__kdHubHiddenSet.has(pid)) ? "0.7" : "";
+    btn.style.outline = (window.__kdHubCreatorBypass && window.__kdHubHiddenSet.has(pid)) ? "2px dashed #d97706" : "";
+  });
+};
+window.__kdHubApplyVisibility = function (hiddenList, creatorBypass) {
+  window.__kdHubHiddenSet = new Set(Array.isArray(hiddenList) ? hiddenList : []);
+  window.__kdHubCreatorBypass = Boolean(creatorBypass);
+  window.__kdHubSyncDrawer();
+};
+window.__kdHubOpenItem = function (propId) {
+  var kd = window.kidsDesk;
+  if (!kd) return;
+  window.__kdHubDirectOpenBypass = true;
+  try {
+    var map = {
+      openBook: function () { kd.launchStudio("bookmaker"); },
+      smallBook: function () { kd.launchStudio("bookshelf"); },
+      crayons: function () { kd.launchStudio("freedraw"); },
+      compBook: function () { kd.launchStudio("homework", "helper"); },
+      digitalWatch: function () { kd.launchStudio("clockmachine"); },
+      nameTag: function () { var m = document.getElementById("nameTagModal"); if (m) m.classList.remove("hidden"); },
+      letterBlocks: function () { kd.launchStudio("speller"); },
+      hackySack: function () { kd.launchStudio("orbiesmath"); },
+      gameBox: function () { kd.launchStudio("gamebox"); },
+      calculator: function () { kd.launchStudio("calculator"); },
+      chalkboardCrossword: function () { kd.launchStudio("crossword"); },
+      hiddenOrbie: function () { kd.launchStudio("orbiemunch"); }
+    };
+    if (map[propId]) map[propId]();
+  } finally {
+    setTimeout(function () { window.__kdHubDirectOpenBypass = false; }, 220);
+  }
+};
+` + __HUB_SHARED_ON_ITEM_UI_CODE + `</script>`;
+
+function injectKidsDeskLaunchRoomSync(html) {
+  if (html.indexOf("window.__kdHubOnItemReady") !== -1) return html;
+  let out = html;
+  out = out.replace("<body>", "<body>\n" + KD_LAUNCH_SYNC_BOOT);
+  out = out.replace(
+    'const ntRec = (state.props && state.props.nameTag) ? state.props.nameTag : DEFAULT_PROPS.nameTag;\n    if (ntRec.zone === zone) {',
+    'const ntRec = (state.props && state.props.nameTag) ? state.props.nameTag : DEFAULT_PROPS.nameTag;\n    if (ntRec.zone === zone && !window.__kdHubIsHidden("nameTag")) {'
+  );
+  out = out.replace(
+    'const list = ["crayons", "letterBlocks", "smallBook", "calculator", "compBook", "digitalWatch", "gameBox", "hackySack"];\n    list.forEach(function (id) {',
+    'const list = ["crayons", "letterBlocks", "smallBook", "calculator", "compBook", "digitalWatch", "gameBox", "hackySack"];\n    list.forEach(function (id) {\n      if (window.__kdHubIsHidden(id)) return;'
+  );
+  out = out.replace(
+    'if (!state.glass.grabbed && !insideLens && state.props.glassRest.zone === zone) {',
+    'if (!state.glass.grabbed && !insideLens && state.props.glassRest.zone === zone && !window.__kdHubIsHidden("glassRest")) {'
+  );
+  out = out.replace(
+    'Art.drawOpenStorybook(targetCtx, metrics, state);',
+    'if (!window.__kdHubIsHidden("openBook")) Art.drawOpenStorybook(targetCtx, metrics, state);'
+  );
+  out = out.replace(
+    '// Interactive Chalk Crossword Picture on Left of Chalkboard + Friendly Chalk Motto on Right',
+    '// Interactive Chalk Crossword Picture on Left of Chalkboard + Friendly Chalk Motto on Right\n    if (!window.__kdHubIsHidden("chalkboardCrossword")) {'
+  );
+  out = out.replace(
+    '// Right-hand classroom chalk text balanced beside the crossword picture',
+    '} // end chalkboardCrossword guard\n    // Right-hand classroom chalk text balanced beside the crossword picture'
+  );
+  out = out.replace(
+    'function isMagnifyingGlassEntryModeActive() {',
+    'function isMagnifyingGlassEntryModeActive() {\n    if (window.__kdHubIsHidden("glassRest")) return false;'
+  );
+  out = out.replace(
+    'function hitTestRestingGlass(wx, wy) {',
+    'function hitTestRestingGlass(wx, wy) {\n    if (window.__kdHubIsHidden("glassRest")) return false;'
+  );
+  out = out.replace(
+    'function hitTestNameTag(wx, wy) {',
+    'function hitTestNameTag(wx, wy) {\n    if (window.__kdHubIsHidden("nameTag")) return false;'
+  );
+  out = out.replace(
+    'function hitTestOpenBook(wx, wy) {',
+    'function hitTestOpenBook(wx, wy) {\n    if (window.__kdHubIsHidden("openBook")) return false;'
+  );
+  out = out.replace(
+    'function hitTestChalkboardBoard(wx, wy) {',
+    'function hitTestChalkboardBoard(wx, wy) {\n    if (window.__kdHubIsHidden("chalkboardCrossword")) return false;'
+  );
+  out = out.replace(
+    'function hitTestHiddenOrbieSecret(wx, wy) {',
+    'function hitTestHiddenOrbieSecret(wx, wy) {\n    if (window.__kdHubIsHidden("hiddenOrbie")) return false;'
+  );
+  out = out.replace(
+    'if (id === "gameBox" && !state.parent.showGameBox) continue;\n      const pos = propToScreen(state.props[id], metrics);',
+    'if (window.__kdHubIsHidden(id)) continue;\n      if (id === "gameBox" && !state.parent.showGameBox) continue;\n      const pos = propToScreen(state.props[id], metrics);'
+  );
+  out = out.replace(
+    'if (id === "gameBox" && !state.parent.showGameBox) continue;\n      const rec = state.props[id];',
+    'if (window.__kdHubIsHidden(id)) continue;\n      if (id === "gameBox" && !state.parent.showGameBox) continue;\n      const rec = state.props[id];'
+  );
+  out = out.replace(
+    'function launchStudio(studioKey, extraMode) {',
+    'function launchStudio(studioKey, extraMode) {\n' +
+    '    const __mappedPid = window.__kdHubStudioToProp && window.__kdHubStudioToProp[studioKey];\n' +
+    '    if (__mappedPid && window.__kdHubIsHidden(__mappedPid)) return;\n' +
+    '    if (typeof window.__hubHideOnItemMenu === "function") window.__hubHideOnItemMenu();'
+  );
+  out = out.replace(
+    'inspectDeskPointAtClient: function (clientX, clientY) {',
+    'getPropClientScreenSpot: function (propId) {\n' +
+    '      if (!canvas || !metrics) return { x: 180, y: 220, visible: false };\n' +
+    '      const modalOpen = document.body.classList.contains("kd-studio-modal-open") ||\n' +
+    '        (document.getElementById("nameTagModal") && !document.getElementById("nameTagModal").classList.contains("hidden")) ||\n' +
+    '        (document.getElementById("hamburgerBackdrop") && !document.getElementById("hamburgerBackdrop").classList.contains("hidden"));\n' +
+    '      if (modalOpen) return { x: 0, y: 0, visible: false };\n' +
+    '      let wx = metrics.W * 0.5, wy = metrics.H * 0.5;\n' +
+    '      if (propId === "openBook" && metrics.book) {\n' +
+    '        wx = metrics.book.x + metrics.book.w * 0.5;\n' +
+    '        wy = metrics.book.y + metrics.book.h * 0.42;\n' +
+    '      } else {\n' +
+    '        const wc = getPropScreenCenter(propId);\n' +
+    '        wx = wc.x; wy = wc.y;\n' +
+    '      }\n' +
+    '      const cam = state.camera;\n' +
+    '      const sx = (wx - cam.focusX) * cam.zoom + metrics.W * 0.5;\n' +
+    '      const sy = (wy - cam.focusY) * cam.zoom + metrics.H * 0.5;\n' +
+    '      const rect = canvas.getBoundingClientRect();\n' +
+    '      const scaleX = rect.width / Math.max(1, metrics.W);\n' +
+    '      const scaleY = rect.height / Math.max(1, metrics.H);\n' +
+    '      return { x: rect.left + sx * scaleX, y: rect.top + sy * scaleY, visible: true };\n' +
+    '    },\n' +
+    '    grabMagnifyingGlassNow: function () {\n' +
+    '      const gPos = propToScreen(state.props.glassRest, metrics);\n' +
+    '      state.glass.grabbed = true;\n' +
+    '      state.glass.parkedProp = null;\n' +
+    '      state.glass.x = gPos.x;\n' +
+    '      state.glass.y = gPos.y - 24;\n' +
+    '    },\n' +
+    '    inspectDeskPointAtClient: function (clientX, clientY) {'
+  );
+
+  const beaconAndTapHook = `\n<script src="https://launch.cryptobotman.workers.dev/beacon.js" data-app="kidsdesk" defer></script>\n<script>
+(function () {
+  var downInfo = null;
+  var dc = document.getElementById("deskCanvas");
+  if (dc) {
+    dc.addEventListener("pointerdown", function (e) {
+      if (!window.__kdHubInLaunchCreator() || window.__kdHubDirectOpenBypass) { downInfo = null; return; }
+      if (document.body.classList.contains("kd-studio-modal-open")) { downInfo = null; return; }
+      var kd = window.kidsDesk;
+      if (!kd || typeof kd.inspectDeskPointAtClient !== "function") return;
+      var raw = kd.inspectDeskPointAtClient(e.clientX, e.clientY);
+      if (!raw) { downInfo = null; return; }
+      var pid = raw === "openBookMaker" ? "openBook" : raw;
+      downInfo = { propId: pid, startX: e.clientX, startY: e.clientY, t: Date.now() };
+    }, true);
+
+    dc.addEventListener("pointerup", function (e) {
+      if (!downInfo || !window.__kdHubInLaunchCreator() || window.__kdHubDirectOpenBypass) return;
+      var info = downInfo;
+      downInfo = null;
+      var moved = Math.hypot(e.clientX - info.startX, e.clientY - info.startY);
+      var elapsed = Date.now() - info.t;
+      if (moved > 12 || elapsed > 550) return;
+      e.preventDefault();
+      e.stopPropagation();
+      e.stopImmediatePropagation();
+      var kd = window.kidsDesk;
+      var pid = info.propId;
+      var lbl = (window.__kdHubPropNames && window.__kdHubPropNames[pid]) || pid;
+      window.__hubShowOnItemMenu({
+        propId: pid,
+        label: lbl,
+        openLabel: pid === "glassRest" ? "Use Lens" : "Open",
+        getPointFn: function () {
+          if (kd && typeof kd.getPropClientScreenSpot === "function") return kd.getPropClientScreenSpot(pid);
+          return { x: info.startX, y: info.startY, visible: true };
+        },
+        onOpenFn: function () {
+          if (pid === "glassRest") {
+            if (kd && typeof kd.grabMagnifyingGlassNow === "function") kd.grabMagnifyingGlassNow();
+          } else {
+            window.__kdHubOpenItem(pid);
+          }
+        }
+      });
+    }, true);
+  }
+
+  document.addEventListener("click", function (e) {
+    if (!window.__kdHubInLaunchCreator() || window.__kdHubDirectOpenBypass) return;
+    var btn = e.target && e.target.closest ? e.target.closest(".drawer-jump-btn[data-jump]") : null;
+    if (!btn) return;
+    var j = btn.getAttribute("data-jump") || "";
+    var pid = (window.__kdHubStudioToProp && window.__kdHubStudioToProp[j]) || "";
+    if (!pid) return;
+    e.preventDefault();
+    e.stopPropagation();
+    e.stopImmediatePropagation();
+    var lbl = (window.__kdHubPropNames && window.__kdHubPropNames[pid]) || (btn.textContent || pid).trim();
+    window.__hubShowOnItemMenu({
+      propId: pid,
+      label: lbl,
+      openLabel: "Open",
+      getPointFn: function () {
+        var r = btn.getBoundingClientRect();
+        if (!r.width && !r.height) return { x: 0, y: 0, visible: false };
+        return { x: r.left + r.width * 0.5, y: r.top + r.height * 0.35, visible: true };
+      },
+      onOpenFn: function () {
+        var hb = document.getElementById("hamburgerBackdrop");
+        if (hb) hb.classList.add("hidden");
+        window.__kdHubOpenItem(pid);
+      }
+    });
+  }, true);
+
+  if (typeof window.__hubRegisterPinResolver === "function") {
+    window.__hubRegisterPinResolver(function () {
+      if (!window.__kdHubInLaunchCreator() || !window.kidsDesk || typeof window.kidsDesk.getPropClientScreenSpot !== "function") return [];
+      var outPins = [];
+      window.__kdHubHiddenSet.forEach(function (pid) {
+        var sp = window.kidsDesk.getPropClientScreenSpot(pid);
+        if (sp && sp.visible) {
+          outPins.push({
+            propId: pid,
+            label: (window.__kdHubPropNames && window.__kdHubPropNames[pid]) || pid,
+            openLabel: pid === "glassRest" ? "Use Lens" : "Open",
+            x: sp.x,
+            y: sp.y,
+            visible: true,
+            onOpenFn: function () {
+              if (pid === "glassRest" && window.kidsDesk.grabMagnifyingGlassNow) window.kidsDesk.grabMagnifyingGlassNow();
+              else window.__kdHubOpenItem(pid);
+            }
+          });
+        }
+      });
+      return outPins;
+    });
+  }
+})();
+</script>\n</body>`;
+  const lastBodyIdx = out.lastIndexOf("</body>");
+  if (lastBodyIdx !== -1) {
+    out = out.slice(0, lastBodyIdx) + beaconAndTapHook + out.slice(lastBodyIdx + 7);
+  }
+  return out;
+}
+
+// --- 2. BACKROOM EDGE TRANSFORMER (Used by Launch/worker.js /live-room/backroom/ before backRoom sync zip is uploaded) ---
+function injectBackroomLaunchRoomSync(html) {
+  if (html.indexOf("window.__brHubOnItemReady") !== -1) return html;
+  let out = html;
+  const brHook = `  SPIDER_SETTINGS_ITEMS.forEach(it => applyItemVisibility(it, roomVisState[it.key]));
+  window.__brHubOnItemReady = true;
+  let __brHubHiddenSet = new Set();
+  let __brHubCreatorBypass = false;
+  let __brHubDirectOpenBypass = false;
+  const __BR_CART_APP_IDS = ['orbie_chomp', 'marble_madness', 'beast_kombat'];
+  const __BR_CART_NAMES = ['Cartridge 1: Orbie Chomp', 'Cartridge 2: Marble Madness', 'Cartridge 3: Beast Kombat II'];
+  function __brIsInLaunchCreatorRoom() { const v = window.__HUB_VISIBILITY__; return Boolean(v && v.inLaunchFrame && __brHubCreatorBypass); }
+  function __brResolvePropIdentity(prop, isTrapdoor) {
+    if (isTrapdoor) return { id: 'rage_cellar', label: '3D Rage Cellar Trapdoor', openLabel: 'Open' };
+    if (!prop) return null;
+    const cfg = prop.userData && prop.userData.propCfg;
+    if (cfg && cfg.isSettingsSpider) return null;
+    if (typeof tvCartridges !== 'undefined' && Array.isArray(tvCartridges)) {
+      const cIdx = tvCartridges.indexOf(prop);
+      if (cIdx !== -1) return { id: __BR_CART_APP_IDS[cIdx], label: __BR_CART_NAMES[cIdx], openLabel: 'Open' };
+    }
+    if (typeof looseSprayCans !== 'undefined' && Array.isArray(looseSprayCans) && looseSprayCans.includes(prop)) {
+      return { id: 'toon_ink_studio', label: '90s Toon & 1930s Ink Spray Can', openLabel: 'Open' };
+    }
+    const spIt = SPIDER_SETTINGS_ITEMS.find(it => it.props && it.props.includes(prop));
+    if (spIt && !spIt.locked) return { id: spIt.app || spIt.key, label: spIt.name, openLabel: spIt.app ? 'Open' : 'Test' };
+    return null;
+  }
+  const __brProjVec = new THREE.Vector3();
+  const __brBox3 = new THREE.Box3();
+  function __brProjectObjectToScreen(obj3d, fallbackPoint) {
+    const overlayOpen = (appOverlay && appOverlay.style.display === 'block') || (spyOverlay && spyOverlay.classList.contains('active'));
+    if (overlayOpen) return { x: 0, y: 0, visible: false };
+    if (obj3d) {
+      try { __brBox3.setFromObject(obj3d); if (!__brBox3.isEmpty()) { __brBox3.getCenter(__brProjVec); __brProjVec.y = Math.min(__brBox3.max.y, __brProjVec.y + (__brBox3.max.y - __brBox3.min.y) * 0.32); } else obj3d.getWorldPosition(__brProjVec); } catch (_e) { obj3d.getWorldPosition(__brProjVec); }
+    } else if (fallbackPoint) __brProjVec.copy(fallbackPoint); else return { x: 0, y: 0, visible: false };
+    __brProjVec.project(camera);
+    if (__brProjVec.z > 1.0) return { x: 0, y: 0, visible: false };
+    const rect = canvas.getBoundingClientRect();
+    return { x: rect.left + (__brProjVec.x * 0.5 + 0.5) * rect.width, y: rect.top + (-__brProjVec.y * 0.5 + 0.5) * rect.height, visible: true };
+  }
+  window.__brHubApplyVisibility = function (hiddenList, creatorBypass) {
+    __brHubHiddenSet = new Set(Array.isArray(hiddenList) ? hiddenList : []);
+    __brHubCreatorBypass = Boolean(creatorBypass);
+    SPIDER_SETTINGS_ITEMS.forEach(it => {
+      if (it.locked) return;
+      const publicBlocked = !__brHubCreatorBypass && ((it.app && __brHubHiddenSet.has(it.app)) || __brHubHiddenSet.has(it.key));
+      const finalOn = (roomVisState[it.key] !== false) && !publicBlocked;
+      it.props.forEach(p => { p.visible = finalOn; const cfg = p.userData && p.userData.propCfg; if (cfg && cfg.shadowBlob) cfg.shadowBlob.visible = finalOn; });
+      it.extras.forEach(ex => { ex.visible = finalOn; });
+    });
+  };
+  function __brInterceptRoomObjectTap(prop, isTrapdoor, hitPoint, runOriginalFn) {
+    if (!__brIsInLaunchCreatorRoom() || moveMode || __brHubDirectOpenBypass) { runOriginalFn(); return; }
+    const ident = __brResolvePropIdentity(prop, isTrapdoor);
+    if (!ident || typeof window.__hubShowOnItemMenu !== 'function') { runOriginalFn(); return; }
+    if (prop) triggerInPlaceWiggle(prop);
+    const trapPt = isTrapdoor ? (hitPoint ? hitPoint.clone() : new THREE.Vector3(0.12, 0.08, 1.35)) : null;
+    window.__hubShowOnItemMenu({
+      propId: ident.id, label: ident.label, openLabel: ident.openLabel,
+      getPointFn: () => __brProjectObjectToScreen(prop, trapPt),
+      onOpenFn: () => { __brHubDirectOpenBypass = true; try { runOriginalFn(); } finally { setTimeout(() => { __brHubDirectOpenBypass = false; }, 260); } }
+    });
+  }`;
+  out = out.replace("  SPIDER_SETTINGS_ITEMS.forEach(it => applyItemVisibility(it, roomVisState[it.key]));", brHook);
+  out = out.replace(
+    "      if (input.movedDist < 10 && elapsed < 420) {\n        triggerInPlaceWiggle(prop);\n        if (cfg.onTap) cfg.onTap();\n      }",
+    "      if (input.movedDist < 10 && elapsed < 420) {\n        __brInterceptRoomObjectTap(prop, false, null, () => { triggerInPlaceWiggle(prop); if (cfg.onTap) cfg.onTap(); });\n      }"
+  );
+  out = out.replace(
+    "      if (picked && picked.kind === 'trapdoor') {\n        trapOpenState = true;\n        SFX.woodThud(0.6);\n        if (!moveMode && window.openBackroomApp) {\n          window.openBackroomApp('rage_cellar', '', 'trapdoor');\n        }\n      } else if (picked && picked.kind === 'prop') {\n        const prop = picked.prop;\n        const cfg = prop.userData.propCfg;\n\n        if (!cfg.isSettingsSpider && !cfg.isLiveRoom && cfg.featureTitle) {\n          if (window.showBackroomPropShortcut) window.showBackroomPropShortcut(cfg.id);\n          showPropComingSoon(cfg.areaLabel, cfg.featureTitle, cfg.statusLabel || 'Coming Soon');\n        }\n        if (!moveMode) {\n          triggerInPlaceWiggle(prop);\n        }\n        if (cfg.onTap) {\n          cfg.onTap(picked.point);\n        }",
+    "      if (picked && picked.kind === 'trapdoor') {\n        __brInterceptRoomObjectTap(null, true, picked.point, () => { trapOpenState = true; SFX.woodThud(0.6); if (!moveMode && window.openBackroomApp) window.openBackroomApp('rage_cellar', '', 'trapdoor'); });\n      } else if (picked && picked.kind === 'prop') {\n        const prop = picked.prop;\n        const cfg = prop.userData.propCfg;\n        __brInterceptRoomObjectTap(prop, false, picked.point, () => { if (!cfg.isSettingsSpider && !cfg.isLiveRoom && cfg.featureTitle) { if (window.showBackroomPropShortcut) window.showBackroomPropShortcut(cfg.id); showPropComingSoon(cfg.areaLabel, cfg.featureTitle, cfg.statusLabel || 'Coming Soon'); } if (!moveMode) triggerInPlaceWiggle(prop); if (cfg.onTap) cfg.onTap(picked.point); });"
+  );
+  const lastBody = out.lastIndexOf("</body>");
+  if (lastBody !== -1) {
+    out = out.slice(0, lastBody) + "<script>" + __HUB_SHARED_ON_ITEM_UI_CODE + "</script></body>" + out.slice(lastBody + 7);
+  }
+  return out;
+}
+
+// --- 3. PLAYRUG EDGE TRANSFORMER (Used by Launch/worker.js /live-room/playrug/ before playRug sync zip is uploaded) ---
+function injectPlayRugLaunchRoomSync(html) {
+  if (html.indexOf("window.__prHubOnItemReady") !== -1) return html;
+  let out = html;
+  const prBoot = "<script>window.__prHubOnItemReady=true;window.__prHubHiddenSet=new Set();window.__prHubCreatorBypass=false;window.__prHubDirectOpenBypass=false;" +
+    "window.__prHubIsHidden=function(id){return !window.__prHubCreatorBypass&&window.__prHubHiddenSet.has(id);};" +
+    "window.__prHubInLaunchCreator=function(){var v=window.__HUB_VISIBILITY__;return Boolean(v&&v.inLaunchFrame&&window.__prHubCreatorBypass);};" +
+    __HUB_SHARED_ON_ITEM_UI_CODE + "</script>";
+  out = out.replace("<body>", "<body>\n" + prBoot);
+  out = out.replace("        drawWindowPortalCue(ctx, W, H, m, now);", "        if (!window.__prHubIsHidden('window_portal')) drawWindowPortalCue(ctx, W, H, m, now);");
+  out = out.replace("        drawOrder.forEach(function (id) {", "        drawOrder.forEach(function (id) {\n          if (id !== 'orbie' && window.__prHubIsHidden(id)) return;");
+  const prBridge = `
+      window.__prHubApplyVisibility = function (hiddenList, creatorBypass) {
+        window.__prHubHiddenSet = new Set(Array.isArray(hiddenList) ? hiddenList : []);
+        window.__prHubCreatorBypass = Boolean(creatorBypass);
+        populateAllToysDrawer();
+      };
+      (function () {
+        var prDown = null;
+        stageCv.addEventListener("pointerdown", function (ev) {
+          if (!window.__prHubInLaunchCreator() || window.__prHubDirectOpenBypass || state.moveMode || state.mode !== "rug") { prDown = null; return; }
+          var hit = hitTestRugItem(ev.clientX, ev.clientY);
+          if (!hit || hit === "orbie") { prDown = null; return; }
+          prDown = { propId: hit, x: ev.clientX, y: ev.clientY, t: Date.now() };
+          ev.stopPropagation(); ev.stopImmediatePropagation();
+        }, true);
+        stageCv.addEventListener("pointerup", function (ev) {
+          if (!prDown || !window.__prHubInLaunchCreator()) return;
+          var info = prDown; prDown = null;
+          ev.stopPropagation(); ev.stopImmediatePropagation();
+          if (Math.hypot(ev.clientX - info.x, ev.clientY - info.y) > 18) return;
+          var pid = info.propId;
+          window.__hubShowOnItemMenu({
+            propId: pid, label: pid.replace(/_/g, " "), openLabel: pid === "window_portal" ? "Go Outside" : "Open",
+            getPointFn: function () { return { x: info.x, y: info.y, visible: state.mode === "rug" }; },
+            onOpenFn: function () {
+              window.__prHubDirectOpenBypass = true;
+              try {
+                if (TourEngine.mode === "kid_intro" || TourEngine.mode === "kid_wait_star") { stopOrbieSpeech(); TourEngine.clearTimersAndDomRings(); TourEngine.runToken++; TourEngine.starPressed = true; TourEngine.mode = "idle"; }
+                if (pid === "library_portal") stepIntoNurseryReadingRoom();
+                else if (pid === "nametag") openNameTagModal();
+                else if (pid === "window_portal") switchRugWorldThroughWindow();
+                else if (pid === "tumbling_portal") stepIntoOrOutOfTumblingRoom();
+                else if (pid === "moon_portal") openGameById("moon_spin_craters");
+                else { var grp = ALL_TOY_GROUPS.find(function (g) { return g.id === pid; }); if (grp && grp.games.length) openGameById(grp.games[0].id); }
+              } finally { setTimeout(function () { window.__prHubDirectOpenBypass = false; }, 220); }
+            }
+          });
+        }, true);
+      })();
+`;
+  out = out.replace("      window.__playRugApp = {", prBridge + "\n      window.__playRugApp = {");
+  return out;
+}
