@@ -1,4 +1,4 @@
-const CACHE = 'launch-hub-v3-0';
+const CACHE = 'launch-hub-v3-1';
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {

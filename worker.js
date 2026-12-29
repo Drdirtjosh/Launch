@@ -4,7 +4,7 @@
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type"
+  "Access-Control-Allow-Headers": "Content-Type, X-Creator-Pin"
 };
 
 const BANDIT_CATALOG = [
@@ -128,6 +128,14 @@ function defaultHubState() {
     refStats: {},
     mediaVault: [],
     autopilotLog: [],
+    inboxAll: [],
+    emailConfig: {
+      enabled: true,
+      toEmail: "joshthebestdad@gmail.com",
+      resendApiKey: "",
+      fromEmail: "Uncle Josh Inbox <onboarding@resend.dev>",
+      webhookUrl: ""
+    },
     apps: {
       kidsdesk: { url: "https://kidsdesk.alongwithyou.app", paused: false, crossLinks: true, specialOn: false, bannerText: "", cacheEpoch: 1, visits: 0, mutedBlocked: 0, touches: {}, crashes: [], inbox: [] },
       playrug: { url: "https://playrug.alongwithyou.app", paused: false, crossLinks: true, specialOn: false, bannerText: "", cacheEpoch: 1, visits: 0, mutedBlocked: 0, touches: {}, crashes: [], inbox: [] },
@@ -148,6 +156,9 @@ async function loadHubState(env) {
       if (cacheHit) st = await cacheHit.json();
     } catch (_e) {}
   }
+  if (!st && MEM_STORE.state) {
+    st = MEM_STORE.state;
+  }
   const base = defaultHubState();
   if (!st || typeof st !== "object") {
     MEM_STORE.state = base;
@@ -157,6 +168,9 @@ async function loadHubState(env) {
   st.refStats = st.refStats || {};
   st.mediaVault = Array.isArray(st.mediaVault) ? st.mediaVault : [];
   st.autopilotLog = Array.isArray(st.autopilotLog) ? st.autopilotLog : [];
+  st.inboxAll = Array.isArray(st.inboxAll) ? st.inboxAll : [];
+  st.emailConfig = Object.assign(base.emailConfig, st.emailConfig || {});
+  if (!st.emailConfig.toEmail) st.emailConfig.toEmail = "joshthebestdad@gmail.com";
   st.apps = st.apps || base.apps;
   ["kidsdesk", "playrug", "backroom"].forEach(id => {
     st.apps[id] = Object.assign(base.apps[id], st.apps[id] || {});
@@ -217,6 +231,131 @@ function jsonResp(obj, status = 200) {
     status,
     headers: Object.assign({ "Content-Type": "application/json; charset=utf-8", "Cache-Control": "no-store" }, CORS_HEADERS)
   });
+}
+
+
+async function sendHubEmailAlert(env, st, item) {
+  const cfg = (st && st.emailConfig) || {};
+  if (cfg.enabled === false) {
+    return { emailed: false, transport: "disabled" };
+  }
+  const toEmail = String(cfg.toEmail || (env && env.CREATOR_EMAIL) || "joshthebestdad@gmail.com").trim();
+  if (!toEmail) {
+    return { emailed: false, transport: "no_email" };
+  }
+
+  const appNames = { kidsdesk: "kidsDesk", playrug: "playRug", backroom: "backRoom" };
+  const appLabel = appNames[item.app] || item.app || "AlongWithYou";
+  const kindMap = {
+    question: "Question for Uncle Josh",
+    mistake: "Mistake Spotted",
+    suggestion: "Build-Together Suggestion",
+    custom_ticket: "Custom Build Request",
+    book_review: "Reading Rack Hold",
+    test: "Test Email Confirmation"
+  };
+  const kindLabel = kindMap[item.kind] || "New Note";
+  const subject = `[${appLabel} · ${kindLabel}] From ${item.nickname || "Friend"} (${item.id || "NOTE"})`;
+  const plainBody = [
+    `${appLabel} — ${kindLabel}`,
+    `Ticket: ${item.id || "N/A"}`,
+    `From: ${item.nickname || "Friend"}`,
+    `Room / Context: ${item.roomContext || appLabel}`,
+    `Time: ${new Date(item.createdAt || Date.now()).toLocaleString("en-US", { timeZone: "Pacific/Honolulu" })} HST`,
+    "",
+    String(item.message || ""),
+    "",
+    "Open Launch Hub to send a 1-tap private reply straight back to their device:",
+    "https://launch.cryptobotman.workers.dev"
+  ].join("\n");
+
+  // 1. Cloudflare Native Email Routing Worker Binding (100% Free on alongwithyou.app)
+  if (env && env.SEND_EMAIL && typeof env.SEND_EMAIL.send === "function") {
+    try {
+      const cfEmail = await import("cloudflare:email");
+      const fromAddr = String((env && env.FROM_EMAIL) || "unclejosh@alongwithyou.app");
+      const msgId = "<" + Date.now() + "." + Math.random().toString(36).slice(2, 10) + "@alongwithyou.app>";
+      const rawMime = [
+        `From: "Uncle Josh Launch Hub" <${fromAddr}>`,
+        `To: <${toEmail}>`,
+        `Subject: ${subject.replace(/[\r\n]+/g, " ")}`,
+        `Message-ID: ${msgId}`,
+        `Date: ${new Date().toUTCString()}`,
+        "MIME-Version: 1.0",
+        "Content-Type: text/plain; charset=UTF-8",
+        "",
+        plainBody
+      ].join("\r\n");
+      await env.SEND_EMAIL.send(new cfEmail.EmailMessage(fromAddr, toEmail, rawMime));
+      return { emailed: true, transport: "cloudflare_email", toEmail };
+    } catch (_e) {}
+  }
+
+  // 2. Free-Tier Resend API (3,000 emails/mo free)
+  const resendKey = String(cfg.resendApiKey || (env && env.RESEND_API_KEY) || "").trim();
+  if (resendKey && resendKey !== "saved") {
+    try {
+      const r = await fetch("https://api.resend.com/emails", {
+        method: "POST",
+        headers: {
+          "Authorization": "Bearer " + resendKey,
+          "Content-Type": "application/json"
+        },
+        body: JSON.stringify({
+          from: String(cfg.fromEmail || (env && env.RESEND_FROM) || "Uncle Josh Inbox <onboarding@resend.dev>"),
+          to: [toEmail],
+          subject,
+          text: plainBody
+        })
+      });
+      if (r.ok) {
+        return { emailed: true, transport: "resend", toEmail };
+      }
+    } catch (_e) {}
+  }
+
+  // 3. Custom Email Webhook (Google Apps Script / Make / Zapier)
+  const hookUrl = String(cfg.webhookUrl || (env && env.EMAIL_WEBHOOK_URL) || "").trim();
+  if (hookUrl && /^https:\/\//i.test(hookUrl)) {
+    try {
+      const hr = await fetch(hookUrl, {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ toEmail, subject, text: plainBody, item })
+      });
+      if (hr.ok) {
+        return { emailed: true, transport: "webhook", toEmail };
+      }
+    } catch (_e) {}
+  }
+
+  // 4. Zero-Key $0 FormSubmit AJAX Email Relay (activates on 1st click in Gmail)
+  try {
+    const fs = await fetch("https://formsubmit.co/ajax/" + encodeURIComponent(toEmail), {
+      method: "POST",
+      headers: {
+        "Content-Type": "application/json",
+        "Accept": "application/json",
+        "Origin": "https://launch.cryptobotman.workers.dev",
+        "Referer": "https://launch.cryptobotman.workers.dev/"
+      },
+      body: JSON.stringify({
+        _subject: subject,
+        _template: "box",
+        _captcha: "false",
+        app: appLabel,
+        from_nickname: item.nickname || "Friend",
+        ticket_id: item.id || "",
+        room: item.roomContext || appLabel,
+        message: item.message || ""
+      })
+    });
+    if (fs.ok) {
+      return { emailed: true, transport: "formsubmit_free", toEmail };
+    }
+  } catch (_e) {}
+
+  return { emailed: false, transport: "stored_in_hub_only", toEmail };
 }
 
 function pickBanditWinner(st, forcedArmId) {
@@ -457,6 +596,158 @@ export default {
       return jsonResp({ ok: true, counted: true });
     }
 
+
+    if (url.pathname === "/api/inbox/ingest" && request.method === "POST") {
+      const body = await request.json().catch(() => ({}));
+      const appId = ["kidsdesk", "playrug", "backroom"].includes(body.app) ? body.app : "backroom";
+      const msg = String(body.message || "").trim().slice(0, 2000);
+      if (!msg) {
+        return jsonResp({ ok: false, error: "Empty message" }, 400);
+      }
+      const st = await loadHubState(env);
+      const item = {
+        id: String(body.id || ("UJ-" + Math.floor(100000 + Math.random() * 900000))).slice(0, 36),
+        app: appId,
+        kind: String(body.kind || "question").slice(0, 24),
+        nickname: String(body.nickname || "Friend").slice(0, 40),
+        roomContext: String(body.roomContext || appId).slice(0, 72),
+        message: msg,
+        createdAt: Number(body.createdAt) || Date.now(),
+        replyCallbackUrl: String(body.replyCallbackUrl || "").slice(0, 220),
+        reply: "",
+        repliedAt: null,
+        unread: true
+      };
+
+      st.inboxAll = [item, ...(st.inboxAll || []).filter(x => x && x.id !== item.id)].slice(0, 250);
+      if (st.apps && st.apps[appId]) {
+        st.apps[appId].inbox = [item, ...(st.apps[appId].inbox || []).filter(x => x && x.id !== item.id)].slice(0, 120);
+      }
+      const emailRes = await sendHubEmailAlert(env, st, item);
+      item.emailedVia = emailRes.transport;
+      await saveHubState(env, st);
+      return jsonResp({
+        ok: true,
+        stored: true,
+        emailed: emailRes.emailed,
+        transport: emailRes.transport,
+        id: item.id
+      });
+    }
+
+    if (url.pathname === "/api/admin/inbox/reply" && request.method === "POST") {
+      const body = await request.json().catch(() => ({}));
+      const id = String(body.id || "").trim();
+      const replyText = String(body.reply || "").trim().slice(0, 2000);
+      if (!id || !replyText) {
+        return jsonResp({ ok: false, error: "Missing ticket id or reply text" }, 400);
+      }
+      const st = await loadHubState(env);
+      let targetItem = null;
+      const now = Date.now();
+      st.inboxAll = (st.inboxAll || []).map(it => {
+        if (it && it.id === id) {
+          targetItem = Object.assign({}, it, { reply: replyText, repliedAt: now, unread: false });
+          return targetItem;
+        }
+        return it;
+      });
+      ["kidsdesk", "playrug", "backroom"].forEach(appKey => {
+        if (st.apps[appKey] && Array.isArray(st.apps[appKey].inbox)) {
+          st.apps[appKey].inbox = st.apps[appKey].inbox.map(it => {
+            if (it && it.id === id) {
+              const updated = Object.assign({}, it, { reply: replyText, repliedAt: now, unread: false });
+              if (!targetItem) targetItem = updated;
+              return updated;
+            }
+            return it;
+          });
+        }
+      });
+      await saveHubState(env, st);
+
+      let pushedToApp = false;
+      const cbUrl = (targetItem && targetItem.replyCallbackUrl) || "https://backroom.alongwithyou.app/api/uncle-josh";
+      if (cbUrl && /^https?:\/\//i.test(cbUrl)) {
+        try {
+          const pin = String((env && env.CREATOR_PIN) || "drdirt");
+          const cbResp = await fetch(cbUrl, {
+            method: "POST",
+            headers: {
+              "Content-Type": "application/json",
+              "X-Creator-Pin": pin
+            },
+            body: JSON.stringify({ action: "reply", id, reply: replyText })
+          });
+          pushedToApp = cbResp.ok;
+        } catch (_e) {}
+      }
+      return jsonResp({ ok: true, pushedToApp });
+    }
+
+    if (url.pathname === "/api/admin/inbox/delete" && request.method === "POST") {
+      const body = await request.json().catch(() => ({}));
+      const id = String(body.id || "").trim();
+      const markReadOnly = Boolean(body.markReadOnly);
+      const st = await loadHubState(env);
+      if (markReadOnly) {
+        st.inboxAll = (st.inboxAll || []).map(it => (it && (!id || it.id === id)) ? Object.assign({}, it, { unread: false }) : it);
+        ["kidsdesk", "playrug", "backroom"].forEach(appKey => {
+          if (st.apps[appKey] && Array.isArray(st.apps[appKey].inbox)) {
+            st.apps[appKey].inbox = st.apps[appKey].inbox.map(it => (it && (!id || it.id === id)) ? Object.assign({}, it, { unread: false }) : it);
+          }
+        });
+      } else if (id) {
+        st.inboxAll = (st.inboxAll || []).filter(it => it && it.id !== id);
+        ["kidsdesk", "playrug", "backroom"].forEach(appKey => {
+          if (st.apps[appKey] && Array.isArray(st.apps[appKey].inbox)) {
+            st.apps[appKey].inbox = st.apps[appKey].inbox.filter(it => it && it.id !== id);
+          }
+        });
+      }
+      await saveHubState(env, st);
+      return jsonResp({ ok: true });
+    }
+
+    if (url.pathname === "/api/admin/email-config" && request.method === "POST") {
+      const body = await request.json().catch(() => ({}));
+      const st = await loadHubState(env);
+      st.emailConfig = st.emailConfig || {};
+      if (typeof body.enabled === "boolean") st.emailConfig.enabled = body.enabled;
+      if (typeof body.toEmail === "string" && body.toEmail.trim()) {
+        st.emailConfig.toEmail = body.toEmail.trim();
+      }
+      if (typeof body.webhookUrl === "string") {
+        st.emailConfig.webhookUrl = body.webhookUrl.trim();
+      }
+      if (typeof body.fromEmail === "string" && body.fromEmail.trim()) {
+        st.emailConfig.fromEmail = body.fromEmail.trim();
+      }
+      if (typeof body.resendApiKey === "string") {
+        const k = body.resendApiKey.trim();
+        if (k && k !== "saved") {
+          st.emailConfig.resendApiKey = k;
+        } else if (body.clearResendKey === true) {
+          st.emailConfig.resendApiKey = "";
+        }
+      }
+      await saveHubState(env, st);
+
+      let testResult = null;
+      if (body.sendTest === true) {
+        testResult = await sendHubEmailAlert(env, st, {
+          id: "TEST-" + Math.floor(1000 + Math.random() * 9000),
+          app: "backroom",
+          kind: "test",
+          nickname: "Uncle Josh Test",
+          roomContext: "Launch Hub Email Forwarding",
+          message: "Your Uncle Josh comments, mistake reports, and questions are connected and forwarding to both your Launch App and your email!",
+          createdAt: Date.now()
+        });
+      }
+      return jsonResp({ ok: true, testResult });
+    }
+
     if (url.pathname === "/api/admin/dashboard" && request.method === "GET") {
       const st = await loadHubState(env);
       const ipHash = await hashCallerIp(request, env);
@@ -465,7 +756,12 @@ export default {
       const safeAutopilot = Object.assign({}, st.autopilot, {
         apiKey: st.autopilot && st.autopilot.apiKey ? "saved" : ""
       });
+      const safeEmailConfig = Object.assign({}, st.emailConfig || {}, {
+        resendApiKey: st.emailConfig && st.emailConfig.resendApiKey ? "saved" : ""
+      });
       return jsonResp({
+        inboxAll: st.inboxAll || [],
+        emailConfig: safeEmailConfig,
         ok: true,
         trackingMode: st.trackingMode,
         mutedFamilyIps: st.mutedFamilyIps || 1,

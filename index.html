@@ -132,6 +132,10 @@
         <a id="btnOpenLiveApp" href="https://kidsdesk.alongwithyou.app" target="_blank" rel="noopener" class="hidden tap-btn px-3.5 bg-white border border-[#C8C3B8] text-[#111827] text-[16px] no-underline">
           Open ↗
         </a>
+        <button id="btnTopInbox" type="button" class="tap-btn px-3 min-h-[44px] text-[15px] bg-white border border-[#C8C3B8] text-[#111827]">
+          <span>📨</span>
+          <span id="topInboxBadge" class="font-extrabold">Inbox</span>
+        </button>
         <button id="btnModeToggle" type="button" class="tap-btn px-3.5 text-[15px] border">
           <span id="modeDot" class="w-3 h-3 rounded-full inline-block"></span>
           <span id="modeLabel">Pre-Launch</span>
@@ -310,7 +314,7 @@
           id: "backroom",
           name: "backRoom",
           ages: "Ages 12–18+",
-          version: "v17",
+          version: "v18.3",
           accentBg: "#FEF3C7",
           accentText: "#78350F",
           accentBorder: "#FCD34D",
@@ -458,6 +462,13 @@
           refStats: {},
           mediaVault: [],
           autopilotLog: [],
+          inboxAll: [],
+          emailConfig: {
+            enabled: true,
+            toEmail: "joshthebestdad@gmail.com",
+            resendApiKey: "",
+            webhookUrl: ""
+          },
           apps: {
             kidsdesk: makeDefaultAppState("kidsdesk"),
             playrug: makeDefaultAppState("playrug"),
@@ -477,6 +488,8 @@
           base.refStats = parsed.refStats || {};
           base.mediaVault = Array.isArray(parsed.mediaVault) ? parsed.mediaVault : [];
           base.autopilotLog = Array.isArray(parsed.autopilotLog) ? parsed.autopilotLog : [];
+          base.inboxAll = Array.isArray(parsed.inboxAll) ? parsed.inboxAll : [];
+          base.emailConfig = Object.assign(base.emailConfig, parsed.emailConfig || {});
           ["kidsdesk", "playrug", "backroom"].forEach(function (id) {
             if (parsed.apps && parsed.apps[id]) {
               const merged = Object.assign(makeDefaultAppState(id), parsed.apps[id]);
@@ -529,6 +542,12 @@
               if (data.refStats && typeof data.refStats === "object") state.refStats = data.refStats;
               if (Array.isArray(data.mediaVault)) state.mediaVault = data.mediaVault;
               if (Array.isArray(data.autopilotLog)) state.autopilotLog = data.autopilotLog;
+              if (Array.isArray(data.inboxAll)) state.inboxAll = data.inboxAll;
+              if (data.emailConfig && typeof data.emailConfig === "object") {
+                const keepResend = state.emailConfig.resendApiKey;
+                Object.assign(state.emailConfig, data.emailConfig);
+                if (!state.emailConfig.resendApiKey && keepResend) state.emailConfig.resendApiKey = keepResend;
+              }
               if (data.autopilot && typeof data.autopilot === "object") {
                 const keepKey = state.autopilot.apiKey;
                 const keepUser = state.autopilot.profileUser;
@@ -732,6 +751,268 @@
         bd.classList.remove("flex");
       }
 
+
+      function getCombinedInbox(filterAppId) {
+        const seen = {};
+        const out = [];
+        (state.inboxAll || []).forEach(function (it) {
+          if (!it || !it.id) return;
+          if (filterAppId && it.app && it.app !== filterAppId) return;
+          seen[it.id] = true;
+          out.push(it);
+        });
+        ["backroom", "kidsdesk", "playrug"].forEach(function (aid) {
+          if (filterAppId && aid !== filterAppId) return;
+          const list = (state.apps[aid] && state.apps[aid].inbox) || [];
+          list.forEach(function (it) {
+            if (!it || !it.id || seen[it.id]) return;
+            seen[it.id] = true;
+            out.push(Object.assign({ app: aid }, it));
+          });
+        });
+        return out.sort(function (a, b) { return (Number(b.createdAt) || 0) - (Number(a.createdAt) || 0); });
+      }
+
+      function countUnrepliedInbox(filterAppId) {
+        return getCombinedInbox(filterAppId).filter(function (it) {
+          return !it.reply && it.kind !== "test";
+        }).length;
+      }
+
+      function openUnifiedInboxModal(filterAppId) {
+        const scopeTitle = filterAppId ? (APP_META[filterAppId].name + " — Uncle Josh Inbox") : "Uncle Josh Inbox & Email";
+        openModal(scopeTitle, function (box) {
+          const items = getCombinedInbox(filterAppId);
+          const ec = state.emailConfig || { enabled: true, toEmail: "joshthebestdad@gmail.com", resendApiKey: "", webhookUrl: "" };
+          const kindBadges = {
+            question: { label: "💬 Question", cls: "bg-[#E0F2FE] text-[#0C4A6E]" },
+            mistake: { label: "🛠️ Mistake", cls: "bg-[#FEF3C7] text-[#78350F]" },
+            suggestion: { label: "💡 Suggestion", cls: "bg-[#DCFCE7] text-[#14532D]" },
+            custom_ticket: { label: "🎨 Custom Build", cls: "bg-[#F3E8FF] text-[#581C87]" }
+          };
+
+          const notesHtml = items.length === 0
+            ? '<div class="p-4 rounded-xl border border-[#D4D0C8] bg-[#FAF8F5] text-[#374151] text-[16px]">' +
+                'No questions, mistake reports, or suggestions waiting right now. New notes from <strong>backRoom</strong> forward automatically here and to <strong>' + esc(ec.toEmail || "joshthebestdad@gmail.com") + '</strong>.' +
+              '</div>'
+            : '<div class="space-y-3">' +
+                items.map(function (it) {
+                  const kb = kindBadges[it.kind] || { label: "📨 Note", cls: "bg-[#F3F4F6] text-[#111827]" };
+                  const appName = (APP_META[it.app] && APP_META[it.app].name) || it.app || "backRoom";
+                  const whenStr = it.createdAt ? new Date(it.createdAt).toLocaleDateString("en-US", { month: "short", day: "numeric", hour: "numeric", minute: "2-digit" }) : "";
+                  return (
+                    '<div class="p-3.5 rounded-xl border-2 ' + (it.reply ? 'border-[#D4D0C8] bg-white' : 'border-[#F59E0B] bg-[#FFFBEB]') + ' space-y-2">' +
+                      '<div class="flex items-center justify-between gap-2">' +
+                        '<div class="flex items-center gap-1.5 flex-wrap">' +
+                          '<span class="px-2.5 py-0.5 rounded-full text-[13px] font-extrabold ' + kb.cls + '">' + kb.label + '</span>' +
+                          '<span class="text-[14px] font-extrabold text-[#111827]">' + esc(it.nickname || "Friend") + '</span>' +
+                          '<span class="text-[13px] text-[#6B7280]">· ' + esc(appName) + (whenStr ? " · " + esc(whenStr) : "") + '</span>' +
+                        '</div>' +
+                        '<button type="button" data-del-inbox="' + esc(it.id) + '" class="px-2 py-0.5 rounded-lg bg-[#F3F4F6] text-[#374151] text-[14px] font-bold">✕</button>' +
+                      '</div>' +
+                      '<div class="text-[16px] text-[#111827] whitespace-pre-wrap leading-snug">' + esc(it.message) + '</div>' +
+                      (it.reply
+                        ? '<div class="p-2.5 rounded-lg bg-[#F0FDF4] border border-[#86EFAC] text-[15px] text-[#14532D]"><strong>Your Reply:</strong> ' + esc(it.reply) + '</div>'
+                        : '') +
+                      '<div class="flex gap-2 pt-1">' +
+                        '<input type="text" data-reply-inp="' + esc(it.id) + '" value="' + esc(it.reply || "") + '" placeholder="Write Uncle Josh reply (sends to their device)..." class="flex-1 px-3 py-2 rounded-xl border border-[#D4D0C8] bg-white text-[15px]" />' +
+                        '<button type="button" data-reply-send="' + esc(it.id) + '" class="tap-btn min-h-[42px] px-3.5 bg-[#15803D] text-white text-[15px]">Reply</button>' +
+                      '</div>' +
+                    '</div>'
+                  );
+                }).join("") +
+              '</div>';
+
+          const appToolsHtml = filterAppId
+            ? (function () {
+                const meta = APP_META[filterAppId];
+                const app = state.apps[filterAppId];
+                const originUrl = IS_LIVE_CLOUDFLARE ? window.location.origin : "https://launch.cryptobotman.workers.dev";
+                const snippet = '<script src="' + originUrl + '/beacon.js" data-app="' + filterAppId + '" defer><\/script>';
+                const giftBlock = filterAppId === "kidsdesk"
+                  ? '<div class="p-3.5 rounded-xl border border-[#D4D0C8] bg-[#FAF8F5] space-y-2">' +
+                      '<div class="font-bold text-[17px]">1-Tap Parent / Teacher Gift Pass</div>' +
+                      '<button id="btnMakeGiftLink" type="button" class="w-full tap-btn bg-[#15803D] text-white">Copy Free 350-Credit Book Pass Link</button>' +
+                    '</div>'
+                  : '';
+                return (
+                  giftBlock +
+                  '<div class="p-3.5 rounded-xl border border-[#D4D0C8] bg-[#FAF8F5] space-y-2">' +
+                    '<div class="font-bold text-[17px]">' + esc(meta.name) + ' Live Link & Tracker</div>' +
+                    '<div class="flex gap-2">' +
+                      '<input id="appDomainInput" type="url" value="' + esc(app.url) + '" class="flex-1 px-3 py-2 rounded-xl border border-[#D4D0C8] bg-white" />' +
+                      '<button id="btnSaveAppDomain" type="button" class="tap-btn min-h-[42px] px-3.5 bg-[#111827] text-white text-[15px]">Save</button>' +
+                    '</div>' +
+                    '<button id="btnCopyBeaconTag" data-snippet="' + esc(snippet) + '" type="button" class="w-full tap-btn min-h-[42px] bg-white border border-[#111827] text-[#111827] text-[15px]">Copy 1-Line Tracker Tag</button>' +
+                  '</div>'
+                );
+              })()
+            : '';
+
+          box.innerHTML =
+            '<div class="space-y-4">' +
+              notesHtml +
+              '<div class="p-3.5 rounded-xl border border-[#D4D0C8] bg-[#FAF8F5] space-y-2.5">' +
+                '<div class="flex items-center justify-between gap-2">' +
+                  '<div class="font-extrabold text-[17px]">📧 Forward Every Note to My Email</div>' +
+                  '<input id="chkEmailForwardOn" type="checkbox"' + (ec.enabled !== false ? ' checked' : '') + ' class="w-6 h-6 accent-[#15803D]" />' +
+                '</div>' +
+                '<div class="flex gap-2">' +
+                  '<input id="inpForwardEmail" type="email" placeholder="joshthebestdad@gmail.com" value="' + esc(ec.toEmail || "joshthebestdad@gmail.com") + '" class="flex-1 px-3 py-2.5 rounded-xl border border-[#D4D0C8] bg-white" />' +
+                  '<button id="btnSaveTestEmail" type="button" class="tap-btn min-h-[44px] px-3.5 bg-[#111827] text-white text-[15px]">Save & Test</button>' +
+                '</div>' +
+                '<details class="text-[14px] text-[#374151]">' +
+                  '<summary class="cursor-pointer font-bold text-[#111827] py-1">Optional $0 Resend Key or Webhook</summary>' +
+                  '<div class="space-y-2 pt-2">' +
+                    '<input id="inpResendKey" type="password" placeholder="Resend Free API Key (re_... optional)" value="' + esc(ec.resendApiKey || "") + '" class="w-full px-3 py-2 rounded-xl border border-[#D4D0C8] bg-white text-[15px]" />' +
+                    '<input id="inpEmailWebhook" type="url" placeholder="https://... Email Webhook (optional)" value="' + esc(ec.webhookUrl || "") + '" class="w-full px-3 py-2 rounded-xl border border-[#D4D0C8] bg-white text-[15px]" />' +
+                  '</div>' +
+                '</details>' +
+              '</div>' +
+              appToolsHtml +
+            '</div>';
+
+          box.querySelectorAll("[data-reply-send]").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              const id = btn.getAttribute("data-reply-send");
+              const inp = box.querySelector('[data-reply-inp="' + id + '"]');
+              const replyVal = (inp && inp.value || "").trim();
+              if (!replyVal) {
+                showToast("Write your reply first");
+                return;
+              }
+              const now = Date.now();
+              state.inboxAll = (state.inboxAll || []).map(function (it) {
+                return (it && it.id === id) ? Object.assign({}, it, { reply: replyVal, repliedAt: now, unread: false }) : it;
+              });
+              ["kidsdesk", "playrug", "backroom"].forEach(function (aid) {
+                if (state.apps[aid] && Array.isArray(state.apps[aid].inbox)) {
+                  state.apps[aid].inbox = state.apps[aid].inbox.map(function (it) {
+                    return (it && it.id === id) ? Object.assign({}, it, { reply: replyVal, repliedAt: now, unread: false }) : it;
+                  });
+                }
+              });
+              saveState();
+              if (IS_LIVE_CLOUDFLARE) {
+                btn.textContent = "Sending...";
+                fetch(window.location.origin + "/api/admin/inbox/reply", {
+                  method: "POST",
+                  headers: { "Content-Type": "application/json" },
+                  body: JSON.stringify({ id: id, reply: replyVal })
+                })
+                  .then(function (r) { return r.json(); })
+                  .then(function (d) {
+                    showToast(d && d.pushedToApp ? "Reply sent to their device!" : "Reply saved in Launch Hub!");
+                    render();
+                    openUnifiedInboxModal(filterAppId);
+                  })
+                  .catch(function () {
+                    showToast("Reply saved!");
+                    render();
+                    openUnifiedInboxModal(filterAppId);
+                  });
+              } else {
+                showToast("Reply saved (upload zip to Launch repo for live push)");
+                render();
+                openUnifiedInboxModal(filterAppId);
+              }
+            });
+          });
+
+          box.querySelectorAll("[data-del-inbox]").forEach(function (btn) {
+            btn.addEventListener("click", function () {
+              const id = btn.getAttribute("data-del-inbox");
+              state.inboxAll = (state.inboxAll || []).filter(function (it) { return it && it.id !== id; });
+              ["kidsdesk", "playrug", "backroom"].forEach(function (aid) {
+                if (state.apps[aid] && Array.isArray(state.apps[aid].inbox)) {
+                  state.apps[aid].inbox = state.apps[aid].inbox.filter(function (it) { return it && it.id !== id; });
+                }
+              });
+              saveState();
+              syncRemoteIfLive("/api/admin/inbox/delete", { id: id });
+              render();
+              openUnifiedInboxModal(filterAppId);
+            });
+          });
+
+          box.querySelector("#btnSaveTestEmail").addEventListener("click", function () {
+            const toVal = (box.querySelector("#inpForwardEmail").value || "").trim() || "joshthebestdad@gmail.com";
+            const enVal = Boolean(box.querySelector("#chkEmailForwardOn").checked);
+            const rsKey = (box.querySelector("#inpResendKey").value || "").trim();
+            const whUrl = (box.querySelector("#inpEmailWebhook").value || "").trim();
+            state.emailConfig = {
+              enabled: enVal,
+              toEmail: toVal,
+              resendApiKey: rsKey,
+              webhookUrl: whUrl
+            };
+            saveState();
+            if (IS_LIVE_CLOUDFLARE) {
+              showToast("Saving & sending test email to " + toVal + "...");
+              fetch(window.location.origin + "/api/admin/email-config", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify({
+                  enabled: enVal,
+                  toEmail: toVal,
+                  resendApiKey: rsKey,
+                  webhookUrl: whUrl,
+                  sendTest: true
+                })
+              })
+                .then(function (r) { return r.json(); })
+                .then(function (d) {
+                  const tr = d && d.testResult;
+                  if (tr && tr.emailed) {
+                    showToast(tr.transport === "formsubmit_free"
+                      ? "Check " + toVal + " (click Activate once if first email!)"
+                      : "Test email sent to " + toVal + "!");
+                  } else {
+                    showToast("Saved " + toVal + " for email forwarding!");
+                  }
+                })
+                .catch(function () {
+                  showToast("Saved " + toVal);
+                });
+            } else {
+              showToast("Saved " + toVal + " (live test runs once uploaded to Launch)");
+            }
+          });
+
+          const giftBtn = box.querySelector("#btnMakeGiftLink");
+          if (giftBtn && filterAppId) {
+            giftBtn.addEventListener("click", function () {
+              const app = state.apps[filterAppId];
+              const meta = APP_META[filterAppId];
+              const code = "GIFT-" + Math.random().toString(36).substring(2, 7).toUpperCase();
+              const link = (app.url || meta.defaultUrl).replace(/\/+$/, "") + "/?gift=" + code;
+              syncRemoteIfLive("/api/admin/gift", { code: code, credits: 350 });
+              copyText(link, "Copied 350-Credit Gift Link (" + code + ")");
+            });
+          }
+
+          const saveDomBtn = box.querySelector("#btnSaveAppDomain");
+          if (saveDomBtn && filterAppId) {
+            saveDomBtn.addEventListener("click", function () {
+              const v = (box.querySelector("#appDomainInput").value || "").trim();
+              if (v) {
+                state.apps[filterAppId].url = v;
+                saveState();
+                render();
+                showToast("Saved " + APP_META[filterAppId].name + " URL");
+              }
+            });
+          }
+
+          const copyBeaconBtn = box.querySelector("#btnCopyBeaconTag");
+          if (copyBeaconBtn) {
+            copyBeaconBtn.addEventListener("click", function () {
+              copyText(copyBeaconBtn.getAttribute("data-snippet") || "", "Copied 1-line tracker tag!");
+            });
+          }
+        });
+      }
+
       function openAutopilotKeysModal() {
         openModal("Autopilot Key & Auto-Reply", function (box) {
           const ap = state.autopilot;
@@ -805,6 +1086,10 @@
         });
       });
 
+      document.getElementById("btnTopInbox").addEventListener("click", function () {
+        openUnifiedInboxModal(state.view === "app" ? state.activeApp : null);
+      });
+
       document.getElementById("btnModeToggle").addEventListener("click", function () {
         openModal("Tracking & Family IP Mute", function (box) {
           const isLive = state.trackingMode === "live";
@@ -866,6 +1151,19 @@
           titleEl.textContent = meta.name;
         }
 
+        const topInboxBtn = document.getElementById("btnTopInbox");
+        const topInboxBadge = document.getElementById("topInboxBadge");
+        const waitingNotes = countUnrepliedInbox(state.view === "app" ? state.activeApp : null);
+        if (topInboxBtn && topInboxBadge) {
+          if (waitingNotes > 0) {
+            topInboxBtn.className = "tap-btn px-3 min-h-[44px] text-[15px] bg-[#FEF3C7] border-2 border-[#F59E0B] text-[#78350F]";
+            topInboxBadge.textContent = "Inbox (" + waitingNotes + ")";
+          } else {
+            topInboxBtn.className = "tap-btn px-3 min-h-[44px] text-[15px] bg-white border border-[#C8C3B8] text-[#111827]";
+            topInboxBadge.textContent = "Inbox";
+          }
+        }
+
         const modeBtn = document.getElementById("btnModeToggle");
         const modeDot = document.getElementById("modeDot");
         const modeLbl = document.getElementById("modeLabel");
@@ -920,7 +1218,7 @@
           const meta = APP_META[id];
           const app = state.apps[id];
           const touches = totalTouchesFor(id);
-          const alertCount = (app.crashes ? app.crashes.length : 0) + (app.inbox ? app.inbox.length : 0);
+          const alertCount = (app.crashes ? app.crashes.length : 0) + countUnrepliedInbox(id);
 
           let statusBadge = '<span class="px-3 py-1 rounded-full text-[15px] font-bold bg-[#DCFCE7] text-[#14532D]">Live</span>';
           if (app.paused) {
@@ -1080,8 +1378,8 @@
               (crashCount > 0 ? "border-[#DC2626] bg-[#FEF2F2] text-[#991B1B]" : "text-[#111827]") + '">' +
               (crashCount > 0 ? "⚠️ Broken (" + crashCount + ")" : "✓ 0 Broken Buttons") +
             "</button>" +
-            '<button id="btnOpenInboxGift" type="button" class="card-crisp tap-btn py-3.5 px-3 text-[17px] text-[#111827]">' +
-              (appId === "kidsdesk" ? "Inbox & Gift Link" : "Inbox & Tracker Tag") +
+            '<button id="btnOpenInboxGift" type="button" class="card-crisp tap-btn py-3.5 px-3 text-[17px] ' + (countUnrepliedInbox(appId) > 0 ? "border-[#F59E0B] bg-[#FFFBEB] text-[#78350F]" : "text-[#111827]") + '">' +
+              (countUnrepliedInbox(appId) > 0 ? ("📨 Inbox (" + countUnrepliedInbox(appId) + ")") : (appId === "kidsdesk" ? "📨 Inbox & Gift" : "📨 Inbox & Email")) +
             "</button>" +
           "</div>";
 
@@ -1160,57 +1458,7 @@
         });
 
         panel.querySelector("#btnOpenInboxGift").addEventListener("click", function () {
-          openModal(meta.name + " — Inbox & Setup", function (box) {
-            const originUrl = IS_LIVE_CLOUDFLARE ? window.location.origin : "https://launch.cryptobotman.workers.dev";
-            const snippet = '<script src="' + originUrl + '/beacon.js" data-app="' + appId + '" defer><\/script>';
-            const giftHtml = appId === "kidsdesk"
-              ? '<div class="p-3.5 rounded-xl border border-[#D4D0C8] bg-[#FAF8F5] space-y-2">' +
-                  '<div class="font-bold text-[18px]">1-Tap Parent / Teacher Gift Pass</div>' +
-                  '<button id="btnMakeGiftLink" type="button" class="w-full tap-btn bg-[#15803D] text-white">Copy Free 350-Credit Book Pass Link</button>' +
-                "</div>"
-              : "";
-
-            box.innerHTML =
-              '<div class="space-y-4">' +
-                giftHtml +
-                '<div class="p-3.5 rounded-xl border border-[#D4D0C8] bg-[#FAF8F5] space-y-2">' +
-                  '<div class="font-bold text-[18px]">Live App Link</div>' +
-                  '<div class="flex gap-2">' +
-                    '<input id="appDomainInput" type="url" value="' + esc(app.url) + '" class="flex-1 px-3 py-2.5 rounded-xl border border-[#D4D0C8] bg-white" />' +
-                    '<button id="btnSaveAppDomain" type="button" class="tap-btn px-4 bg-[#111827] text-white">Save</button>' +
-                  "</div>" +
-                "</div>" +
-                '<div class="p-3.5 rounded-xl border border-[#D4D0C8] bg-[#FAF8F5] space-y-2">' +
-                  '<div class="font-bold text-[18px]">1-Line App Tracker & Banner Tag</div>' +
-                  '<p class="text-[15px] text-[#374151]">Already installed in all 3 apps. Connects post ?ref= attribution, button touches, and family IP mute:</p>' +
-                  '<button id="btnCopyBeaconTag" type="button" class="w-full tap-btn bg-white border border-[#111827] text-[#111827]">Copy 1-Line Tracker Tag</button>' +
-                "</div>" +
-              "</div>";
-
-            const giftBtn = box.querySelector("#btnMakeGiftLink");
-            if (giftBtn) {
-              giftBtn.addEventListener("click", function () {
-                const code = "GIFT-" + Math.random().toString(36).substring(2, 7).toUpperCase();
-                const link = (app.url || meta.defaultUrl).replace(/\/+$/, "") + "/?gift=" + code;
-                syncRemoteIfLive("/api/admin/gift", { code: code, credits: 350 });
-                copyText(link, "Copied 350-Credit Gift Link (" + code + ")");
-              });
-            }
-
-            box.querySelector("#btnSaveAppDomain").addEventListener("click", function () {
-              const v = (box.querySelector("#appDomainInput").value || "").trim();
-              if (v) {
-                app.url = v;
-                saveState();
-                render();
-                showToast("Saved " + meta.name + " URL");
-              }
-            });
-
-            box.querySelector("#btnCopyBeaconTag").addEventListener("click", function () {
-              copyText(snippet, "Copied 1-line tracker tag!");
-            });
-          });
+          openUnifiedInboxModal(appId);
         });
       }
 
