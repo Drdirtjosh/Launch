@@ -1,4 +1,4 @@
-const CACHE = "launch-hub-v5-0-videos-in-place";
+const CACHE = "launch-hub-v5-1-2-0-videos-in-place";
 self.addEventListener('install', () => self.skipWaiting());
 self.addEventListener('activate', e => e.waitUntil(self.clients.claim()));
 self.addEventListener('fetch', e => {

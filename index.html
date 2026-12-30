@@ -5957,7 +5957,7 @@
           id: "kidsdesk",
           name: "kidsDesk",
           ages: "Ages 4–12",
-          version: "v215",
+          version: "v221",
           accentBg: "#DCFCE7",
           accentText: "#14532D",
           accentBorder: "#86EFAC",
@@ -6173,6 +6173,92 @@
 
       const BANDIT_ARMS = buildBanditArms();
 
+
+      const KD_BM_COMIC_STYLE_IDS = ["style_sakuga_multi", "style_13", "style_15", "style_peanuts_strip"];
+      const KD_BM_STYLE_SECTIONS = [
+        {
+          id: "sec_classic",
+          title: "1. Classic & Keepsake Storybooks",
+          styles: [
+            { id: "style_01", label: "Classic Storybook", icon: "🎨", comic: false },
+            { id: "style_whimsical_rhyme", label: "Whimsical Rhyme Ink", icon: "🎵", comic: false },
+            { id: "style_02", label: "Pocket Doodle", icon: "🌸", comic: false },
+            { id: "style_teardrop_color", label: "Teardrop Keepsake — Soft Pastel", icon: "💝", comic: false },
+            { id: "style_teardrop_bw", label: "Teardrop Keepsake — Shaded Pencil", icon: "✏️", comic: false }
+          ]
+        },
+        {
+          id: "sec_anime",
+          title: "2. Anime & Manga",
+          styles: [
+            { id: "style_sakuga_multi", label: "Full-Color Multi-Panel Sakuga Anime", icon: "⚡", comic: true },
+            { id: "style_13", label: "Straight-Line B&W Multi-Panel Manga", icon: "🖋️", comic: true },
+            { id: "style_12", label: "Clean-Line Hard-Cel Anime", icon: "🌟", comic: false }
+          ]
+        },
+        {
+          id: "sec_cartoons",
+          title: "3. Cartoons & Sunday Funnies",
+          styles: [
+            { id: "style_90s_toon", label: "90s Wacky Toon", icon: "🤪", comic: false },
+            { id: "style_14", label: "Classic 1930s Ink", icon: "🎞️", comic: false },
+            { id: "style_scribble_wild", label: "Wild Scribble-Tangle Toon", icon: "🌀", comic: false },
+            { id: "style_15", label: "Sunday Funnies (6/8-Panel Comic)", icon: "🗞️", comic: true },
+            { id: "style_peanuts_strip", label: "Good Ol' Neighborhood Strip (Comic)", icon: "🧣", comic: true }
+          ]
+        },
+        {
+          id: "sec_sketch",
+          title: "4. Sketchbook, Chalk, Stickers & Blueprints",
+          styles: [
+            { id: "style_sticker", label: "Sticker Page", icon: "🏷️", comic: false },
+            { id: "style_chalkboard", label: "Classroom Chalkboard", icon: "🟩", comic: false },
+            { id: "style_10", label: "Wax Crayon Doodle", icon: "🖍️", comic: false },
+            { id: "style_sketchpad", label: "Pencil Sketchpad", icon: "📓", comic: false },
+            { id: "style_scribble_loop", label: "Ballpoint Scribble Portrait", icon: "🖊️", comic: false },
+            { id: "style_blueprint", label: "Inventor's Blueprint", icon: "📐", comic: false }
+          ]
+        },
+        {
+          id: "sec_paper",
+          title: "5. Paper & Cardboard Art",
+          styles: [
+            { id: "style_08", label: "Paper Theater", icon: "✂️", comic: false },
+            { id: "style_09", label: "Origami Theater", icon: "🦢", comic: false },
+            { id: "style_paper_3d", label: "3D Paper Sculpture", icon: "🌺", comic: false },
+            { id: "style_cardboard", label: "Cardboard Box-Fort Craft", icon: "📦", comic: false }
+          ]
+        },
+        {
+          id: "sec_toys3d",
+          title: "6. 3D Toys & Handcrafted Worlds",
+          styles: [
+            { id: "style_04", label: "Blocktopia", icon: "🧱", comic: false },
+            { id: "style_05", label: "Snap Brick Studio", icon: "🧩", comic: false },
+            { id: "style_06", label: "Clay Studio", icon: "🧸", comic: false },
+            { id: "style_07", label: "Felt and Yarn", icon: "🧶", comic: false },
+            { id: "style_03", label: "Toybox Cinema", icon: "🎬", comic: false }
+          ]
+        },
+        {
+          id: "sec_fineart",
+          title: "7. Fine Art, Modern Prints & Glow",
+          styles: [
+            { id: "style_16", label: "1.618", icon: "🕰️", comic: false },
+            { id: "style_big_eyes", label: "1960s Big-Eyes Oil Canvas", icon: "👁️", comic: false },
+            { id: "style_color_block", label: "Modern Color-Block Print", icon: "🏜️", comic: false },
+            { id: "style_17", label: "Starry Impasto Oil", icon: "🌌", comic: false },
+            { id: "style_18", label: "Stained Glass", icon: "🪟", comic: false },
+            { id: "style_19", label: "Stone Mosaic", icon: "🏛️", comic: false },
+            { id: "style_20", label: "Black Light", icon: "✨", comic: false }
+          ]
+        }
+      ];
+      const KD_BM_ALL_STYLES = [];
+      KD_BM_STYLE_SECTIONS.forEach(function (sec) {
+        sec.styles.forEach(function (st) { KD_BM_ALL_STYLES.push(st); });
+      });
+
       function makeDefaultAppState(appId) {
         const meta = APP_META[appId];
         const touches = {};
@@ -6181,6 +6267,10 @@
           url: meta.defaultUrl,
           paused: false,
           crossLinks: true,
+          purchasesPaused: false,
+          comicsClosedInitV51_2: true,
+          allComicsPaused: appId === "kidsdesk" ? true : false,
+          pausedArtStyles: [],
           specialOn: appId === "backroom" ? true : false,
           bannerText: appId === "backroom" ? "Still being built — feel free to try it!" : "",
           cacheEpoch: 1,
@@ -6269,6 +6359,13 @@
               const merged = Object.assign(makeDefaultAppState(id), parsed.apps[id]);
               merged.touches = Object.assign(makeDefaultAppState(id).touches, parsed.apps[id].touches || {});
               merged.hiddenProps = Array.isArray(parsed.apps[id].hiddenProps) ? parsed.apps[id].hiddenProps : [];
+              merged.pausedArtStyles = Array.isArray(parsed.apps[id].pausedArtStyles) ? parsed.apps[id].pausedArtStyles : [];
+              if (id === "kidsdesk" && !parsed.apps[id].comicsClosedInitV51_2) {
+                merged.comicsClosedInitV51_2 = true;
+                merged.allComicsPaused = true;
+                merged.purchasesPaused = false;
+                merged.specialOn = false;
+              }
               base.apps[id] = merged;
             }
           });
@@ -6339,6 +6436,7 @@
                   if (data.apps[id]) {
                     Object.assign(state.apps[id], data.apps[id]);
                     state.apps[id].hiddenProps = Array.isArray(data.apps[id].hiddenProps) ? data.apps[id].hiddenProps : [];
+                    state.apps[id].pausedArtStyles = Array.isArray(data.apps[id].pausedArtStyles) ? data.apps[id].pausedArtStyles : [];
                   }
                 });
               }
@@ -7470,6 +7568,144 @@
         );
       }
 
+      function openBookmakerArtStylesModal() {
+        const app = state.apps.kidsdesk;
+        app.pausedArtStyles = Array.isArray(app.pausedArtStyles) ? app.pausedArtStyles : [];
+        openModal("Bookmaker Art Styles (35)", function (box) {
+          function drawStylesModal() {
+            const pausedSet = new Set(app.pausedArtStyles || []);
+            const comicsStopped = (app.allComicsPaused !== false);
+            const isStyleStopped = function (st) {
+              return pausedSet.has(st.id) || (comicsStopped && st.comic);
+            };
+            let stoppedTotal = 0;
+            KD_BM_ALL_STYLES.forEach(function (st) { if (isStyleStopped(st)) stoppedTotal++; });
+            const activeTotal = KD_BM_ALL_STYLES.length - stoppedTotal;
+
+            box.innerHTML =
+              '<div class="space-y-3.5">' +
+                '<div class="p-3 rounded-xl bg-[#FAF8F5] border border-[#D4D0C8] flex items-center justify-between gap-2 flex-wrap">' +
+                  '<div>' +
+                    '<div class="font-extrabold text-[17px] text-[#111827]">' + activeTotal + ' / ' + KD_BM_ALL_STYLES.length + ' Styles Open</div>' +
+                    '<div class="text-[14px] text-[#4B5563]">Closed styles show "Still building" and block purchases until released.</div>' +
+                  '</div>' +
+                  '<div class="flex gap-1.5 flex-wrap">' +
+                    '<button type="button" id="bmModalToggleComics" class="tap-btn px-3 min-h-[40px] text-[14px] font-bold ' +
+                      (comicsStopped ? 'bg-[#15803D] text-white' : 'bg-[#FEF3C7] border border-[#F59E0B] text-[#78350F]') + '">' +
+                      (comicsStopped ? '🔓 Release All Comics' : '🛑 Stop All Comics') +
+                    '</button>' +
+                    '<button type="button" id="bmModalReleaseAll" class="tap-btn px-3 min-h-[40px] bg-[#DCFCE7] border border-[#86EFAC] text-[#14532D] text-[14px] font-bold">Open All 35</button>' +
+                    '<button type="button" id="bmModalStopAll" class="tap-btn px-3 min-h-[40px] bg-[#FEE2E2] border border-[#FCA5A5] text-[#991B1B] text-[14px] font-bold">Stop All 35</button>' +
+                  '</div>' +
+                '</div>' +
+                KD_BM_STYLE_SECTIONS.map(function (sec) {
+                  const secStoppedCnt = sec.styles.filter(isStyleStopped).length;
+                  const allSecStopped = secStoppedCnt === sec.styles.length;
+                  return (
+                    '<div class="rounded-xl border border-[#E5E2DC] overflow-hidden bg-white">' +
+                      '<div class="px-3.5 py-2.5 bg-[#F5F3EE] border-b border-[#E5E2DC] flex items-center justify-between gap-2">' +
+                        '<div class="font-bold text-[16px] text-[#111827]">' + esc(sec.title) + '</div>' +
+                        '<button type="button" data-bm-sec-toggle="' + esc(sec.id) + '" class="tap-btn px-2.5 min-h-[34px] text-[13.5px] font-bold ' +
+                          (allSecStopped ? 'bg-[#DCFCE7] text-[#14532D] border border-[#86EFAC]' : 'bg-white text-[#374151] border border-[#D4D0C8]') + '">' +
+                          (allSecStopped ? 'Release Section' : 'Stop Section') +
+                        '</button>' +
+                      '</div>' +
+                      '<div class="divide-y divide-[#F0EDE6]">' +
+                        sec.styles.map(function (st) {
+                          const stopped = isStyleStopped(st);
+                          const lockedByAllComics = Boolean(comicsStopped && st.comic);
+                          return (
+                            '<div class="px-3.5 py-2.5 flex items-center justify-between gap-2">' +
+                              '<div class="min-w-0">' +
+                                '<div class="font-semibold text-[15.5px] text-[#111827] truncate">' + st.icon + ' ' + esc(st.label) + '</div>' +
+                                (st.comic ? '<div class="text-[12.5px] text-[#78350F] font-semibold">Comic / Multi-Panel Style</div>' : '') +
+                              '</div>' +
+                              '<button type="button" data-bm-style-toggle="' + esc(st.id) + '" class="tap-btn px-3 min-h-[38px] text-[14px] font-bold flex-shrink-0 ' +
+                                (stopped ? 'bg-[#FEE2E2] border border-[#FCA5A5] text-[#991B1B]' : 'bg-[#DCFCE7] border border-[#86EFAC] text-[#14532D]') + '">' +
+                                (lockedByAllComics ? '🛑 Comic Closed' : (stopped ? '🛑 Closed' : '✓ Open')) +
+                              '</button>' +
+                            '</div>'
+                          );
+                        }).join('') +
+                      '</div>' +
+                    '</div>'
+                  );
+                }).join('') +
+              '</div>';
+
+            const pushCfg = function (msg) {
+              app.comicsClosedInitV51_2 = true;
+              saveState();
+              syncRemoteIfLive("/api/admin/config", { app: "kidsdesk", config: app });
+              drawStylesModal();
+              render();
+              if (msg) showToast(msg);
+            };
+
+            box.querySelector("#bmModalToggleComics").onclick = function () {
+              const cur = (app.allComicsPaused !== false);
+              app.allComicsPaused = !cur;
+              if (!app.allComicsPaused) {
+                const setNow = new Set(app.pausedArtStyles || []);
+                KD_BM_COMIC_STYLE_IDS.forEach(function (cid) { setNow.delete(cid); });
+                app.pausedArtStyles = Array.from(setNow);
+              }
+              pushCfg(app.allComicsPaused ? "Closed all Bookmaker comics" : "Released all Bookmaker comics!");
+            };
+            box.querySelector("#bmModalReleaseAll").onclick = function () {
+              app.allComicsPaused = false;
+              app.pausedArtStyles = [];
+              pushCfg("All 35 Bookmaker styles open!");
+            };
+            box.querySelector("#bmModalStopAll").onclick = function () {
+              app.pausedArtStyles = KD_BM_ALL_STYLES.map(function (s) { return s.id; });
+              pushCfg("Stopped all 35 Bookmaker styles");
+            };
+            box.querySelectorAll("[data-bm-sec-toggle]").forEach(function (btn) {
+              btn.onclick = function () {
+                const secId = btn.getAttribute("data-bm-sec-toggle");
+                const sec = KD_BM_STYLE_SECTIONS.find(function (s) { return s.id === secId; });
+                if (!sec) return;
+                const setNow = new Set(app.pausedArtStyles || []);
+                const comicsOn = (app.allComicsPaused !== false);
+                const allStopped = sec.styles.every(function (st) { return setNow.has(st.id) || (comicsOn && st.comic); });
+                if (allStopped) {
+                  if (comicsOn && sec.styles.some(function (st) { return st.comic; })) {
+                    app.allComicsPaused = false;
+                    KD_BM_COMIC_STYLE_IDS.forEach(function (cid) { setNow.add(cid); });
+                  }
+                  sec.styles.forEach(function (st) { setNow.delete(st.id); });
+                } else {
+                  sec.styles.forEach(function (st) { setNow.add(st.id); });
+                }
+                app.pausedArtStyles = Array.from(setNow);
+                pushCfg(allStopped ? ("Released " + sec.title) : ("Stopped " + sec.title));
+              };
+            });
+            box.querySelectorAll("[data-bm-style-toggle]").forEach(function (btn) {
+              btn.onclick = function () {
+                const sid = btn.getAttribute("data-bm-style-toggle");
+                const stObj = KD_BM_ALL_STYLES.find(function (s) { return s.id === sid; });
+                const setNow = new Set(app.pausedArtStyles || []);
+                if (stObj && stObj.comic && (app.allComicsPaused !== false)) {
+                  app.allComicsPaused = false;
+                  KD_BM_COMIC_STYLE_IDS.forEach(function (cid) { if (cid !== sid) setNow.add(cid); });
+                  setNow.delete(sid);
+                  app.pausedArtStyles = Array.from(setNow);
+                  pushCfg("Released " + stObj.label);
+                  return;
+                }
+                if (setNow.has(sid)) setNow.delete(sid);
+                else setNow.add(sid);
+                app.pausedArtStyles = Array.from(setNow);
+                pushCfg((setNow.has(sid) ? "Stopped " : "Released ") + (stObj ? stObj.label : sid));
+              };
+            });
+          }
+          drawStylesModal();
+        });
+      }
+
       function renderMaintenanceTab(panel, appId) {
         const meta = APP_META[appId];
         const app = state.apps[appId];
@@ -7482,12 +7718,51 @@
             "</div>"
           : "";
 
+        let bookmakerGateHtml = "";
+        if (appId === "kidsdesk") {
+          const pausedSet = new Set(Array.isArray(app.pausedArtStyles) ? app.pausedArtStyles : []);
+          const comicsStopped = (app.allComicsPaused !== false);
+          let stoppedCount = 0;
+          KD_BM_ALL_STYLES.forEach(function (st) {
+            if (pausedSet.has(st.id) || (comicsStopped && st.comic)) stoppedCount++;
+          });
+          const liveCount = KD_BM_ALL_STYLES.length - stoppedCount;
+
+          bookmakerGateHtml =
+            '<div class="card-crisp overflow-hidden border-2 ' + (comicsStopped ? 'border-[#F59E0B] bg-[#FFFBEB]' : 'border-[#86EFAC] bg-[#F0FDF4]') + '">' +
+              '<div class="p-4 flex items-center justify-between gap-3 flex-wrap border-b border-[#ECE9E2]">' +
+                '<div class="min-w-0 flex-1">' +
+                  '<div class="text-[18.5px] font-extrabold ' + (comicsStopped ? 'text-[#78350F]' : 'text-[#14532D]') + '">' +
+                    (comicsStopped ? '🛑 All Comics Closed ("Still Building")' : '✅ Comics Released & Open') +
+                  '</div>' +
+                  '<div class="text-[14.5px] text-[#374151] mt-0.5">' +
+                    (comicsStopped
+                      ? 'Comics say "Still building" and block comic purchases. All other ' + liveCount + ' Bookmaker styles stay open!'
+                      : 'All comic & manga styles are open for families. Tap Stop All Comics anytime to close them.') +
+                  '</div>' +
+                '</div>' +
+                '<button id="btnToggleAllComics" type="button" class="tap-btn px-4 min-h-[46px] font-extrabold text-[15.5px] flex-shrink-0 ' +
+                  (comicsStopped ? 'bg-[#15803D] text-white' : 'bg-[#DC2626] text-white') + '">' +
+                  (comicsStopped ? '🔓 Release All Comics' : '🛑 Stop All Comics') +
+                '</button>' +
+              '</div>' +
+              '<div class="p-3.5 bg-white flex items-center justify-between gap-2.5 flex-wrap">' +
+                '<div>' +
+                  '<div class="text-[17.5px] font-bold text-[#111827]">🎨 Bookmaker Art Styles (35)</div>' +
+                  '<div class="text-[14.5px] text-[#4B5563]">' + liveCount + ' Open · ' + stoppedCount + ' Closed ("Still building")</div>' +
+                '</div>' +
+                '<button id="btnManageArtStyles" type="button" class="tap-btn px-4 min-h-[44px] bg-[#111827] text-white font-bold text-[15.5px]">Stop / Release Styles</button>' +
+              '</div>' +
+            '</div>';
+        }
+
         panel.innerHTML =
           '<div class="card-crisp p-3.5 bg-[#FAF8F5]">' +
             '<button id="btnMaintEnterLive" type="button" class="tap-btn w-full min-h-[46px] bg-[#111827] text-white text-[16px]">' +
               (appId === "backroom" ? "🚶 Walk & Test Live Room" : "👆 Touch & Test Live Room") +
             '</button>' +
           '</div>' +
+          bookmakerGateHtml +
           '<div class="card-crisp overflow-hidden">' +
             switchRowHtml("specialOn", meta.specialLabel, meta.specialSub, app.specialOn) +
             bannerEditStrip +
@@ -7511,6 +7786,29 @@
               (countUnrepliedInbox(appId) > 0 ? ("📨 Inbox (" + countUnrepliedInbox(appId) + ")") : (appId === "kidsdesk" ? "📨 Inbox & Gift" : "📨 Inbox & Email")) +
             "</button>" +
           "</div>";
+
+        const btnToggleAllComics = panel.querySelector("#btnToggleAllComics");
+        if (btnToggleAllComics) {
+          btnToggleAllComics.addEventListener("click", function () {
+            const currentlyStopped = (app.allComicsPaused !== false);
+            app.allComicsPaused = !currentlyStopped;
+            app.comicsClosedInitV51_2 = true;
+            if (!app.allComicsPaused) {
+              const setNow = new Set(app.pausedArtStyles || []);
+              KD_BM_COMIC_STYLE_IDS.forEach(function (cid) { setNow.delete(cid); });
+              app.pausedArtStyles = Array.from(setNow);
+            }
+            saveState();
+            syncRemoteIfLive("/api/admin/config", { app: appId, config: app });
+            render();
+            showToast(app.allComicsPaused ? "Closed all Bookmaker comics" : "Released all Bookmaker comics!");
+          });
+        }
+
+        const btnManageArtStyles = panel.querySelector("#btnManageArtStyles");
+        if (btnManageArtStyles) {
+          btnManageArtStyles.addEventListener("click", openBookmakerArtStylesModal);
+        }
 
         panel.querySelectorAll("[data-switch]").forEach(function (sw) {
           sw.addEventListener("click", function () {

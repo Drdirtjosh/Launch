@@ -33,7 +33,13 @@
     inLaunchFrame: inLaunchFrame,
     isCreatorVerified: Boolean(inLaunchFrame),
     viewMode: incomingViewMode === 'public' ? 'public' : 'creator',
-    hiddenProps: []
+    hiddenProps: [],
+    purchasesPaused: false,
+    comicsGateReady: false,
+    allComicsPaused: appId === 'kidsdesk' ? true : false,
+    pausedArtStyles: [],
+    specialOn: false,
+    bannerText: ''
   };
 
   try {
@@ -54,23 +60,40 @@
     var list = Array.isArray(hubState.hiddenProps) ? hubState.hiddenProps : [];
     var bypass = isCreatorBypassActive();
     var hiddenSet = new Set(list);
+    var pausedStyles = Array.isArray(hubState.pausedArtStyles) ? hubState.pausedArtStyles.slice() : [];
     window.__HUB_VISIBILITY__ = {
       app: appId,
       inLaunchFrame: hubState.inLaunchFrame,
       hiddenProps: list.slice(),
       hiddenSet: hiddenSet,
+      purchasesPaused: Boolean(hubState.purchasesPaused),
+      comicsGateReady: Boolean(hubState.comicsGateReady),
+      allComicsPaused: Boolean(hubState.allComicsPaused),
+      pausedArtStyles: pausedStyles,
+      specialOn: Boolean(hubState.specialOn),
+      bannerText: String(hubState.bannerText || ''),
       isCreatorVerified: hubState.isCreatorVerified,
       viewMode: hubState.viewMode,
       creatorBypass: bypass
     };
 
     try { if (typeof window.__brHubApplyVisibility === 'function') window.__brHubApplyVisibility(list, bypass); } catch (_e) {}
-    try { if (typeof window.__kdHubApplyVisibility === 'function') window.__kdHubApplyVisibility(list, bypass); } catch (_e) {}
+    try { if (typeof window.__kdHubApplyVisibility === 'function') window.__kdHubApplyVisibility(list, bypass, window.__HUB_VISIBILITY__); } catch (_e) {}
     try { if (typeof window.__prHubApplyVisibility === 'function') window.__prHubApplyVisibility(list, bypass); } catch (_e) {}
 
     try {
       window.dispatchEvent(new CustomEvent('hub:visibility_changed', {
-        detail: { hiddenProps: list.slice(), creatorBypass: bypass, viewMode: hubState.viewMode }
+        detail: {
+          hiddenProps: list.slice(),
+          purchasesPaused: Boolean(hubState.purchasesPaused),
+          comicsGateReady: Boolean(hubState.comicsGateReady),
+          allComicsPaused: Boolean(hubState.allComicsPaused),
+          pausedArtStyles: pausedStyles,
+          specialOn: Boolean(hubState.specialOn),
+          bannerText: String(hubState.bannerText || ''),
+          creatorBypass: bypass,
+          viewMode: hubState.viewMode
+        }
       }));
     } catch (_e) {}
   }
@@ -110,6 +133,14 @@
       if (Array.isArray(d.hiddenProps)) {
         hubState.hiddenProps = d.hiddenProps.map(function (x) { return String(x || '').trim(); }).filter(Boolean);
       }
+      if (typeof d.purchasesPaused === 'boolean') hubState.purchasesPaused = d.purchasesPaused;
+      hubState.comicsGateReady = true;
+      if (typeof d.allComicsPaused === 'boolean') hubState.allComicsPaused = d.allComicsPaused;
+      if (Array.isArray(d.pausedArtStyles)) {
+        hubState.pausedArtStyles = d.pausedArtStyles.map(function (x) { return String(x || '').trim(); }).filter(Boolean);
+      }
+      if (typeof d.specialOn === 'boolean') hubState.specialOn = d.specialOn;
+      if (typeof d.bannerText === 'string') hubState.bannerText = d.bannerText;
       if (d.viewMode === 'public' || d.viewMode === 'creator') {
         hubState.viewMode = d.viewMode;
       }
@@ -151,6 +182,12 @@
         if (!cfg || !cfg.ok) return;
         if (cfg.isCreator || inLaunchFrame) hubState.isCreatorVerified = true;
         if (Array.isArray(cfg.hiddenProps)) hubState.hiddenProps = cfg.hiddenProps;
+        hubState.comicsGateReady = Boolean(cfg.comicsGateReady);
+        hubState.purchasesPaused = Boolean(cfg.purchasesPaused);
+        hubState.allComicsPaused = cfg.comicsGateReady ? Boolean(cfg.allComicsPaused) : (appId === 'kidsdesk');
+        hubState.pausedArtStyles = Array.isArray(cfg.pausedArtStyles) ? cfg.pausedArtStyles : [];
+        hubState.specialOn = Boolean(cfg.specialOn);
+        hubState.bannerText = String(cfg.bannerText || '');
         dispatchVisibilityToApp();
 
         var swKey = 'hub_sw_epoch_' + appId;

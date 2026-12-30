@@ -139,7 +139,7 @@ function defaultHubState() {
       webhookUrl: ""
     },
     apps: {
-      kidsdesk: { url: "https://kidsdesk.alongwithyou.app", paused: false, crossLinks: true, specialOn: false, bannerText: "", cacheEpoch: 1, hiddenProps: [], visits: 0, mutedBlocked: 0, touches: {}, crashes: [], inbox: [] },
+      kidsdesk: { url: "https://kidsdesk.alongwithyou.app", paused: false, crossLinks: true, purchasesPaused: false, comicsClosedInitV51_2: true, allComicsPaused: true, pausedArtStyles: [], specialOn: false, bannerText: "", cacheEpoch: 1, hiddenProps: [], visits: 0, mutedBlocked: 0, touches: {}, crashes: [], inbox: [] },
       playrug: { url: "https://playrug.alongwithyou.app", paused: false, crossLinks: true, specialOn: false, bannerText: "", cacheEpoch: 1, hiddenProps: [], visits: 0, mutedBlocked: 0, touches: {}, crashes: [], inbox: [] },
       backroom: { url: "https://backroom.alongwithyou.app", paused: false, crossLinks: true, specialOn: true, bannerText: "Still being built — feel free to try it!", cacheEpoch: 1, hiddenProps: [], visits: 0, mutedBlocked: 0, touches: {}, crashes: [], inbox: [] }
     },
@@ -184,6 +184,16 @@ async function loadHubState(env) {
     st.apps[id] = Object.assign(base.apps[id], st.apps[id] || {});
     st.apps[id].hiddenProps = Array.isArray(st.apps[id].hiddenProps) ? st.apps[id].hiddenProps : [];
   });
+  // One-time v5.1.2 initialization on existing KV records: ONLY comics closed (allComicsPaused = true), all other styles & purchases OPEN!
+  if (!st.apps.kidsdesk.comicsClosedInitV51_2) {
+    st.apps.kidsdesk.comicsClosedInitV51_2 = true;
+    st.apps.kidsdesk.allComicsPaused = true;
+    st.apps.kidsdesk.purchasesPaused = false;
+    st.apps.kidsdesk.specialOn = false;
+  }
+  st.apps.kidsdesk.pausedArtStyles = Array.isArray(st.apps.kidsdesk.pausedArtStyles) ? st.apps.kidsdesk.pausedArtStyles : [];
+  st.apps.kidsdesk.allComicsPaused = st.apps.kidsdesk.allComicsPaused !== false;
+  st.apps.kidsdesk.purchasesPaused = Boolean(st.apps.kidsdesk.purchasesPaused);
   MEM_STORE.state = st;
   return st;
 }
@@ -580,6 +590,10 @@ export default {
         placedCount: appPlacements.length,
         paused: Boolean(cfg.paused),
         crossLinks: cfg.crossLinks !== false,
+        comicsGateReady: true,
+        purchasesPaused: Boolean(cfg.purchasesPaused),
+        allComicsPaused: appId === "kidsdesk" ? (cfg.allComicsPaused !== false) : Boolean(cfg.allComicsPaused),
+        pausedArtStyles: Array.isArray(cfg.pausedArtStyles) ? cfg.pausedArtStyles : [],
         specialOn: Boolean(cfg.specialOn),
         bannerText: cfg.bannerText || "",
         cacheEpoch: cfg.cacheEpoch || 1,
@@ -1183,10 +1197,17 @@ export default {
         const nextHidden = Array.isArray(body.config.hiddenProps)
           ? Array.from(new Set(body.config.hiddenProps.map(x => String(x || "").trim()).filter(Boolean)))
           : (st.apps[body.app].hiddenProps || []);
+        const nextPausedStyles = Array.isArray(body.config.pausedArtStyles)
+          ? Array.from(new Set(body.config.pausedArtStyles.map(x => String(x || "").trim()).filter(Boolean)))
+          : (st.apps[body.app].pausedArtStyles || []);
         Object.assign(st.apps[body.app], {
           url: String(body.config.url || st.apps[body.app].url || ""),
           paused: Boolean(body.config.paused),
           crossLinks: body.config.crossLinks !== false,
+          purchasesPaused: typeof body.config.purchasesPaused === "boolean" ? body.config.purchasesPaused : Boolean(st.apps[body.app].purchasesPaused),
+          comicsClosedInitV51_2: true,
+          allComicsPaused: typeof body.config.allComicsPaused === "boolean" ? body.config.allComicsPaused : (st.apps[body.app].allComicsPaused !== false),
+          pausedArtStyles: nextPausedStyles,
           specialOn: Boolean(body.config.specialOn),
           bannerText: String(body.config.bannerText || ""),
           cacheEpoch: Number(body.config.cacheEpoch) || 1,
