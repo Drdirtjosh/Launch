@@ -636,7 +636,30 @@ export default {
           st.refStats[refTag].visits = (Number(st.refStats[refTag].visits) || 0) + 1;
         }
       } else if (body.type === "touch" && body.prop) {
-        const key = String(body.prop).slice(0, 48);
+        const rawKey = String(body.prop).trim().slice(0, 48);
+        const WORKER_PROP_ALIASES = {
+          openBook: "open_book", bookmaker: "open_book",
+          smallBook: "kids_library", bookshelf: appId === "playrug" ? "first_readers" : (appId === "kidsdesk" ? "kids_library" : "bookshelf"),
+          crayons: "crayons_paint", freedraw: "crayons_paint",
+          compBook: "comp_book", homework: "comp_book",
+          hackySack: "learning_center", orbiesmath: "learning_center",
+          gameBox: "gamebox",
+          nameTag: "name_tag", hiddenOrbie: "name_tag", orbiemunch: "name_tag",
+          letterBlocks: "letter_blocks", speller: "letter_blocks",
+          digitalWatch: "digital_watch", clockmachine: "digital_watch",
+          chalkboardCrossword: "chalkboard_crossword", crossword: "chalkboard_crossword",
+          sandTray: "sand_tray", paintPad: "paint_sponge",
+          moon_portal: "moon_telescope", telescope: appId === "playrug" ? "moon_telescope" : "microscope_lab",
+          mirror: "feelings_mirror", pond: "pond_skip", seesaw: "seesaw_blocks",
+          library_portal: "first_readers", tumbling_portal: "rocket",
+          fixit: "skate_bike", bike: "skate_bike", skate: "skate_bike",
+          toolbox: "car_toolbox", car: "car_toolbox",
+          comics: "toon_ink", toon: "toon_ink", manga: "manga_maker",
+          gameBuilder: "game_builder", arcade: "game_builder",
+          missions: "bookshelf", microscope: "microscope_lab",
+          driving: "driving_dmv", resume: "resume_certs"
+        };
+        const key = WORKER_PROP_ALIASES[rawKey] || rawKey;
         app.touches = app.touches || {};
         app.touches[key] = (app.touches[key] || 0) + 1;
         if (refTag) {
@@ -661,11 +684,12 @@ export default {
       }
       const st = await loadHubState(env);
       const item = {
-        id: String(body.id || ("UJ-" + Math.floor(100000 + Math.random() * 900000))).slice(0, 36),
+        id: String(body.id || ("UJ-" + Math.floor(100000 + Math.random() * 900000))).slice(0, 44),
         app: appId,
-        kind: String(body.kind || "question").slice(0, 24),
-        nickname: String(body.nickname || "Friend").slice(0, 40),
-        roomContext: String(body.roomContext || appId).slice(0, 72),
+        kind: String(body.kind || "question").slice(0, 32),
+        nickname: String(body.nickname || "Friend").slice(0, 60),
+        parentEmail: String(body.parentEmail || body.email || "").trim().slice(0, 120),
+        roomContext: String(body.roomContext || appId).slice(0, 80),
         message: msg,
         createdAt: Number(body.createdAt) || Date.now(),
         replyCallbackUrl: String(body.replyCallbackUrl || "").slice(0, 220),
@@ -762,6 +786,96 @@ export default {
       }
       await saveHubState(env, st);
       return jsonResp({ ok: true });
+    }
+
+    if (url.pathname === "/api/admin/clear-crashes" && request.method === "POST") {
+      const body = await request.json().catch(() => ({}));
+      const appId = String(body.app || "").toLowerCase();
+      const st = await loadHubState(env);
+      if (st.apps && st.apps[appId]) {
+        const list = Array.isArray(st.apps[appId].crashes) ? st.apps[appId].crashes.slice() : [];
+        if (body.clearAll === true) {
+          st.apps[appId].crashes = [];
+        } else if (typeof body.index === "number" && body.index >= 0 && body.index < list.length) {
+          list.splice(body.index, 1);
+          st.apps[appId].crashes = list;
+        }
+        await saveHubState(env, st);
+      }
+      return jsonResp({ ok: true });
+    }
+
+    if (url.pathname === "/api/admin/reset-stats" && request.method === "POST") {
+      const body = await request.json().catch(() => ({}));
+      const appId = String(body.app || "").toLowerCase();
+      const st = await loadHubState(env);
+      if (st.apps && st.apps[appId]) {
+        st.apps[appId].visits = 0;
+        st.apps[appId].mutedBlocked = 0;
+        st.apps[appId].touches = {};
+        if (Array.isArray(body.refs) && st.refStats) {
+          body.refs.forEach(r => { if (r) delete st.refStats[String(r)]; });
+        }
+        await saveHubState(env, st);
+      }
+      return jsonResp({ ok: true });
+    }
+
+    if (url.pathname === "/api/admin/sync-external-inbox" && request.method === "POST") {
+      const body = await request.json().catch(() => ({}));
+      const st = await loadHubState(env);
+      const pin = String(body.pin || (env && env.CREATOR_PIN) || "drdirt").trim();
+      const kdOrigin = ((st.apps && st.apps.kidsdesk && st.apps.kidsdesk.url) || "https://kidsdesk.alongwithyou.app").replace(/\/+$/, "");
+      let imported = 0;
+      try {
+        const r = await fetch(kdOrigin + "/api/creator-inbox", {
+          method: "GET",
+          headers: { "X-Creator-Pin": pin }
+        });
+        if (r.ok) {
+          const data = await r.json().catch(() => ({}));
+          const rows = Array.isArray(data.items) ? data.items : [];
+          const existingIds = new Set((st.inboxAll || []).map(x => x && x.id).filter(Boolean));
+          rows.forEach(raw => {
+            if (!raw) return;
+            const extId = String(raw.id || ("KD-" + (raw.createdAt || Date.now())));
+            if (existingIds.has(extId)) return;
+            const rawType = String(raw.type || raw.kind || "parent_aloha_note");
+            const kind = rawType === "custom_order" ? "custom_ticket" : rawType;
+            const msgParts = [];
+            if (raw.title) msgParts.push(String(raw.title));
+            if (raw.note) msgParts.push(String(raw.note));
+            if (raw.message) msgParts.push(String(raw.message));
+            if (raw.details) msgParts.push(String(raw.details));
+            const msg = msgParts.join(" — ").trim();
+            if (!msg) return;
+            const item = {
+              id: extId.slice(0, 44),
+              app: "kidsdesk",
+              kind: kind.slice(0, 32),
+              nickname: String(raw.parentName || raw.name || raw.childName || "Parent").slice(0, 60),
+              parentEmail: String(raw.parentEmail || raw.email || "").trim().slice(0, 120),
+              roomContext: "kidsDesk Parent & Meet Josh Inbox",
+              message: msg.slice(0, 2000),
+              createdAt: Number(raw.createdAt) || Date.now(),
+              replyCallbackUrl: "",
+              reply: "",
+              repliedAt: null,
+              unread: true
+            };
+            existingIds.add(item.id);
+            st.inboxAll = [item, ...(st.inboxAll || [])].slice(0, 250);
+            st.apps.kidsdesk.inbox = [item, ...(st.apps.kidsdesk.inbox || [])].slice(0, 120);
+            imported++;
+          });
+          if (imported > 0) await saveHubState(env, st);
+        } else {
+          return jsonResp({ ok: false, status: r.status, error: "Check kidsDesk Creator PIN" }, 200);
+        }
+      } catch (_e) {
+        return jsonResp({ ok: false, error: "Could not reach kidsDesk inbox endpoint" }, 200);
+      }
+      return jsonResp({ ok: true, imported, inboxAll: st.inboxAll || [] });
     }
 
     if (url.pathname === "/api/admin/email-config" && request.method === "POST") {
@@ -1116,10 +1230,13 @@ export default {
   if (location.search && location.search.indexOf("videostudio=1") !== -1) {
     try { localStorage.removeItem("kd_bedtime_state_v1"); localStorage.removeItem("kd_daytime_session_timer_v1"); } catch(_e) {}
   }
+  function isHubDirectApi(p) {
+    return p.indexOf("/live-room/") === 0 || p.indexOf("/api/config") === 0 || p.indexOf("/api/pulse") === 0 || p.indexOf("/api/tts") === 0 || p.indexOf("/api/free-tts") === 0 || p.indexOf("/api/inbox/ingest") === 0;
+  }
   var origFetch = window.fetch;
   if (origFetch) {
     window.fetch = function(inp, init) {
-      if (typeof inp === "string" && inp.charAt(0) === "/" && inp.indexOf("/live-room/") !== 0 && inp.indexOf("/api/config") !== 0 && inp.indexOf("/api/pulse") !== 0) {
+      if (typeof inp === "string" && inp.charAt(0) === "/" && !isHubDirectApi(inp)) {
         inp = PFX + inp.slice(1);
       }
       return origFetch.call(this, inp, init);
@@ -1127,7 +1244,7 @@ export default {
   }
   var origOpen = XMLHttpRequest.prototype.open;
   XMLHttpRequest.prototype.open = function(m, u) {
-    if (typeof u === "string" && u.charAt(0) === "/" && u.indexOf("/live-room/") !== 0) {
+    if (typeof u === "string" && u.charAt(0) === "/" && !isHubDirectApi(u)) {
       arguments[1] = PFX + u.slice(1);
     }
     return origOpen.apply(this, arguments);
