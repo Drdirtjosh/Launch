@@ -1,4 +1,4 @@
-const CACHE = "launch-hub-v5-2-orbie-rocket-pwa";
+const CACHE = "launch-hub-v5-4-carbon-4apps-walkthrough";
 const PRECACHE_ASSETS = [
   "./",
   "./index.html",

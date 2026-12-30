@@ -90,6 +90,24 @@ const BANDIT_CATALOG = [
     text: "A phone should help a teenager fix a dropped bike chain, check their own car oil, or jump-start a dead battery—not trap them scrolling for three hours.\n\nbackRoom is still being built, and all 30 illustrated skate, bike, car, and home fix-it walkthroughs are open free in your browser: {{LINK}}"
   },
   {
+    armId: "studio:reel-movie-maker",
+    appId: "studio",
+    appName: "Studio",
+    ref: "reel-movie-maker",
+    label: "Comic-to-Cartoon Movie Maker Reel",
+    defaultUrl: "https://studio.alongwithyou.app",
+    text: "Twenty minutes turning your own comic characters into a lip-synced cartoon beats two hours of passive scrolling every time.\n\nOn backRoom Studio's wordless 3D walnut desk, pull the brass 35mm film reel to animate Anime, 90s Wacky Toon, or 1930s Ink characters—free in your browser with zero ads:\n{{LINK}}"
+  },
+  {
+    armId: "studio:reel-snes-games",
+    appId: "studio",
+    appName: "Studio",
+    ref: "reel-snes-games",
+    label: "Wipe Dust Off the Super Nintendo (2P Game Builder)",
+    defaultUrl: "https://studio.alongwithyou.app",
+    text: "I built a wordless 3D creative desk at our table in rural Hawai'i where kids and teens wipe real studio dust off a Super Nintendo to build and mod their own two-player games, ink comics, and write novels—then close the screen and go outside.\n\nZero ads, zero account wall:\n{{LINK}}"
+  },
+  {
     armId: "backroom:reel-comics",
     appId: "backroom",
     appName: "backRoom",
@@ -110,10 +128,12 @@ function defaultHubState() {
     trackingMode: "prelaunch",
     mutedFamilyIps: 1,
     creatorPreviewKey: "",
+    setupDoneByApp: { kidsdesk: {}, playrug: {}, backroom: {}, studio: {} },
     autopilot: {
       enabled: false,
       cadence: "mwf",
       profileUser: "",
+      profileUsers: { kidsdesk: "", playrug: "", backroom: "", studio: "" },
       apiKey: "",
       webhookUrl: "",
       autoReplyKeyword: "BOOK",
@@ -141,6 +161,7 @@ function defaultHubState() {
     apps: {
       kidsdesk: { url: "https://kidsdesk.alongwithyou.app", paused: false, crossLinks: true, purchasesPaused: false, comicsClosedInitV51_2: true, allComicsPaused: true, pausedArtStyles: [], specialOn: false, bannerText: "", cacheEpoch: 1, hiddenProps: [], visits: 0, mutedBlocked: 0, touches: {}, crashes: [], inbox: [] },
       playrug: { url: "https://playrug.alongwithyou.app", paused: false, crossLinks: true, specialOn: false, bannerText: "", cacheEpoch: 1, hiddenProps: [], visits: 0, mutedBlocked: 0, touches: {}, crashes: [], inbox: [] },
+      studio: { url: "https://studio.alongwithyou.app", paused: false, crossLinks: true, specialOn: false, bannerText: "", cacheEpoch: 1, hiddenProps: [], visits: 0, mutedBlocked: 0, touches: {}, crashes: [], inbox: [] },
       backroom: { url: "https://backroom.alongwithyou.app", paused: false, crossLinks: true, specialOn: true, bannerText: "Still being built — feel free to try it!", cacheEpoch: 1, hiddenProps: [], visits: 0, mutedBlocked: 0, touches: {}, crashes: [], inbox: [] }
     },
     gifts: {}
@@ -166,7 +187,16 @@ async function loadHubState(env) {
     MEM_STORE.state = base;
     return base;
   }
+  const savedProfUsers = (st.autopilot && st.autopilot.profileUsers) || {};
   st.autopilot = Object.assign(base.autopilot, st.autopilot || {});
+  st.autopilot.profileUsers = Object.assign({ kidsdesk: "", playrug: "", backroom: "", studio: "" }, savedProfUsers);
+  const rawSetup = st.setupDoneByApp || {};
+  st.setupDoneByApp = {
+    kidsdesk: Object.assign({}, rawSetup.kidsdesk || {}),
+    playrug: Object.assign({}, rawSetup.playrug || {}),
+    backroom: Object.assign({}, rawSetup.backroom || {}),
+    studio: Object.assign({}, rawSetup.studio || {})
+  };
   st.refStats = st.refStats || {};
   st.mediaVault = Array.isArray(st.mediaVault) ? st.mediaVault : [];
   st.videoPlacements = (st.videoPlacements && typeof st.videoPlacements === 'object' && !Array.isArray(st.videoPlacements)) ? st.videoPlacements : {};
@@ -180,7 +210,7 @@ async function loadHubState(env) {
     crypto.getRandomValues(rnd);
     st.creatorPreviewKey = Array.from(rnd).map(b => b.toString(16).padStart(2, "0")).join("");
   }
-  ["kidsdesk", "playrug", "backroom"].forEach(id => {
+  ["kidsdesk", "playrug", "backroom", "studio"].forEach(id => {
     st.apps[id] = Object.assign(base.apps[id], st.apps[id] || {});
     st.apps[id].hiddenProps = Array.isArray(st.apps[id].hiddenProps) ? st.apps[id].hiddenProps : [];
   });
@@ -263,7 +293,7 @@ async function sendHubEmailAlert(env, st, item) {
     return { emailed: false, transport: "no_email" };
   }
 
-  const appNames = { kidsdesk: "kidsDesk", playrug: "playRug", backroom: "backRoom" };
+  const appNames = { kidsdesk: "kidsDesk", playrug: "playRug", backroom: "backRoom", studio: "backRoom Studio" };
   const appLabel = appNames[item.app] || item.app || "AlongWithYou";
   const kindMap = {
     question: "Question for Uncle Josh",
@@ -386,7 +416,7 @@ function pickBanditWinner(st, forcedArmId) {
   const statsMap = st.refStats || {};
   const skipped = (st.autopilot && st.autopilot.skippedArms) || {};
   let totalRuns = 0;
-  const appLast = { kidsdesk: 0, playrug: 0, backroom: 0 };
+  const appLast = { kidsdesk: 0, playrug: 0, backroom: 0, studio: 0 };
 
   BANDIT_CATALOG.forEach(arm => {
     const rs = statsMap[arm.ref] || {};
@@ -396,8 +426,16 @@ function pickBanditWinner(st, forcedArmId) {
     }
   });
 
-  let pool = BANDIT_CATALOG.filter(a => !skipped[a.armId]);
-  if (!pool.length) pool = BANDIT_CATALOG;
+  const apCfg = st.autopilot || {};
+  const pMap = apCfg.profileUsers || {};
+  const anySpecific = Boolean(String(pMap.kidsdesk || "").trim() || String(pMap.playrug || "").trim() || String(pMap.backroom || "").trim() || String(pMap.studio || "").trim());
+  const hasUmbrella = Boolean(String(apCfg.profileUser || "").trim());
+  const allowedCatalog = (anySpecific && !hasUmbrella)
+    ? BANDIT_CATALOG.filter(a => Boolean(String(pMap[a.appId] || "").trim()))
+    : BANDIT_CATALOG;
+  const activeCatalog = allowedCatalog.length ? allowedCatalog : BANDIT_CATALOG;
+  let pool = activeCatalog.filter(a => !skipped[a.armId]);
+  if (!pool.length) pool = activeCatalog;
 
   let best = pool[0];
   let bestScore = -1e9;
@@ -472,14 +510,20 @@ async function executeAutopilotPublish(env, st, forcedArmId, originBase) {
 
   let publishedOk = false;
   let detail = "";
+  let errorHint = "";
+  const targetProfileUser = String(((ap.profileUsers && ap.profileUsers[arm.appId]) || ap.profileUser || "")).trim();
 
-  if (ap.apiKey && ap.profileUser && platforms.length) {
+  if (!targetProfileUser && !ap.webhookUrl) {
+    errorHint = "Add Upload-Post Profile Username for " + arm.appName + " in Connect Key first";
+  }
+
+  if (ap.apiKey && targetProfileUser && platforms.length) {
     if (chosenVideo) {
       const videoPublicUrl = chosenVideo.url.startsWith("http")
         ? chosenVideo.url
         : (originBase || "https://launch.cryptobotman.workers.dev").replace(/\/+$/, "") + chosenVideo.url;
       const outFd = new FormData();
-      outFd.append("user", ap.profileUser);
+      outFd.append("user", targetProfileUser);
       outFd.append("title", caption);
       platforms.forEach(p => outFd.append("platform[]", p));
       outFd.append("video", videoPublicUrl);
@@ -489,7 +533,13 @@ async function executeAutopilotPublish(env, st, forcedArmId, originBase) {
         body: outFd
       });
       publishedOk = resp.ok;
-      detail = "upload-post-video:" + resp.status;
+      detail = "upload-post-video:" + resp.status + ":@" + targetProfileUser;
+      if (!resp.ok) {
+        if (resp.status === 403 && platforms.includes("tiktok")) errorHint = "Upload-Post 403: Turn TikTok OFF on $0 Free plan (or upgrade to Basic)";
+        else if (resp.status === 429) errorHint = "Upload-Post 429: Free 10/month upload cap reached";
+        else if (resp.status === 401) errorHint = "Upload-Post 401: Check pasted API Key";
+        else errorHint = "Upload-Post error " + resp.status + " for @" + targetProfileUser;
+      }
     } else {
       const textPlats = platforms.filter(p => p === "facebook");
       if (textPlats.length) {
@@ -500,13 +550,16 @@ async function executeAutopilotPublish(env, st, forcedArmId, originBase) {
             "Content-Type": "application/json"
           },
           body: JSON.stringify({
-            user: ap.profileUser,
+            user: targetProfileUser,
             title: caption,
             platform: textPlats
           })
         });
         publishedOk = resp.ok;
-        detail = "upload-post-text:" + resp.status;
+        detail = "upload-post-text:" + resp.status + ":@" + targetProfileUser;
+        if (!resp.ok) errorHint = "Upload-Post text error " + resp.status + " (drop 1 MP4 clip for IG/YT)";
+      } else {
+        errorHint = "Host 1 MP4 video clip first (IG/YT/TikTok cannot post text-only)";
       }
     }
   }
@@ -547,7 +600,7 @@ async function executeAutopilotPublish(env, st, forcedArmId, originBase) {
     await saveHubState(env, st);
   }
 
-  return { ok: publishedOk, armId: arm.armId, label: arm.label, detail: detail || "no_credentials_or_media" };
+  return { ok: publishedOk, armId: arm.armId, label: arm.label, detail: detail || "no_credentials_or_media", errorHint };
 }
 
 export default {
@@ -610,7 +663,7 @@ export default {
 
     if (url.pathname === "/api/pulse" && request.method === "POST") {
       const body = await request.json().catch(() => ({}));
-      const appId = ["kidsdesk", "playrug", "backroom"].includes(body.app) ? body.app : "kidsdesk";
+      const appId = ["kidsdesk", "playrug", "backroom", "studio"].includes(body.app) ? body.app : "kidsdesk";
       const refTag = String(body.ref || "").trim().slice(0, 48);
       const st = await loadHubState(env);
       const app = st.apps[appId];
@@ -657,7 +710,8 @@ export default {
           comics: "toon_ink", toon: "toon_ink", manga: "manga_maker",
           gameBuilder: "game_builder", arcade: "game_builder",
           missions: "bookshelf", microscope: "microscope_lab",
-          driving: "driving_dmv", resume: "resume_certs"
+          driving: "driving_dmv", resume: "resume_certs",
+          film: "movie_maker", comic: "toon_ink", game: "game_builder", book: "novel_missions", doodle: "infinite_doodle", brainstorm: "infinite_brainstorm", hacky: "hacky_bell", bell: "hacky_bell", lamp: "hacky_bell", drawer: "desk_drawer"
         };
         const key = WORKER_PROP_ALIASES[rawKey] || rawKey;
         app.touches = app.touches || {};
@@ -677,7 +731,7 @@ export default {
 
     if (url.pathname === "/api/inbox/ingest" && request.method === "POST") {
       const body = await request.json().catch(() => ({}));
-      const appId = ["kidsdesk", "playrug", "backroom"].includes(body.app) ? body.app : "backroom";
+      const appId = ["kidsdesk", "playrug", "backroom", "studio"].includes(body.app) ? body.app : "backroom";
       const msg = String(body.message || "").trim().slice(0, 2000);
       if (!msg) {
         return jsonResp({ ok: false, error: "Empty message" }, 400);
@@ -731,7 +785,7 @@ export default {
         }
         return it;
       });
-      ["kidsdesk", "playrug", "backroom"].forEach(appKey => {
+      ["kidsdesk", "playrug", "backroom", "studio"].forEach(appKey => {
         if (st.apps[appKey] && Array.isArray(st.apps[appKey].inbox)) {
           st.apps[appKey].inbox = st.apps[appKey].inbox.map(it => {
             if (it && it.id === id) {
@@ -771,14 +825,14 @@ export default {
       const st = await loadHubState(env);
       if (markReadOnly) {
         st.inboxAll = (st.inboxAll || []).map(it => (it && (!id || it.id === id)) ? Object.assign({}, it, { unread: false }) : it);
-        ["kidsdesk", "playrug", "backroom"].forEach(appKey => {
+        ["kidsdesk", "playrug", "backroom", "studio"].forEach(appKey => {
           if (st.apps[appKey] && Array.isArray(st.apps[appKey].inbox)) {
             st.apps[appKey].inbox = st.apps[appKey].inbox.map(it => (it && (!id || it.id === id)) ? Object.assign({}, it, { unread: false }) : it);
           }
         });
       } else if (id) {
         st.inboxAll = (st.inboxAll || []).filter(it => it && it.id !== id);
-        ["kidsdesk", "playrug", "backroom"].forEach(appKey => {
+        ["kidsdesk", "playrug", "backroom", "studio"].forEach(appKey => {
           if (st.apps[appKey] && Array.isArray(st.apps[appKey].inbox)) {
             st.apps[appKey].inbox = st.apps[appKey].inbox.filter(it => it && it.id !== id);
           }
@@ -933,6 +987,8 @@ export default {
         inboxAll: st.inboxAll || [],
         emailConfig: safeEmailConfig,
         ok: true,
+        kvBound: Boolean(env && env.HUB_KV),
+        setupDoneByApp: st.setupDoneByApp || { kidsdesk: {}, playrug: {}, backroom: {}, studio: {} },
         trackingMode: st.trackingMode,
         mutedFamilyIps: st.mutedFamilyIps || 1,
         autopilot: safeAutopilot,
@@ -944,13 +1000,27 @@ export default {
       });
     }
 
+    if (url.pathname === "/api/admin/setup-progress" && request.method === "POST") {
+      const body = await request.json().catch(() => ({}));
+      const st = await loadHubState(env);
+      const appId = ["kidsdesk", "playrug", "backroom", "studio"].includes(body.appId) ? body.appId : null;
+      if (appId && body.setupDone && typeof body.setupDone === "object") {
+        st.setupDoneByApp = st.setupDoneByApp || { kidsdesk: {}, playrug: {}, backroom: {}, studio: {} };
+        st.setupDoneByApp[appId] = Object.assign({}, st.setupDoneByApp[appId] || {}, body.setupDone);
+        await saveHubState(env, st);
+      }
+      return jsonResp({ ok: true, setupDoneByApp: st.setupDoneByApp });
+    }
+
     if (url.pathname === "/api/admin/autopilot" && request.method === "POST") {
       const body = await request.json().catch(() => ({}));
       const st = await loadHubState(env);
       if (body.autopilot && typeof body.autopilot === "object") {
         const incoming = body.autopilot;
         const prevKey = st.autopilot.apiKey;
+        const prevUsers = Object.assign({ kidsdesk: "", playrug: "", backroom: "", studio: "" }, st.autopilot.profileUsers || {});
         st.autopilot = Object.assign(st.autopilot, incoming);
+        st.autopilot.profileUsers = Object.assign(prevUsers, incoming.profileUsers || {});
         if (incoming.apiKey === "saved" || !incoming.apiKey) {
           st.autopilot.apiKey = prevKey;
         }
@@ -970,8 +1040,9 @@ export default {
       const body = await request.json().catch(() => ({}));
       const st = await loadHubState(env);
       const ap = st.autopilot || {};
-      if (!ap.apiKey || !ap.profileUser) {
-        return jsonResp({ ok: false, error: "Save Upload-Post key first" }, 400);
+      const kdProf = String(((ap.profileUsers && ap.profileUsers.kidsdesk) || ap.profileUser || "")).trim();
+      if (!ap.apiKey || !kdProf) {
+        return jsonResp({ ok: false, error: "Save Upload-Post key & kidsDesk profile first" }, 400);
       }
       const code = "GIFT-AUTO350";
       st.gifts = st.gifts || {};
@@ -987,7 +1058,7 @@ export default {
             "Content-Type": "application/json"
           },
           body: JSON.stringify({
-            user: ap.profileUser,
+            user: kdProf,
             keyword: String(body.keyword || "BOOK").toUpperCase(),
             message: replyMsg
           })
@@ -1005,7 +1076,7 @@ export default {
         st.mediaVault = st.mediaVault || [];
         st.mediaVault.push({
           id: String(body.id || ("vid-" + Date.now())),
-          appId: ["kidsdesk", "playrug", "backroom"].includes(body.appId) ? body.appId : "kidsdesk",
+          appId: ["kidsdesk", "playrug", "backroom", "studio"].includes(body.appId) ? body.appId : "kidsdesk",
           name: String(body.name || "clip.mp4").slice(0, 60),
           url: String(body.url),
           addedAt: Date.now()
@@ -1047,7 +1118,7 @@ export default {
           const prev = st.videoPlacements[vidKey] || {};
           st.videoPlacements[vidKey] = {
             videoId: vidKey,
-            appId: ["kidsdesk", "playrug", "backroom"].includes(raw.appId) ? raw.appId : (prev.appId || "kidsdesk"),
+            appId: ["kidsdesk", "playrug", "backroom", "studio"].includes(raw.appId) ? raw.appId : (prev.appId || "kidsdesk"),
             title: String(raw.title || prev.title || vidKey).slice(0, 100),
             slot: ["pin", "commercial", "short"].includes(raw.slot) ? raw.slot : (prev.slot || "commercial"),
             postRef: String(raw.postRef != null ? raw.postRef : (prev.postRef || "")).slice(0, 60),
@@ -1070,7 +1141,7 @@ export default {
         }
         st.videoPlacements[vidKey] = {
           videoId: vidKey,
-          appId: ["kidsdesk", "playrug", "backroom"].includes(raw.appId) ? raw.appId : (prev.appId || "kidsdesk"),
+          appId: ["kidsdesk", "playrug", "backroom", "studio"].includes(raw.appId) ? raw.appId : (prev.appId || "kidsdesk"),
           title: String(raw.title || prev.title || vidKey).slice(0, 100),
           slot: ["pin", "commercial", "short"].includes(raw.slot) ? raw.slot : (prev.slot || "commercial"),
           postRef: String(raw.postRef != null ? raw.postRef : (prev.postRef || "")).slice(0, 60),
@@ -1104,7 +1175,7 @@ export default {
 
     if (url.pathname === "/api/media/upload" && request.method === "POST") {
       const fd = await request.formData();
-      const appId = ["kidsdesk", "playrug", "backroom"].includes(fd.get("appId")) ? fd.get("appId") : "kidsdesk";
+      const appId = ["kidsdesk", "playrug", "backroom", "studio"].includes(fd.get("appId")) ? fd.get("appId") : "kidsdesk";
       const videoId = String(fd.get("videoId") || "").trim();
       const slot = ["pin", "commercial", "short"].includes(fd.get("slot")) ? fd.get("slot") : "commercial";
       const postRef = String(fd.get("postRef") || "").trim().slice(0, 60);
@@ -1351,7 +1422,9 @@ export default {
       const st = await loadHubState(env);
       let apiKey = String(incoming.get("apiKey") || "").trim();
       if (!apiKey || apiKey === "saved") apiKey = (st.autopilot && st.autopilot.apiKey) || "";
-      const profileUser = String(incoming.get("profileUser") || (st.autopilot && st.autopilot.profileUser) || "").trim();
+      const reqAppId = String(incoming.get("appId") || "").toLowerCase().trim();
+      const pMap = (st.autopilot && st.autopilot.profileUsers) || {};
+      const profileUser = String(incoming.get("profileUser") || (reqAppId && pMap[reqAppId]) || (st.autopilot && st.autopilot.profileUser) || "").trim();
       const title = String(incoming.get("title") || "").trim();
       const platforms = String(incoming.get("platforms") || "").split(",").map(s => s.trim()).filter(Boolean);
       const video = incoming.get("video");
