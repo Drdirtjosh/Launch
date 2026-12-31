@@ -61,7 +61,7 @@
       background: repeating-linear-gradient(-45deg, #c81e1e 0px, #c81e1e 12px, #f7cf6a 12px, #f7cf6a 24px);
     }
 
-    /* Sticky Top Header */
+    /* Sticky Top Header — Responsive 1-row on tablet/desktop, clean 2-row on iPhone portrait with zero overlap */
     .top {
       position: sticky;
       top: 0;
@@ -69,7 +69,8 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      gap: 10px;
+      flex-wrap: wrap;
+      gap: 8px 10px;
       padding: calc(9px + env(safe-area-inset-top, 0px)) 14px 10px;
       background: rgba(29, 24, 16, 0.96);
       backdrop-filter: blur(8px);
@@ -80,7 +81,8 @@
       align-items: center;
       gap: 10px;
       min-width: 0;
-      flex: 1;
+      flex: 1 1 auto;
+      overflow: hidden;
     }
     .orbie-avatar {
       width: 42px;
@@ -93,8 +95,14 @@
       background: #2b2318;
       box-shadow: 0 3px 10px rgba(0, 0, 0, 0.35);
     }
-    .brand { min-width: 0; }
-    .brand-row { display: flex; align-items: center; gap: 7px; }
+    .brand { min-width: 0; flex: 1; overflow: hidden; }
+    .brand-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      min-width: 0;
+    }
     .brand h1 { font-size: 1.25rem; color: var(--gold); white-space: nowrap; }
     .sync-dot {
       display: inline-flex;
@@ -103,12 +111,13 @@
       font-family: -apple-system, BlinkMacSystemFont, sans-serif;
       font-size: 0.68rem;
       font-weight: 800;
-      padding: 2px 7px;
+      padding: 2px 8px;
       border-radius: 999px;
       border: 1px solid var(--border-hi);
       background: var(--surface);
       color: var(--muted);
       white-space: nowrap;
+      flex-shrink: 0;
     }
     .sync-dot.live { border-color: var(--green-bd); color: #9fd9a6; background: #19291c; }
     .brand-sub {
@@ -125,6 +134,28 @@
       align-items: center;
       gap: 6px;
       flex-shrink: 0;
+    }
+    @media (max-width: 560px) {
+      .top {
+        padding-left: 12px;
+        padding-right: 12px;
+        gap: 8px;
+      }
+      .brand-wrap {
+        flex: 1 1 100%;
+      }
+      .top-actions {
+        flex: 1 1 100%;
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 7px;
+      }
+      .top-actions .pill-btn {
+        justify-content: center;
+        width: 100%;
+        padding: 7px 8px;
+        font-size: 0.8rem;
+      }
     }
     .pill-btn {
       border: 1px solid var(--border-hi);
@@ -174,7 +205,7 @@
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: 13px;
-      padding: 8px 10px;
+      padding: 8px 9px;
       text-align: left;
       display: flex;
       flex-direction: column;
@@ -190,17 +221,17 @@
       background: var(--red-bg);
     }
     .pulse-lbl {
-      font-size: 0.68rem;
+      font-size: 0.66rem;
       font-weight: 800;
       text-transform: uppercase;
-      letter-spacing: 0.04em;
+      letter-spacing: 0.03em;
       color: var(--muted);
       white-space: nowrap;
       overflow: hidden;
       text-overflow: ellipsis;
     }
     .pulse-val {
-      font-size: 0.88rem;
+      font-size: 0.82rem;
       font-weight: 800;
       color: var(--text);
       white-space: nowrap;
@@ -2603,7 +2634,7 @@ Object.assign(window.BOSS_GUIDES, {
     function defaultState() {
       var td = iso(todayDate());
       return {
-        version: "5.7.0",
+        version: "5.7.1",
         hubPin: "1234",
         settings: {
           appsTrackOn: true,
@@ -3572,18 +3603,18 @@ Object.assign(window.BOSS_GUIDES, {
 
       // 1. Live Ecosystem Pulse Strip
       var ordersAlertCls = sigBundle.ordersCount > 0 ? " pulse-card alert" : " pulse-card";
-      var adWarnCls = /ago/i.test(sigBundle.adFreshnessSummary) ? " pulse-card warn" : " pulse-card";
+      var adWarnCls = /(ago|due|need)/i.test(sigBundle.adFreshnessSummary) ? " pulse-card warn" : " pulse-card";
       html += '<div class="pulse-grid">' +
         '<button type="button" class="' + ordersAlertCls.trim() + '" id="pulseOrdersBtn">' +
-          '<span class="pulse-lbl">📦 Orders &amp; Inbox</span>' +
-          '<span class="pulse-val">' + (sigBundle.ordersCount > 0 ? (sigBundle.ordersCount + ' need you') : 'All clear ✓') + '</span>' +
+          '<span class="pulse-lbl">📦 Orders</span>' +
+          '<span class="pulse-val">' + (sigBundle.ordersCount > 0 ? (sigBundle.ordersCount + ' waiting') : 'All clear ✓') + '</span>' +
         '</button>' +
         '<button type="button" class="' + adWarnCls.trim() + '" id="pulseAdsBtn">' +
-          '<span class="pulse-lbl">📣 Ad Activity</span>' +
+          '<span class="pulse-lbl">📣 Ads</span>' +
           '<span class="pulse-val">' + esc(sigBundle.adFreshnessSummary) + '</span>' +
         '</button>' +
         '<button type="button" class="pulse-card" id="pulseHoursBtn">' +
-          '<span class="pulse-lbl">⏱ Hours Put In</span>' +
+          '<span class="pulse-lbl">⏱ Hours</span>' +
           '<span class="pulse-val">' + esc(fmtHoursMins(actualDayMins)) + ' / ' + esc(fmtHoursMins(cap)) + '</span>' +
         '</button>' +
       '</div>';

@@ -1,4 +1,4 @@
-const CACHE = "launch-hub-v5-7-0-master-boss";
+const CACHE = "launch-hub-v5-7-1-master-boss";
 const PRECACHE_ASSETS = [
   "./",
   "./index.html",
