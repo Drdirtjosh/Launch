@@ -1,11 +1,11 @@
 {
-  "name": "Orbie's Giveaways & Live Reads",
-  "short_name": "Giveaways",
+  "name": "The Boss \u2014 kidsDesk, playRug & backRoom",
+  "short_name": "The Boss",
   "start_url": "/giveaways",
-  "scope": "/giveaways",
+  "scope": "/",
   "display": "standalone",
-  "background_color": "#fdf6e7",
-  "theme_color": "#fdf6e7",
+  "background_color": "#14110c",
+  "theme_color": "#14110c",
   "icons": [
     {
       "src": "/giveaways-icon-192.png",

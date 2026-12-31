@@ -1,0 +1,21 @@
+{
+  "name": "The Boss \u2014 kidsDesk, playRug & backRoom",
+  "short_name": "The Boss",
+  "start_url": "/boss",
+  "scope": "/",
+  "display": "standalone",
+  "background_color": "#14110c",
+  "theme_color": "#14110c",
+  "icons": [
+    {
+      "src": "/giveaways-icon-192.png",
+      "sizes": "192x192",
+      "type": "image/png"
+    },
+    {
+      "src": "/giveaways-icon-512.png",
+      "sizes": "512x512",
+      "type": "image/png"
+    }
+  ]
+}

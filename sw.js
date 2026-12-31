@@ -1,9 +1,13 @@
-const CACHE = "launch-hub-v5-6-giveaways-reads";
+const CACHE = "launch-hub-v5-7-0-master-boss";
 const PRECACHE_ASSETS = [
   "./",
   "./index.html",
   "./manifest.json",
+  "./boss-manifest.json",
   "./apple-touch-icon.png",
+  "./giveaways-apple-touch-icon.png",
+  "./giveaways-icon-192.png",
+  "./giveaways-icon-512.png",
   "./icon-192.png",
   "./icon-512.png",
   "./favicon-32.png"
@@ -27,9 +31,9 @@ self.addEventListener("activate", (e) => {
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
   const u = e.request.url;
-  if (u.includes("/api/") || u.includes("/live-room/") || u.includes("private-price-sheet.pdf") || u.includes("giveaways") || u.includes("beacon.js")) return;
+  if (u.includes("/api/") || u.includes("/live-room/") || u.includes("private-price-sheet.pdf") || u.includes("beacon.js")) return;
 
-  const isIcon = /\/(apple-touch-icon|icon-192|icon-512|favicon-32)\.png(\?|$)/i.test(u);
+  const isIcon = /\/(giveaways-apple-touch-icon|giveaways-icon-192|giveaways-icon-512|apple-touch-icon|icon-192|icon-512|favicon-32)\.png(\?|$)/i.test(u);
   if (isIcon) {
     e.respondWith(
       caches.match(e.request).then((hit) => {
