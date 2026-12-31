@@ -1,7 +1,8 @@
-const CACHE = "launch-hub-v5-7-1-master-boss";
+const CACHE = "launch-hub-v5-7-3-master-boss";
 const PRECACHE_ASSETS = [
   "./",
   "./index.html",
+  "./boss.html",
   "./manifest.json",
   "./boss-manifest.json",
   "./apple-touch-icon.png",

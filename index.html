@@ -154,17 +154,31 @@
         padding-right: 10px !important;
         gap: 6px !important;
       }
-      header.hub-topbar .hub-top-btn {
-        padding-left: 9px !important;
-        padding-right: 9px !important;
-        font-size: 13.5px !important;
-        min-height: 40px !important;
+      header.hub-topbar #headerTitle {
+        font-size: 17.5px !important;
       }
-      header.hub-topbar.in-app-subview #btnOpenLiveApp .open-lbl-txt {
-        display: none;
+      header.hub-topbar .hub-top-btn {
+        padding-left: 8px !important;
+        padding-right: 8px !important;
+        font-size: 13px !important;
+        min-height: 38px !important;
+      }
+      header.hub-topbar #topInboxBadge,
+      header.hub-topbar #modeLabel {
+        display: none !important;
+      }
+      header.hub-topbar.in-app-subview #btnOpenLiveApp .open-lbl-txt,
+      header.hub-topbar.in-app-subview #btnHomescreenIconGuide,
+      header.hub-topbar.in-app-subview .boss-top-lbl {
+        display: none !important;
+      }
+      header.hub-topbar.in-app-subview .hub-top-btn {
+        padding-left: 7px !important;
+        padding-right: 7px !important;
+        min-height: 36px !important;
       }
       header.hub-topbar.in-app-subview #headerTitle {
-        font-size: 18px !important;
+        font-size: 16.5px !important;
       }
     }
   </style>
@@ -189,9 +203,9 @@
         <a id="btnOpenLiveApp" href="https://kidsdesk.alongwithyou.app" target="_blank" rel="noopener" class="hidden tap-btn hub-top-btn px-2.5 min-h-[42px] bg-white border border-[#C8C3B8] text-[#111827] text-[14px] no-underline">
           <span class="open-lbl-txt">Open </span>↗
         </a>
-        <a href="/boss" target="_blank" rel="noopener" title="The Boss — Daily Guide, Direct Posting, Orders & Hours" class="tap-btn hub-top-btn px-2.5 min-h-[42px] text-[14.5px] bg-[#1d1810] border border-[#f7cf6a] text-[#f7cf6a] no-underline">
+        <a href="/boss" title="Open The Boss — Daily Guide, Direct Posting, Orders & Hours" class="tap-btn hub-top-btn px-2.5 min-h-[42px] text-[14px] bg-[#1d1810] border border-[#f7cf6a] text-[#f7cf6a] no-underline">
           <span>🎩</span>
-          <span class="font-extrabold hidden sm:inline">The Boss</span>
+          <span class="boss-top-lbl font-extrabold">Boss</span>
         </a>
         <button id="btnTopPriceSheet" type="button" title="Private Custom Surprises Price Sheet" class="tap-btn hub-top-btn px-2.5 min-h-[42px] text-[14.5px] bg-[#FAF5FF] border border-[#D8B4FE] text-[#581C87]">
           <span>💎</span>
@@ -200,6 +214,7 @@
         <button id="btnTopInbox" type="button" class="tap-btn hub-top-btn px-2.5 min-h-[42px] text-[14.5px] bg-white border border-[#C8C3B8] text-[#111827]">
           <span>📨</span>
           <span id="topInboxBadge" class="font-extrabold">Inbox</span>
+          <span id="topInboxCountPill" class="hidden px-1.5 py-0.5 rounded-full text-[11.5px] font-black bg-[#D97706] text-white leading-none">0</span>
         </button>
         <button id="btnModeToggle" type="button" class="tap-btn hub-top-btn px-2.5 min-h-[42px] text-[14px] border">
           <span id="modeDot" class="w-2.5 h-2.5 rounded-full inline-block"></span>
@@ -6791,13 +6806,19 @@
       }
 
       const PIN_SESSION_KEY = "josh_launch_hub_pin_v55";
+      const BOSS_PIN_SYNC_KEY = "josh_hub_creator_pin_v1";
       function getSavedHubPin() {
-        try { return window.localStorage.getItem(PIN_SESSION_KEY) || ""; } catch (_e) { return ""; }
+        try { return window.localStorage.getItem(PIN_SESSION_KEY) || window.localStorage.getItem(BOSS_PIN_SYNC_KEY) || ""; } catch (_e) { return ""; }
       }
       function setSavedHubPin(v) {
         try {
-          if (v) window.localStorage.setItem(PIN_SESSION_KEY, String(v));
-          else window.localStorage.removeItem(PIN_SESSION_KEY);
+          if (v) {
+            window.localStorage.setItem(PIN_SESSION_KEY, String(v));
+            window.localStorage.setItem(BOSS_PIN_SYNC_KEY, String(v));
+          } else {
+            window.localStorage.removeItem(PIN_SESSION_KEY);
+            window.localStorage.removeItem(BOSS_PIN_SYNC_KEY);
+          }
         } catch (_e) {}
       }
       function adminHeaders(extra) {
@@ -8046,14 +8067,20 @@
 
         const topInboxBtn = document.getElementById("btnTopInbox");
         const topInboxBadge = document.getElementById("topInboxBadge");
+        const topInboxCountPill = document.getElementById("topInboxCountPill");
         const waitingNotes = countUnrepliedInbox(state.view === "app" ? state.activeApp : null);
         if (topInboxBtn && topInboxBadge) {
           if (waitingNotes > 0) {
-            topInboxBtn.className = "tap-btn px-3 min-h-[44px] text-[15px] bg-[#FEF3C7] border-2 border-[#F59E0B] text-[#78350F]";
+            topInboxBtn.className = "tap-btn hub-top-btn px-2.5 min-h-[42px] text-[14.5px] bg-[#FEF3C7] border-2 border-[#F59E0B] text-[#78350F]";
             topInboxBadge.textContent = "Inbox (" + waitingNotes + ")";
+            if (topInboxCountPill) {
+              topInboxCountPill.textContent = String(waitingNotes);
+              topInboxCountPill.classList.remove("hidden");
+            }
           } else {
-            topInboxBtn.className = "tap-btn px-3 min-h-[44px] text-[15px] bg-white border border-[#C8C3B8] text-[#111827]";
+            topInboxBtn.className = "tap-btn hub-top-btn px-2.5 min-h-[42px] text-[14.5px] bg-white border border-[#C8C3B8] text-[#111827]";
             topInboxBadge.textContent = "Inbox";
+            if (topInboxCountPill) topInboxCountPill.classList.add("hidden");
           }
         }
 
@@ -8061,11 +8088,11 @@
         const modeDot = document.getElementById("modeDot");
         const modeLbl = document.getElementById("modeLabel");
         if (state.trackingMode === "live") {
-          modeBtn.className = "tap-btn px-3.5 min-h-[44px] text-[15px] bg-[#DCFCE7] border border-[#86EFAC] text-[#14532D]";
+          modeBtn.className = "tap-btn hub-top-btn px-2.5 min-h-[42px] text-[14px] bg-[#DCFCE7] border border-[#86EFAC] text-[#14532D]";
           modeDot.className = "w-2.5 h-2.5 rounded-full bg-[#15803D] inline-block";
           modeLbl.textContent = "Live";
         } else {
-          modeBtn.className = "tap-btn px-3.5 min-h-[44px] text-[15px] bg-[#FEF3C7] border border-[#FCD34D] text-[#78350F]";
+          modeBtn.className = "tap-btn hub-top-btn px-2.5 min-h-[42px] text-[14px] bg-[#FEF3C7] border border-[#FCD34D] text-[#78350F]";
           modeDot.className = "w-2.5 h-2.5 rounded-full bg-[#D97706] inline-block";
           modeLbl.textContent = "Pre-Launch";
         }
@@ -8992,8 +9019,24 @@
           );
         }).join("");
 
+        const bossHomeBanner =
+          '<a href="/boss" class="card-crisp p-3.5 flex items-center justify-between gap-3 no-underline" style="background:linear-gradient(135deg,#1d1810 0%,#2b2214 100%);border:2px solid #eab308;">' +
+            '<div class="flex items-center gap-3 min-w-0">' +
+              '<img src="giveaways-apple-touch-icon.png" alt="The Boss" class="w-11 h-11 rounded-xl border border-[#f7cf6a]/60 flex-shrink-0 object-cover" />' +
+              '<div class="min-w-0">' +
+                '<div class="flex items-center gap-2">' +
+                  '<span class="text-[18.5px] font-extrabold text-[#fff8e7] leading-tight">🎩 The Boss</span>' +
+                  '<span class="px-2 py-0.5 rounded-full text-[11.5px] font-extrabold bg-[#f7cf6a]/20 text-[#f7cf6a] border border-[#f7cf6a]/40">Daily Guide</span>' +
+                '</div>' +
+                '<div class="text-[13.5px] font-semibold text-[#e6d7b9] truncate mt-0.5">Today\x27s Checklist · Direct Ad Post · Orders · Hours</div>' +
+              '</div>' +
+            '</div>' +
+            '<span class="px-3 py-2 rounded-xl bg-[#f7cf6a] text-[#1d1810] font-extrabold text-[14px] flex-shrink-0">Open →</span>' +
+          '</a>';
+
         stage.innerHTML =
           '<div class="flex-1 flex flex-col gap-2.5 pb-2">' +
+            bossHomeBanner +
             unifiedPeopleCard +
             autopilotStrip +
             cardsHtml +
@@ -9100,6 +9143,907 @@
         if (state.activeTab === "maintenance") renderMaintenanceTab(panel, appId);
         else if (state.activeTab === "advertising") renderAdvertisingTab(panel, appId);
         else renderActivityTab(panel, appId);
+      }
+
+      function switchRowHtml(key, title, subtitle, checked) {
+        return (
+          '<div class="flex items-center justify-between gap-3 py-3 px-4 border-b border-[#ECE9E2] last:border-b-0">' +
+            '<div class="min-w-0">' +
+              '<div class="text-[19px] font-bold text-[#111827]">' + esc(title) + "</div>" +
+              '<div class="text-[15px] text-[#374151]">' + esc(subtitle) + "</div>" +
+            "</div>" +
+            '<button type="button" role="switch" aria-checked="' + (checked ? "true" : "false") + '" data-switch="' + key + '" class="ios-switch">' +
+              '<span class="ios-switch-knob"></span>' +
+            "</button>" +
+          "</div>"
+        );
+      }
+
+      function openBookmakerArtStylesModal() {
+        const app = state.apps.kidsdesk;
+        app.pausedArtStyles = Array.isArray(app.pausedArtStyles) ? app.pausedArtStyles : [];
+        openModal("Bookmaker Art Styles (35)", function (box) {
+          function drawStylesModal() {
+            const pausedSet = new Set(app.pausedArtStyles || []);
+            const comicsStopped = (app.allComicsPaused !== false);
+            const isStyleStopped = function (st) {
+              return pausedSet.has(st.id) || (comicsStopped && st.comic);
+            };
+            let stoppedTotal = 0;
+            KD_BM_ALL_STYLES.forEach(function (st) { if (isStyleStopped(st)) stoppedTotal++; });
+            const activeTotal = KD_BM_ALL_STYLES.length - stoppedTotal;
+
+            box.innerHTML =
+              '<div class="space-y-3.5">' +
+                '<div class="p-3 rounded-xl bg-[#FAF8F5] border border-[#D4D0C8] flex items-center justify-between gap-2 flex-wrap">' +
+                  '<div>' +
+                    '<div class="font-extrabold text-[17px] text-[#111827]">' + activeTotal + ' / ' + KD_BM_ALL_STYLES.length + ' Styles Open</div>' +
+                    '<div class="text-[14px] text-[#4B5563]">Closed styles show "Still building" and block purchases until released.</div>' +
+                  '</div>' +
+                  '<div class="flex gap-1.5 flex-wrap">' +
+                    '<button type="button" id="bmModalToggleComics" class="tap-btn px-3 min-h-[40px] text-[14px] font-bold ' +
+                      (comicsStopped ? 'bg-[#15803D] text-white' : 'bg-[#FEF3C7] border border-[#F59E0B] text-[#78350F]') + '">' +
+                      (comicsStopped ? '🔓 Release All Comics' : '🛑 Stop All Comics') +
+                    '</button>' +
+                    '<button type="button" id="bmModalReleaseAll" class="tap-btn px-3 min-h-[40px] bg-[#DCFCE7] border border-[#86EFAC] text-[#14532D] text-[14px] font-bold">Open All 35</button>' +
+                    '<button type="button" id="bmModalStopAll" class="tap-btn px-3 min-h-[40px] bg-[#FEE2E2] border border-[#FCA5A5] text-[#991B1B] text-[14px] font-bold">Stop All 35</button>' +
+                  '</div>' +
+                '</div>' +
+                KD_BM_STYLE_SECTIONS.map(function (sec) {
+                  const secStoppedCnt = sec.styles.filter(isStyleStopped).length;
+                  const allSecStopped = secStoppedCnt === sec.styles.length;
+                  return (
+                    '<div class="rounded-xl border border-[#E5E2DC] overflow-hidden bg-white">' +
+                      '<div class="px-3.5 py-2.5 bg-[#F5F3EE] border-b border-[#E5E2DC] flex items-center justify-between gap-2">' +
+                        '<div class="font-bold text-[16px] text-[#111827]">' + esc(sec.title) + '</div>' +
+                        '<button type="button" data-bm-sec-toggle="' + esc(sec.id) + '" class="tap-btn px-2.5 min-h-[34px] text-[13.5px] font-bold ' +
+                          (allSecStopped ? 'bg-[#DCFCE7] text-[#14532D] border border-[#86EFAC]' : 'bg-white text-[#374151] border border-[#D4D0C8]') + '">' +
+                          (allSecStopped ? 'Release Section' : 'Stop Section') +
+                        '</button>' +
+                      '</div>' +
+                      '<div class="divide-y divide-[#F0EDE6]">' +
+                        sec.styles.map(function (st) {
+                          const stopped = isStyleStopped(st);
+                          const lockedByAllComics = Boolean(comicsStopped && st.comic);
+                          return (
+                            '<div class="px-3.5 py-2.5 flex items-center justify-between gap-2">' +
+                              '<div class="min-w-0">' +
+                                '<div class="font-semibold text-[15.5px] text-[#111827] truncate">' + st.icon + ' ' + esc(st.label) + '</div>' +
+                                (st.comic ? '<div class="text-[12.5px] text-[#78350F] font-semibold">Comic / Multi-Panel Style</div>' : '') +
+                              '</div>' +
+                              '<button type="button" data-bm-style-toggle="' + esc(st.id) + '" class="tap-btn px-3 min-h-[38px] text-[14px] font-bold flex-shrink-0 ' +
+                                (stopped ? 'bg-[#FEE2E2] border border-[#FCA5A5] text-[#991B1B]' : 'bg-[#DCFCE7] border border-[#86EFAC] text-[#14532D]') + '">' +
+                                (lockedByAllComics ? '🛑 Comic Closed' : (stopped ? '🛑 Closed' : '✓ Open')) +
+                              '</button>' +
+                            '</div>'
+                          );
+                        }).join('') +
+                      '</div>' +
+                    '</div>'
+                  );
+                }).join('') +
+              '</div>';
+
+            const pushCfg = function (msg) {
+              app.comicsClosedInitV51_2 = true;
+              saveState();
+              syncRemoteIfLive("/api/admin/config", { app: "kidsdesk", config: app });
+              drawStylesModal();
+              render();
+              if (msg) showToast(msg);
+            };
+
+            box.querySelector("#bmModalToggleComics").onclick = function () {
+              const cur = (app.allComicsPaused !== false);
+              app.allComicsPaused = !cur;
+              if (!app.allComicsPaused) {
+                const setNow = new Set(app.pausedArtStyles || []);
+                KD_BM_COMIC_STYLE_IDS.forEach(function (cid) { setNow.delete(cid); });
+                app.pausedArtStyles = Array.from(setNow);
+              }
+              pushCfg(app.allComicsPaused ? "Closed all Bookmaker comics" : "Released all Bookmaker comics!");
+            };
+            box.querySelector("#bmModalReleaseAll").onclick = function () {
+              app.allComicsPaused = false;
+              app.pausedArtStyles = [];
+              pushCfg("All 35 Bookmaker styles open!");
+            };
+            box.querySelector("#bmModalStopAll").onclick = function () {
+              app.pausedArtStyles = KD_BM_ALL_STYLES.map(function (s) { return s.id; });
+              pushCfg("Stopped all 35 Bookmaker styles");
+            };
+            box.querySelectorAll("[data-bm-sec-toggle]").forEach(function (btn) {
+              btn.onclick = function () {
+                const secId = btn.getAttribute("data-bm-sec-toggle");
+                const sec = KD_BM_STYLE_SECTIONS.find(function (s) { return s.id === secId; });
+                if (!sec) return;
+                const setNow = new Set(app.pausedArtStyles || []);
+                const comicsOn = (app.allComicsPaused !== false);
+                const allStopped = sec.styles.every(function (st) { return setNow.has(st.id) || (comicsOn && st.comic); });
+                if (allStopped) {
+                  if (comicsOn && sec.styles.some(function (st) { return st.comic; })) {
+                    app.allComicsPaused = false;
+                    KD_BM_COMIC_STYLE_IDS.forEach(function (cid) { setNow.add(cid); });
+                  }
+                  sec.styles.forEach(function (st) { setNow.delete(st.id); });
+                } else {
+                  sec.styles.forEach(function (st) { setNow.add(st.id); });
+                }
+                app.pausedArtStyles = Array.from(setNow);
+                pushCfg(allStopped ? ("Released " + sec.title) : ("Stopped " + sec.title));
+              };
+            });
+            box.querySelectorAll("[data-bm-style-toggle]").forEach(function (btn) {
+              btn.onclick = function () {
+                const sid = btn.getAttribute("data-bm-style-toggle");
+                const stObj = KD_BM_ALL_STYLES.find(function (s) { return s.id === sid; });
+                const setNow = new Set(app.pausedArtStyles || []);
+                if (stObj && stObj.comic && (app.allComicsPaused !== false)) {
+                  app.allComicsPaused = false;
+                  KD_BM_COMIC_STYLE_IDS.forEach(function (cid) { if (cid !== sid) setNow.add(cid); });
+                  setNow.delete(sid);
+                  app.pausedArtStyles = Array.from(setNow);
+                  pushCfg("Released " + stObj.label);
+                  return;
+                }
+                if (setNow.has(sid)) setNow.delete(sid);
+                else setNow.add(sid);
+                app.pausedArtStyles = Array.from(setNow);
+                pushCfg((setNow.has(sid) ? "Stopped " : "Released ") + (stObj ? stObj.label : sid));
+              };
+            });
+          }
+          drawStylesModal();
+        });
+      }
+
+      function renderMaintenanceTab(panel, appId) {
+        const meta = APP_META[appId];
+        const app = state.apps[appId];
+        const crashCount = app.crashes ? app.crashes.length : 0;
+
+        const bannerEditStrip = (appId === "backroom" && app.specialOn)
+          ? '<div class="px-4 py-3 bg-[#FEF3C7]/60 border-b border-[#ECE9E2] flex items-center justify-between gap-2">' +
+              '<span class="text-[16px] font-semibold text-[#78350F] truncate">"' + esc(app.bannerText) + '"</span>' +
+              '<button id="btnEditBannerWords" type="button" class="tap-btn min-h-[40px] px-3.5 bg-white border border-[#F59E0B] text-[#78350F] text-[16px] flex-shrink-0">Edit</button>' +
+            "</div>"
+          : "";
+
+        let bookmakerGateHtml = "";
+        if (appId === "kidsdesk") {
+          const pausedSet = new Set(Array.isArray(app.pausedArtStyles) ? app.pausedArtStyles : []);
+          const comicsStopped = (app.allComicsPaused !== false);
+          let stoppedCount = 0;
+          KD_BM_ALL_STYLES.forEach(function (st) {
+            if (pausedSet.has(st.id) || (comicsStopped && st.comic)) stoppedCount++;
+          });
+          const liveCount = KD_BM_ALL_STYLES.length - stoppedCount;
+
+          bookmakerGateHtml =
+            '<div class="card-crisp overflow-hidden border-2 ' + (comicsStopped ? 'border-[#F59E0B] bg-[#FFFBEB]' : 'border-[#86EFAC] bg-[#F0FDF4]') + '">' +
+              '<div class="p-4 flex items-center justify-between gap-3 flex-wrap border-b border-[#ECE9E2]">' +
+                '<div class="min-w-0 flex-1">' +
+                  '<div class="text-[18.5px] font-extrabold ' + (comicsStopped ? 'text-[#78350F]' : 'text-[#14532D]') + '">' +
+                    (comicsStopped ? '🛑 All Comics Closed ("Still Building")' : '✅ Comics Released & Open') +
+                  '</div>' +
+                  '<div class="text-[14.5px] text-[#374151] mt-0.5">' +
+                    (comicsStopped
+                      ? 'Comics say "Still building" and block comic purchases. All other ' + liveCount + ' Bookmaker styles stay open!'
+                      : 'All comic & manga styles are open for families. Tap Stop All Comics anytime to close them.') +
+                  '</div>' +
+                '</div>' +
+                '<button id="btnToggleAllComics" type="button" class="tap-btn px-4 min-h-[46px] font-extrabold text-[15.5px] flex-shrink-0 ' +
+                  (comicsStopped ? 'bg-[#15803D] text-white' : 'bg-[#DC2626] text-white') + '">' +
+                  (comicsStopped ? '🔓 Release All Comics' : '🛑 Stop All Comics') +
+                '</button>' +
+              '</div>' +
+              '<div class="p-3.5 bg-white flex items-center justify-between gap-2.5 flex-wrap">' +
+                '<div>' +
+                  '<div class="text-[17.5px] font-bold text-[#111827]">🎨 Bookmaker Art Styles (35)</div>' +
+                  '<div class="text-[14.5px] text-[#4B5563]">' + liveCount + ' Open · ' + stoppedCount + ' Closed ("Still building")</div>' +
+                '</div>' +
+                '<button id="btnManageArtStyles" type="button" class="tap-btn px-4 min-h-[44px] bg-[#111827] text-white font-bold text-[15.5px]">Stop / Release Styles</button>' +
+              '</div>' +
+            '</div>';
+        }
+
+        panel.innerHTML =
+          '<div class="card-crisp p-3.5 bg-[#FAF8F5]">' +
+            '<button id="btnMaintEnterLive" type="button" class="tap-btn w-full min-h-[46px] bg-[#111827] text-white text-[16px]">' +
+              (appId === "backroom" ? "🚶 Walk & Test Live Room" : "👆 Touch & Test Live Room") +
+            '</button>' +
+          '</div>' +
+          bookmakerGateHtml +
+          '<div class="card-crisp overflow-hidden">' +
+            switchRowHtml("specialOn", meta.specialLabel, meta.specialSub, app.specialOn) +
+            bannerEditStrip +
+            switchRowHtml("crossLinks", "Cross-App Age Links", "Connects playRug, kidsDesk & backRoom doors", app.crossLinks) +
+            switchRowHtml("paused", "Maintenance Pause Screen", 'Shows visitors "Quick update — right back!"', app.paused) +
+            '<div class="flex items-center justify-between gap-3 py-3 px-4">' +
+              '<div>' +
+                '<div class="text-[19px] font-bold text-[#111827]">Phone Cache Refresh</div>' +
+                '<div class="text-[15px] text-[#374151]">Active push: Cache #' + app.cacheEpoch + " (" + meta.version + ")</div>" +
+              "</div>" +
+              '<button id="btnFlushSw" type="button" class="tap-btn px-4 min-h-[44px] bg-[#111827] text-white text-[16px]">Refresh</button>' +
+            "</div>" +
+          "</div>" +
+
+          '<div class="grid grid-cols-2 gap-2.5">' +
+            '<button id="btnOpenCrashes" type="button" class="card-crisp tap-btn py-3.5 px-3 text-[17px] ' +
+              (crashCount > 0 ? "border-[#DC2626] bg-[#FEF2F2] text-[#991B1B]" : "text-[#111827]") + '">' +
+              (crashCount > 0 ? "⚠️ Broken (" + crashCount + ")" : "✓ 0 Broken Buttons") +
+            "</button>" +
+            '<button id="btnOpenInboxGift" type="button" class="card-crisp tap-btn py-3.5 px-3 text-[17px] ' + (countUnrepliedInbox(appId) > 0 ? "border-[#F59E0B] bg-[#FFFBEB] text-[#78350F]" : "text-[#111827]") + '">' +
+              (countUnrepliedInbox(appId) > 0 ? ("📨 Inbox (" + countUnrepliedInbox(appId) + ")") : (appId === "kidsdesk" ? "📨 Inbox & Gift" : "📨 Inbox & Email")) +
+            "</button>" +
+          "</div>";
+
+        const btnToggleAllComics = panel.querySelector("#btnToggleAllComics");
+        if (btnToggleAllComics) {
+          btnToggleAllComics.addEventListener("click", function () {
+            const currentlyStopped = (app.allComicsPaused !== false);
+            app.allComicsPaused = !currentlyStopped;
+            app.comicsClosedInitV51_2 = true;
+            if (!app.allComicsPaused) {
+              const setNow = new Set(app.pausedArtStyles || []);
+              KD_BM_COMIC_STYLE_IDS.forEach(function (cid) { setNow.delete(cid); });
+              app.pausedArtStyles = Array.from(setNow);
+            }
+            saveState();
+            syncRemoteIfLive("/api/admin/config", { app: appId, config: app });
+            render();
+            showToast(app.allComicsPaused ? "Closed all Bookmaker comics" : "Released all Bookmaker comics!");
+          });
+        }
+
+        const btnManageArtStyles = panel.querySelector("#btnManageArtStyles");
+        if (btnManageArtStyles) {
+          btnManageArtStyles.addEventListener("click", openBookmakerArtStylesModal);
+        }
+
+        panel.querySelectorAll("[data-switch]").forEach(function (sw) {
+          sw.addEventListener("click", function () {
+            const key = sw.getAttribute("data-switch");
+            app[key] = !app[key];
+            saveState();
+            syncRemoteIfLive("/api/admin/config", { app: appId, config: app });
+            render();
+            showToast("Updated " + meta.name);
+          });
+        });
+
+        const editBannerBtn = panel.querySelector("#btnEditBannerWords");
+        if (editBannerBtn) {
+          editBannerBtn.addEventListener("click", function () {
+            openModal("backRoom Welcome Banner", function (box) {
+              box.innerHTML =
+                '<div class="space-y-3">' +
+                  '<label class="block font-bold text-[17px]">Words shown at top of backRoom:</label>' +
+                  '<input id="bannerInputBox" type="text" value="' + esc(app.bannerText) + '" class="w-full px-3.5 py-3 rounded-xl border-2 border-[#D4D0C8]" />' +
+                  '<button id="btnSaveBannerWords" type="button" class="w-full tap-btn bg-[#111827] text-white py-3">Save Banner Words</button>' +
+                "</div>";
+              box.querySelector("#btnSaveBannerWords").addEventListener("click", function () {
+                const val = (box.querySelector("#bannerInputBox").value || "").trim();
+                app.bannerText = val || "Still being built — feel free to try it!";
+                saveState();
+                syncRemoteIfLive("/api/admin/config", { app: appId, config: app });
+                closeModal();
+                render();
+                showToast("Saved backRoom banner");
+              });
+            });
+          });
+        }
+
+        panel.querySelector("#btnFlushSw").addEventListener("click", function () {
+          app.cacheEpoch = (Number(app.cacheEpoch) || 1) + 1;
+          saveState();
+          syncRemoteIfLive("/api/admin/config", { app: appId, config: app });
+          render();
+          showToast("Pushed Cache #" + app.cacheEpoch + " refresh to phones");
+        });
+
+        panel.querySelector("#btnOpenCrashes").addEventListener("click", function () {
+          openModal(meta.name + " — Broken-Button Watch", function (box) {
+            const list = app.crashes || [];
+            if (!list.length) {
+              box.innerHTML =
+                '<div class="p-4 rounded-xl bg-[#DCFCE7]/50 border border-[#86EFAC] text-[#14532D] font-semibold text-[18px]">' +
+                  "All clear — zero broken buttons, audio failures, or crashes reported on " + esc(meta.name) + "." +
+                "</div>";
+              return;
+            }
+            box.innerHTML =
+              '<div class="space-y-3">' +
+                list.map(function (c, i) {
+                  return (
+                    '<div class="p-3.5 rounded-xl border border-[#FCA5A5] bg-[#FEF2F2] flex items-center justify-between gap-2">' +
+                      '<div><div class="font-bold text-[#991B1B]">' + esc(c.button) + '</div><div class="text-[15px] text-[#7F1D1D]">' + esc(c.reason) + "</div></div>" +
+                      '<button type="button" data-clear-crash="' + i + '" class="tap-btn px-3 min-h-[40px] bg-white border border-[#FCA5A5] text-[#991B1B] text-[15px]">Clear</button>' +
+                    "</div>"
+                  );
+                }).join("") +
+              "</div>";
+            box.querySelectorAll("[data-clear-crash]").forEach(function (b) {
+              b.addEventListener("click", function () {
+                const idx = Number(b.getAttribute("data-clear-crash"));
+                app.crashes.splice(idx, 1);
+                saveState();
+                syncRemoteIfLive("/api/admin/clear-crashes", { app: appId, index: idx });
+                closeModal();
+                render();
+              });
+            });
+          });
+        });
+
+        panel.querySelector("#btnMaintEnterLive").addEventListener("click", function () {
+          openLiveRoomStage(appId);
+        });
+        panel.querySelector("#btnOpenInboxGift").addEventListener("click", function () {
+          openUnifiedInboxModal(appId);
+        });
+      }
+
+      function renderAdvertisingTab(panel, appId) {
+        const meta = APP_META[appId];
+        const app = state.apps[appId];
+        if (appId === "studio" && !app.showStudioFullAds) {
+          const inviteUrl = (app.url || meta.defaultUrl || "https://studio.alongwithyou.app").replace(/\/+$/, "");
+          panel.innerHTML =
+            '<div class="card-crisp p-4 space-y-3.5">' +
+              '<div class="flex items-center justify-between gap-2 flex-wrap">' +
+                '<div>' +
+                  '<div class="text-[19px] font-extrabold text-[#111827]">🔒 Private Studio Invite Link</div>' +
+                  '<div class="text-[14.5px] text-[#4B5563]">Studio stays unlisted from public menus &amp; Autopilot — share directly with teens, families, or testers.</div>' +
+                '</div>' +
+                '<span class="px-2.5 py-0.5 rounded-full text-[13px] font-bold bg-[#F3E8FF] text-[#581C87]">Invite-Only</span>' +
+              '</div>' +
+              '<div class="p-3 rounded-xl bg-[#FAF8F5] border border-[#D4D0C8] font-bold text-[15.5px] text-[#111827] break-all">' +
+                esc(inviteUrl) +
+              '</div>' +
+              '<div class="grid grid-cols-2 gap-2">' +
+                '<button id="btnCopyStudioInvite" type="button" class="tap-btn min-h-[46px] bg-[#15803D] text-white text-[16px]">Copy Invite Link</button>' +
+                '<button id="btnStudioInviteQr" type="button" class="tap-btn min-h-[46px] bg-white border border-[#111827] text-[#111827] text-[16px]">Show QR Code</button>' +
+              '</div>' +
+              '<button id="btnShowStudioPostsAnyway" type="button" class="tap-btn w-full min-h-[40px] bg-[#F3F4F6] text-[#374151] text-[14px]">Open Studio Reel Templates &amp; Setup ▾</button>' +
+            '</div>';
+          panel.querySelector("#btnCopyStudioInvite").addEventListener("click", function () {
+            copyText(inviteUrl, "Copied private Studio invite link!");
+          });
+          panel.querySelector("#btnStudioInviteQr").addEventListener("click", function () {
+            openModal("Studio Invite QR Code", function (box) {
+              let qrMarkup = "";
+              if (typeof window.qrcode === "function") {
+                const qr = window.qrcode(0, "M");
+                qr.addData(inviteUrl);
+                qr.make();
+                qrMarkup = qr.createSvgTag({ cellSize: 6, margin: 3, scalable: true });
+              } else {
+                qrMarkup = '<div class="p-6 text-center font-bold">Link ready below</div>';
+              }
+              box.innerHTML =
+                '<div class="flex flex-col items-center gap-3">' +
+                  '<div class="w-56 h-56 p-3 bg-white border-2 border-[#111827] rounded-2xl flex items-center justify-center [&>svg]:w-full [&>svg]:h-full">' +
+                    qrMarkup +
+                  '</div>' +
+                  '<div class="text-[16px] font-semibold text-center break-all text-[#374151]">' + esc(inviteUrl) + '</div>' +
+                  '<button id="modalCopyStudioQr" type="button" class="w-full tap-btn bg-[#111827] text-white">Copy Invite Link</button>' +
+                '</div>';
+              box.querySelector("#modalCopyStudioQr").addEventListener("click", function () {
+                copyText(inviteUrl, "Copied Studio invite link!");
+              });
+            });
+          });
+          panel.querySelector("#btnShowStudioPostsAnyway").addEventListener("click", function () {
+            app.showStudioFullAds = true;
+            render();
+          });
+          return;
+        }
+        const sub = app.adSubView || "autopost";
+
+        const studioReturnBar = (appId === "studio" && app.showStudioFullAds)
+          ? '<button id="btnBackToStudioInvite" type="button" class="tap-btn w-full min-h-[40px] mb-2 bg-[#FAF5FF] border border-[#D8B4FE] text-[#581C87] text-[14.5px]">← Back to Private Studio Invite Link &amp; QR</button>'
+          : '';
+
+        const subNav =
+          studioReturnBar +
+          '<div class="grid grid-cols-3 gap-1.5">' +
+            [
+              { id: "autopost", label: "Autopilot" },
+              { id: "posts", label: "Posts & Links" },
+              { id: "steps", label: "9-Step Setup" }
+            ].map(function (s) {
+              const on = sub === s.id;
+              return (
+                '<button type="button" data-ad-sub="' + s.id + '" class="sub-pill px-2 border ' +
+                  (on ? "bg-[#111827] text-white border-[#111827]" : "bg-white text-[#111827] border-[#D4D0C8]") + '">' +
+                  s.label +
+                "</button>"
+              );
+            }).join("") +
+          "</div>";
+
+        let bodyHtml = "";
+
+        if (sub === "posts") {
+          const post = meta.posts[app.postIdx] || meta.posts[0];
+          const fullText = buildPostBody(appId);
+          const linkOnly = buildTrackedLink(appId);
+
+          const kidNameRow = (appId === "kidsdesk" && post.supportsKidName)
+            ? '<div class="flex gap-2">' +
+                '<input id="kidNameInput" type="text" placeholder="Child name for comment reply (e.g. Maya)" value="' + esc(app.kidName) + '" class="flex-1 px-3.5 py-2.5 rounded-xl border border-[#D4D0C8] bg-[#FAF8F5]" />' +
+                '<button id="btnCopyNameReply" type="button" class="tap-btn px-3.5 bg-[#DCFCE7] border border-[#86EFAC] text-[#14532D] text-[16px] flex-shrink-0">Copy Reply</button>' +
+              "</div>"
+            : "";
+
+          const pairedPlacement = !post.isBio ? getPlacedVideoForPost(appId, post.ref) : null;
+          const pairedRow = !post.isBio
+            ? '<div class="flex items-center justify-between gap-2 px-3 py-2 rounded-xl border ' +
+                (pairedPlacement ? "bg-[#F0FDF4] border-[#86EFAC]" : "bg-[#FAF8F5] border-[#D4D0C8]") + '">' +
+                '<div class="min-w-0 truncate text-[15px] font-bold ' + (pairedPlacement ? "text-[#14532D]" : "text-[#374151]") + '">' +
+                  (pairedPlacement ? ("🎬 " + esc(pairedPlacement.title)) : "🎬 No video placed on this post yet") +
+                "</div>" +
+                '<button id="btnSwapPostVideo" type="button" class="px-3 min-h-[36px] rounded-lg bg-white border border-[#111827] text-[#111827] text-[14px] font-extrabold cursor-pointer flex-shrink-0">' +
+                  (pairedPlacement ? "Swap" : "1-Click Place") +
+                "</button>" +
+              "</div>"
+            : "";
+
+          bodyHtml =
+            '<div class="card-crisp p-4 flex-1 flex flex-col gap-3">' +
+              '<select id="postSelectDropdown" aria-label="Choose post template" class="w-full px-3.5 py-3 rounded-xl border-2 border-[#D4D0C8] bg-white font-bold">' +
+                meta.posts.map(function (p, i) {
+                  return '<option value="' + i + '"' + (i === app.postIdx ? " selected" : "") + ">" + esc(p.label) + "</option>";
+                }).join("") +
+              "</select>" +
+              pairedRow +
+              kidNameRow +
+              '<textarea id="postPreviewBox" rows="6" aria-label="Post text" class="w-full p-3.5 rounded-xl border border-[#D4D0C8] bg-[#FAF8F5] leading-snug flex-1">' + esc(fullText) + "</textarea>" +
+              '<div class="grid grid-cols-3 gap-2">' +
+                '<button id="btnCopyFullPost" type="button" class="col-span-2 tap-btn bg-[#15803D] text-white text-[17px]">Copy Post + Link</button>' +
+                '<button id="btnShowQr" type="button" class="tap-btn bg-white border border-[#111827] text-[#111827] text-[17px]">QR Code</button>' +
+              "</div>" +
+              '<button id="btnCopyJustLink" type="button" class="tap-btn min-h-[42px] bg-[#F3F4F6] text-[#111827] text-[15px] px-3 truncate">Copy Link Only: ' + esc(linkOnly.replace(/^https?:\/\//, "")) + "</button>" +
+            "</div>";
+        } else if (sub === "steps") {
+          const copyPack = SETUP_APP_COPY[appId] || SETUP_APP_COPY.kidsdesk;
+          const doneCount = SETUP_STEPS.filter(function (s) { return isStepDoneForApp(appId, s.id); }).length;
+          const kvLine = IS_LIVE_CLOUDFLARE
+            ? (state.kvBound === false
+                ? '<div class="px-3 py-2 rounded-xl bg-[#FEF2F2] border border-[#FCA5A5] text-[13.5px] font-semibold text-[#991B1B]">Cloud Storage: Needs HUB_KV binding in Cloudflare Settings → Bindings so keys survive restarts.</div>'
+                : (state.kvBound === true
+                    ? '<div class="px-3 py-1.5 rounded-xl bg-[#F0FDF4] border border-[#86EFAC] text-[13px] font-bold text-[#14532D]">✓ Cloud Storage (HUB_KV) Active · Tap any step below for exact iPhone walkthrough</div>'
+                    : '<div class="px-2.5 py-1 text-[13px] font-semibold text-[#4B5563]">Tap any step title below for exact iPhone tap-by-tap instructions & 1-tap bio copy.</div>'))
+            : '<div class="px-2.5 py-1 text-[13px] font-semibold text-[#4B5563]">Tap any step title below for exact iPhone tap-by-tap instructions & 1-tap bio copy.</div>';
+
+          bodyHtml =
+            '<div class="card-crisp p-3.5 space-y-2">' +
+              '<div class="flex items-center justify-between px-1 pb-0.5 gap-2">' +
+                '<span class="font-extrabold text-[17.5px] text-[#111827]">' + esc(copyPack.pageName) + ' Launch Setup</span>' +
+                '<span class="px-3 py-0.5 rounded-full text-[14.5px] font-bold bg-[#DCFCE7] text-[#14532D] flex-shrink-0">' + doneCount + " / " + SETUP_STEPS.length + " Done</span>" +
+              "</div>" +
+              kvLine +
+              SETUP_STEPS.map(function (st) {
+                const checked = isStepDoneForApp(appId, st.id);
+                const isOpen = state.openStepId === st.id;
+                let rightBtn = "";
+                if (st.action) {
+                  rightBtn = '<button type="button" data-step-act="' + esc(st.action) + '" class="px-3 py-1.5 rounded-lg bg-[#111827] text-white font-bold text-[14px] flex-shrink-0">' + esc(st.btn) + "</button>";
+                } else if (st.link) {
+                  rightBtn = '<a href="' + esc(st.link) + '" target="_blank" rel="noopener" class="px-3 py-1.5 rounded-lg bg-[#F3F4F6] border border-[#D4D0C8] text-[#111827] font-bold text-[14.5px] no-underline flex-shrink-0">' + esc(st.btn) + " ↗</a>";
+                }
+                const walkLines = st.steps ? st.steps(copyPack) : [];
+                const copyItems = st.copies ? st.copies(copyPack) : [];
+                const walkHtml = isOpen
+                  ? '<div class="mt-2 pt-2.5 px-2.5 pb-2.5 rounded-xl bg-[#FAF8F5] border border-[#E5E7EB] space-y-2">' +
+                      '<ol class="list-decimal pl-5 space-y-1.5 text-[14.5px] text-[#1F2937] leading-snug">' +
+                        walkLines.map(function (ln) { return "<li>" + esc(ln) + "</li>"; }).join("") +
+                      "</ol>" +
+                      ((copyItems.length || st.extraLink)
+                        ? '<div class="flex flex-wrap gap-1.5 pt-1">' +
+                            copyItems.map(function (cp, ci) {
+                              return '<button type="button" data-step-copy="' + st.id + ":" + ci + '" class="px-2.5 py-1.5 rounded-lg bg-[#DCFCE7] border border-[#86EFAC] text-[#14532D] font-bold text-[13.5px]">' + esc(cp.label) + "</button>";
+                            }).join("") +
+                            (st.extraLink
+                              ? '<a href="' + esc(st.extraLink.url) + '" target="_blank" rel="noopener" class="px-2.5 py-1.5 rounded-lg bg-white border border-[#D4D0C8] text-[#111827] font-bold text-[13.5px] no-underline">' + esc(st.extraLink.label) + "</a>"
+                              : "") +
+                          "</div>"
+                        : "") +
+                    "</div>"
+                  : "";
+
+                return (
+                  '<div class="py-1.5 px-2 rounded-xl border ' + (isOpen ? "border-[#111827]/30 bg-white" : (checked ? "border-transparent bg-[#F3F4F6]/70" : "border-transparent")) + '">' +
+                    '<div class="flex items-center justify-between gap-2">' +
+                      '<div class="flex items-center gap-2.5 min-w-0 flex-1">' +
+                        '<input type="checkbox" data-step-chk="' + st.id + '"' + (checked ? " checked" : "") + ' aria-label="Mark ' + esc(st.title) + ' complete" class="w-6 h-6 accent-[#15803D] rounded flex-shrink-0 cursor-pointer" />' +
+                        '<button type="button" data-step-toggle="' + st.id + '" class="text-left min-w-0 flex-1 bg-transparent border-0 p-0 cursor-pointer flex items-center justify-between gap-1.5">' +
+                          '<span class="text-[16px] font-semibold ' + (checked ? "line-through text-[#6B7280]" : "text-[#111827]") + '">' + esc(st.title) + "</span>" +
+                          '<span class="text-[13px] font-bold text-[#6B7280] flex-shrink-0">' + (isOpen ? "▴" : "▾") + "</span>" +
+                        "</button>" +
+                      "</div>" +
+                      rightBtn +
+                    "</div>" +
+                    walkHtml +
+                  "</div>"
+                );
+              }).join("") +
+            "</div>";
+        } else {
+          const ap = state.autopilot;
+          const activeProfileUser = getAppProfileUser(ap, appId);
+          const hasKey = Boolean((activeProfileUser && ap.apiKey) || ap.webhookUrl);
+          const rankedAll = rankBanditArms(appId);
+          const topPick = rankedAll[0];
+          const appVault = state.mediaVault.filter(function (m) { return m.appId === appId; });
+          const qItem = STARTER_QUEUE[app.queueIdx] || STARTER_QUEUE[0];
+          const qDone = Boolean(app.queueDone && app.queueDone[qItem.id]);
+
+          bodyHtml =
+            '<div class="card-crisp p-4 space-y-3.5">' +
+              /* 1. Master 24/7 Autopilot Switch + Cadence */
+              '<div class="p-3.5 rounded-xl border ' + (ap.enabled ? "border-[#86EFAC] bg-[#F0FDF4]" : "border-[#D4D0C8] bg-[#FAF8F5]") + ' space-y-3">' +
+                '<div class="flex items-center justify-between gap-3">' +
+                  '<div class="min-w-0">' +
+                    '<div class="font-extrabold text-[19px] text-[#111827]">24/7 Algorithmic Autopilot</div>' +
+                    '<div class="text-[15px] text-[#374151]">Cloudflare Cron picks winning posts & publishes automatically</div>' +
+                  "</div>" +
+                  '<button id="btnAutopilotMasterSwitch" type="button" role="switch" aria-checked="' + (ap.enabled ? "true" : "false") + '" class="ios-switch">' +
+                    '<span class="ios-switch-knob"></span>' +
+                  "</button>" +
+                "</div>" +
+
+                '<div class="grid grid-cols-2 gap-2">' +
+                  '<select id="autopilotCadenceSelect" aria-label="Autopilot posting frequency" class="px-3 py-2 rounded-xl border border-[#D4D0C8] bg-white font-bold text-[15px]">' +
+                    '<option value="mwf"' + (ap.cadence !== "daily" ? " selected" : "") + '>Calm: Mon · Wed · Fri</option>' +
+                    '<option value="daily"' + (ap.cadence === "daily" ? " selected" : "") + '>Steady: Daily 8am</option>' +
+                  "</select>" +
+                  '<button id="btnAutopilotKeyModal" type="button" class="tap-btn min-h-[42px] px-3 bg-white border border-[#D4D0C8] text-[#111827] text-[15px] truncate">' +
+                    (hasKey ? "✓ " + (activeProfileUser ? "@" + esc(activeProfileUser) : "Connected") : "🔑 Connect Key") +
+                  "</button>" +
+                "</div>" +
+
+                '<div class="grid grid-cols-4 gap-1.5">' +
+                  [
+                    { k: "fb", l: "FB" },
+                    { k: "ig", l: "IG" },
+                    { k: "yt", l: "YT" },
+                    { k: "tt", l: "TikTok" }
+                  ].map(function (p) {
+                    const on = Boolean(ap[p.k]);
+                    return (
+                      '<button type="button" data-plat="' + p.k + '" class="tap-btn min-h-[42px] text-[15px] border ' +
+                        (on ? "bg-[#DCFCE7] border-[#86EFAC] text-[#14532D]" : "bg-white border-[#D4D0C8] text-[#374151]") + '">' +
+                        (on ? "✓ " : "") + p.l +
+                      "</button>"
+                    );
+                  }).join("") +
+                "</div>" +
+                (ap.tt ? '<div class="text-[12.5px] font-semibold text-[#92400E] bg-[#FFFBEB] border border-[#FDE68A] rounded-lg px-2.5 py-1.5">TikTok auto-post needs Upload-Post Basic ($16/mo yrly) — fails with 403 on $0 Free.</div>' : "") +
+              "</div>" +
+
+              /* 2. Algorithm's Current #1 Winner Pick */
+              (topPick
+                ? (function () {
+                    const pickVid = getPlacedVideoForPost(topPick.arm.appId, topPick.arm.ref);
+                    return (
+                      '<div class="p-3.5 rounded-xl border border-[#D4D0C8] bg-white space-y-2">' +
+                        '<div class="flex items-center justify-between gap-2">' +
+                          '<span class="text-[14px] font-extrabold uppercase tracking-wide text-[#15803D]">Algorithm Next Pick · Score ' + topPick.score + "</span>" +
+                          '<span class="text-[14px] font-semibold text-[#374151]">' + esc(topPick.reason) + "</span>" +
+                        "</div>" +
+                        '<div class="font-extrabold text-[18px] text-[#111827]">' + esc(topPick.arm.appName) + " — " + esc(topPick.arm.label) + "</div>" +
+                        (pickVid
+                          ? '<div class="text-[14px] font-bold text-[#14532D] truncate">🎬 Paired: ' + esc(pickVid.title) + "</div>"
+                          : "") +
+                        '<div class="grid grid-cols-3 gap-2 pt-0.5">' +
+                          '<button id="btnRunAlgorithmNow" type="button" class="col-span-2 tap-btn min-h-[44px] bg-[#15803D] text-white text-[16px]">Post Winner Now</button>' +
+                          '<button id="btnSkipWinnerPick" type="button" class="tap-btn min-h-[44px] bg-[#F3F4F6] text-[#111827] text-[15px]">Rotate</button>' +
+                        "</div>" +
+                      "</div>"
+                    );
+                  })()
+                : "") +
+
+              /* 3. Single Calm Videos & Commercials Launcher (Zero Clutter) */
+              (function () {
+                const summary = summarizeAppPlacements(appId);
+                return (
+                  '<div class="p-3.5 rounded-xl border border-[#D4D0C8] bg-[#FAF8F5] space-y-2.5">' +
+                    '<div class="flex items-center justify-between gap-2">' +
+                      '<span class="font-extrabold text-[17px] text-[#111827]">🎬 Videos & Commercials</span>' +
+                      '<span class="px-2.5 py-0.5 rounded-full text-[13.5px] font-extrabold ' +
+                        (summary.total > 0 ? "bg-[#DCFCE7] text-[#14532D]" : "bg-[#E5E7EB] text-[#374151]") + '">' +
+                        summary.total + " in place" +
+                      "</span>" +
+                    "</div>" +
+                    '<div class="text-[14.5px] font-semibold text-[#374151] truncate">' +
+                      esc(summary.line) +
+                    "</div>" +
+                    '<div class="grid grid-cols-3 gap-2">' +
+                      '<button id="btnOpenVideoDrawer" type="button" class="col-span-2 tap-btn min-h-[44px] bg-[#111827] text-white text-[15.5px] px-3">' +
+                        "1-Click Place Videos" +
+                      "</button>" +
+                      '<label class="tap-btn min-h-[44px] bg-white border border-[#D4D0C8] text-[#111827] text-[15px] px-2.5 cursor-pointer truncate">' +
+                        '<input id="videoFileInput" type="file" accept="video/*" multiple class="hidden" />' +
+                        "+ Drop Clip" +
+                      "</label>" +
+                    "</div>" +
+                  "</div>"
+                );
+              })() +
+            "</div>";
+        }
+
+        panel.innerHTML = subNav + bodyHtml;
+
+        const backToInviteBtn = panel.querySelector("#btnBackToStudioInvite");
+        if (backToInviteBtn) {
+          backToInviteBtn.addEventListener("click", function () {
+            app.showStudioFullAds = false;
+            render();
+          });
+        }
+
+        panel.querySelectorAll("[data-ad-sub]").forEach(function (b) {
+          b.addEventListener("click", function () {
+            app.adSubView = b.getAttribute("data-ad-sub");
+            saveState();
+            render();
+          });
+        });
+
+        const sel = panel.querySelector("#postSelectDropdown");
+        if (sel) {
+          sel.addEventListener("change", function () {
+            app.postIdx = Number(sel.value) || 0;
+            saveState();
+            render();
+          });
+        }
+
+        const kidInp = panel.querySelector("#kidNameInput");
+        if (kidInp) {
+          kidInp.addEventListener("input", function () {
+            app.kidName = kidInp.value;
+            saveState();
+            const box = panel.querySelector("#postPreviewBox");
+            if (box) box.value = buildPostBody(appId);
+            const lBtn = panel.querySelector("#btnCopyJustLink");
+            if (lBtn) lBtn.textContent = "Copy Link Only: " + buildTrackedLink(appId).replace(/^https?:\/\//, "");
+          });
+        }
+
+        const nameReplyBtn = panel.querySelector("#btnCopyNameReply");
+        if (nameReplyBtn) {
+          nameReplyBtn.addEventListener("click", function () {
+            const nm = (app.kidName || "").trim();
+            const link = buildTrackedLink("kidsdesk");
+            const msg = nm
+              ? "Here's " + nm + "'s desk with their name waiting on the wooden name tag—no login or ads, and you can set the timer or print out anything they make: " + link
+              : "Here you go—opens free in Safari or Chrome with no login or ads, and you can set the timer or print out anything they make: " + link;
+            copyText(msg, nm ? "Copied " + nm + "'s desk reply!" : "Copied parent reply!");
+          });
+        }
+
+        const copyPostBtn = panel.querySelector("#btnCopyFullPost");
+        if (copyPostBtn) {
+          copyPostBtn.addEventListener("click", function () {
+            const box = panel.querySelector("#postPreviewBox");
+            copyText(box ? box.value : buildPostBody(appId), "Copied post + tracked link!");
+          });
+        }
+
+        const copyLinkBtn = panel.querySelector("#btnCopyJustLink");
+        if (copyLinkBtn) {
+          copyLinkBtn.addEventListener("click", function () {
+            copyText(buildTrackedLink(appId), "Copied tracked link!");
+          });
+        }
+
+        const qrBtn = panel.querySelector("#btnShowQr");
+        if (qrBtn) {
+          qrBtn.addEventListener("click", function () {
+            const targetUrl = buildTrackedLink(appId);
+            openModal(meta.name + " QR Code", function (box) {
+              let qrMarkup = "";
+              if (typeof window.qrcode === "function") {
+                const qr = window.qrcode(0, "M");
+                qr.addData(targetUrl);
+                qr.make();
+                qrMarkup = qr.createSvgTag({ cellSize: 6, margin: 3, scalable: true });
+              } else {
+                qrMarkup = '<div class="p-6 text-center font-bold">Link ready below</div>';
+              }
+              box.innerHTML =
+                '<div class="flex flex-col items-center gap-3">' +
+                  '<div class="w-56 h-56 p-3 bg-white border-2 border-[#111827] rounded-2xl flex items-center justify-center [&>svg]:w-full [&>svg]:h-full">' +
+                    qrMarkup +
+                  "</div>" +
+                  '<div class="text-[16px] font-semibold text-center break-all text-[#374151]">' + esc(targetUrl) + "</div>" +
+                  '<button id="modalCopyQrLink" type="button" class="w-full tap-btn bg-[#111827] text-white">Copy QR Link</button>' +
+                "</div>";
+              box.querySelector("#modalCopyQrLink").addEventListener("click", function () {
+                copyText(targetUrl, "Copied QR link!");
+              });
+            });
+          });
+        }
+
+        panel.querySelectorAll("[data-step-chk]").forEach(function (cb) {
+          cb.addEventListener("change", function () {
+            const sid = cb.getAttribute("data-step-chk");
+            state.setupDoneByApp = state.setupDoneByApp || { kidsdesk: {}, playrug: {}, backroom: {}, studio: {} };
+            state.setupDoneByApp[appId] = state.setupDoneByApp[appId] || {};
+            state.setupDoneByApp[appId][sid] = cb.checked;
+            saveState();
+            syncRemoteIfLive("/api/admin/setup-progress", { appId: appId, setupDone: state.setupDoneByApp[appId] });
+            render();
+          });
+        });
+
+        panel.querySelectorAll("[data-step-toggle]").forEach(function (tb) {
+          tb.addEventListener("click", function () {
+            const sid = tb.getAttribute("data-step-toggle");
+            state.openStepId = state.openStepId === sid ? "" : sid;
+            saveState();
+            render();
+          });
+        });
+
+        panel.querySelectorAll("[data-step-copy]").forEach(function (cpBtn) {
+          cpBtn.addEventListener("click", function () {
+            const parts = String(cpBtn.getAttribute("data-step-copy") || "").split(":");
+            const stObj = SETUP_STEPS.find(function (x) { return x.id === parts[0]; });
+            const cPack = SETUP_APP_COPY[appId] || SETUP_APP_COPY.kidsdesk;
+            const list = stObj && stObj.copies ? stObj.copies(cPack) : [];
+            const item = list[Number(parts[1]) || 0];
+            if (item && item.text) {
+              copyText(item.text, "Copied " + cPack.pageName + " — " + item.label.replace(/^Copy\s+/i, "") + "!");
+            }
+          });
+        });
+
+        panel.querySelectorAll("[data-step-act]").forEach(function (ab) {
+          ab.addEventListener("click", function () {
+            const act = ab.getAttribute("data-step-act");
+            if (act === "open_videos") openVideoDrawer(appId, null);
+            else if (act === "open_keys") openAutopilotKeysModal();
+            else if (act === "go_autopost") { app.adSubView = "autopost"; saveState(); render(); }
+          });
+        });
+
+        const masterSw = panel.querySelector("#btnAutopilotMasterSwitch");
+        if (masterSw) {
+          masterSw.addEventListener("click", function () {
+            const ap = state.autopilot;
+            if (!ap.enabled && (!(ap.apiKey && hasAnyConfiguredProfile(ap)) && !ap.webhookUrl)) {
+              openAutopilotKeysModal();
+              showToast("Paste your Upload-Post key & at least 1 app profile name first");
+              return;
+            }
+            ap.enabled = !ap.enabled;
+            saveState();
+            syncAutopilotConfigToWorker();
+            render();
+            showToast(ap.enabled ? "24/7 Cron Autopilot enabled!" : "Autopilot paused");
+          });
+        }
+
+        const cadSel = panel.querySelector("#autopilotCadenceSelect");
+        if (cadSel) {
+          cadSel.addEventListener("change", function () {
+            state.autopilot.cadence = cadSel.value === "daily" ? "daily" : "mwf";
+            saveState();
+            syncAutopilotConfigToWorker();
+            render();
+            showToast(state.autopilot.cadence === "daily" ? "Set to Daily 8am Autopilot" : "Set to Mon · Wed · Fri Autopilot");
+          });
+        }
+
+        panel.querySelectorAll("[data-plat]").forEach(function (pb) {
+          pb.addEventListener("click", function () {
+            const k = pb.getAttribute("data-plat");
+            state.autopilot[k] = !state.autopilot[k];
+            saveState();
+            syncAutopilotConfigToWorker();
+            render();
+          });
+        });
+
+        const keyModalBtn = panel.querySelector("#btnAutopilotKeyModal");
+        if (keyModalBtn) {
+          keyModalBtn.addEventListener("click", openAutopilotKeysModal);
+        }
+
+        const skipBtn = panel.querySelector("#btnSkipWinnerPick");
+        if (skipBtn) {
+          skipBtn.addEventListener("click", function () {
+            const ranked = rankBanditArms(appId);
+            if (!ranked.length) return;
+            state.autopilot.skippedArms = state.autopilot.skippedArms || {};
+            state.autopilot.skippedArms[ranked[0].arm.armId] = true;
+            const appArmsCount = BANDIT_ARMS.filter(function (a) { return a.appId === appId; }).length || BANDIT_ARMS.length;
+            const skippedAppCount = BANDIT_ARMS.filter(function (a) { return a.appId === appId && state.autopilot.skippedArms[a.armId]; }).length;
+            if (skippedAppCount >= appArmsCount) {
+              BANDIT_ARMS.forEach(function (a) { if (a.appId === appId) delete state.autopilot.skippedArms[a.armId]; });
+            }
+            saveState();
+            syncAutopilotConfigToWorker();
+            render();
+            showToast("Rotated to next " + meta.name + " post");
+          });
+        }
+
+        const runNowBtn = panel.querySelector("#btnRunAlgorithmNow");
+        if (runNowBtn) {
+          runNowBtn.addEventListener("click", function () {
+            const ranked = rankBanditArms(appId);
+            if (!ranked.length) return;
+            const pick = ranked[0].arm;
+            const ap = state.autopilot;
+            const profForPick = getAppProfileUser(ap, pick.appId);
+            if (IS_LIVE_CLOUDFLARE && ((profForPick && ap.apiKey) || ap.webhookUrl)) {
+              showToast("Publishing " + pick.appName + " pick across checked channels...");
+              fetch(window.location.origin + "/api/admin/autopilot/run-now", {
+                method: "POST",
+                headers: adminHeaders({ "Content-Type": "application/json" }),
+                body: JSON.stringify({ armId: pick.armId })
+              })
+                .then(function (r) { return r.json(); })
+                .then(function (d) {
+                  if (d && d.ok) {
+                    pullRemoteDashboardIfLive();
+                    showToast("✓ Published: " + pick.appName + " — " + pick.label);
+                  } else {
+                    copyText(buildArmFullPost(pick), (d && d.errorHint) ? d.errorHint : "Copied post (check Upload-Post key, profile, or MP4)");
+                  }
+                })
+                .catch(function () {
+                  copyText(buildArmFullPost(pick), "Copied winner post + tracked link!");
+                });
+            } else {
+              state.refStats[pick.ref] = state.refStats[pick.ref] || { runs: 0, visits: 0, touches: 0, lastPostedAt: 0 };
+              state.refStats[pick.ref].runs += 1;
+              state.refStats[pick.ref].lastPostedAt = Date.now();
+              saveState();
+              render();
+              copyText(buildArmFullPost(pick), "Copied algorithm's #1 post + tracked link!");
+            }
+          });
+        }
+
+        const openVdBtn = panel.querySelector("#btnOpenVideoDrawer");
+        if (openVdBtn) {
+          openVdBtn.addEventListener("click", function () {
+            openVideoDrawer(appId, null);
+          });
+        }
+
+        const swapPostVidBtn = panel.querySelector("#btnSwapPostVideo");
+        if (swapPostVidBtn) {
+          swapPostVidBtn.addEventListener("click", function () {
+            const p = meta.posts[app.postIdx] || meta.posts[0];
+            openVideoDrawer(appId, p && !p.isBio ? p.ref : null);
+          });
+        }
+
+        const fileInp = panel.querySelector("#videoFileInput");
+        if (fileInp) {
+          fileInp.addEventListener("change", function () {
+            if (fileInp.files && fileInp.files.length) {
+              ingestDroppedVideoFiles(appId, Array.from(fileInp.files), null);
+              fileInp.value = "";
+            }
+          });
+        }
+      }
+
+      function renderActivityTab(panel, appId) {
+        renderUnifiedPeopleAndActivity(panel, appId);
       }
 
       function render() {

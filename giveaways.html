@@ -103,7 +103,25 @@
       gap: 8px;
       min-width: 0;
     }
-    .brand h1 { font-size: 1.25rem; color: var(--gold); white-space: nowrap; }
+    .brand h1 { font-size: 1.22rem; color: var(--gold); white-space: nowrap; }
+    .brand-title-grp { display: flex; align-items: center; gap: 7px; min-width: 0; }
+    .hub-back-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 3px;
+      font-family: -apple-system, BlinkMacSystemFont, sans-serif;
+      font-size: 0.72rem;
+      font-weight: 800;
+      padding: 3px 9px;
+      border-radius: 999px;
+      border: 1px solid var(--gold);
+      background: #2b2213;
+      color: var(--gold);
+      text-decoration: none;
+      white-space: nowrap;
+      flex-shrink: 0;
+    }
+    .hub-back-pill:active { transform: scale(0.96); }
     .sync-dot {
       display: inline-flex;
       align-items: center;
@@ -979,7 +997,10 @@
       <img id="bossHeroIcon" src="/giveaways-apple-touch-icon.png" alt="Orbie in Cat-in-the-Hat striped top hat" class="orbie-avatar" />
       <div class="brand">
         <div class="brand-row">
-          <h1>The Boss</h1>
+          <div class="brand-title-grp">
+            <h1>The Boss</h1>
+            <a href="/" id="btnBackToLaunchHub" class="hub-back-pill" title="Back to Launch Hub">← Hub</a>
+          </div>
           <span id="syncBadge" class="sync-dot">Local</span>
         </div>
         <span id="brandSub" class="brand-sub">kidsDesk · playRug · backRoom</span>
@@ -2634,7 +2655,7 @@ Object.assign(window.BOSS_GUIDES, {
     function defaultState() {
       var td = iso(todayDate());
       return {
-        version: "5.7.1",
+        version: "5.7.3",
         hubPin: "1234",
         settings: {
           appsTrackOn: true,
@@ -2720,9 +2741,11 @@ Object.assign(window.BOSS_GUIDES, {
               if (ps.start) base.settings.soilStart = ps.start;
             }
           }
-          // Try saved Launch Hub PIN if present on same origin
-          var lhPin = localStorage.getItem("josh_hub_creator_pin_v1");
-          if (lhPin) base.hubPin = lhPin;
+        }
+        // Always adopt active Launch Hub Creator PIN on same origin if unlocked in Launch Hub
+        var sharedPin = localStorage.getItem("josh_launch_hub_pin_v55") || localStorage.getItem("josh_hub_creator_pin_v1");
+        if (sharedPin && String(sharedPin).trim()) {
+          base.hubPin = String(sharedPin).trim();
         }
       } catch (_e) {}
       return base;
@@ -5091,7 +5114,7 @@ Object.assign(window.BOSS_GUIDES, {
       if (ev.target.closest("#btnSaveAndSyncPin")) {
         var pinVal = String(document.getElementById("setHubPin").value || "").trim() || "1234";
         state.hubPin = pinVal;
-        try { localStorage.setItem("josh_hub_creator_pin_v1", pinVal); } catch (_e) {}
+        try { localStorage.setItem("josh_hub_creator_pin_v1", pinVal); localStorage.setItem("josh_launch_hub_pin_v55", pinVal); } catch (_e) {}
         saveState(true);
         pullBossFromHub(true);
         return;
@@ -5174,6 +5197,7 @@ Object.assign(window.BOSS_GUIDES, {
           ui.viewIso = null;
           render();
         }
+        try { var sp = localStorage.getItem("josh_launch_hub_pin_v55") || localStorage.getItem("josh_hub_creator_pin_v1"); if (sp && String(sp).trim()) state.hubPin = String(sp).trim(); } catch (_e) {}
         if (IS_LIVE_HUB) pullBossFromHub(false);
       }
     });
