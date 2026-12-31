@@ -9,6 +9,36 @@ const CORS_HEADERS = {
 
 const BANDIT_CATALOG = [
   {
+    armId: "kidsdesk:fb-story-giveaway",
+    appId: "kidsdesk",
+    appName: "kidsDesk",
+    openParam: "bookmaker",
+    ref: "fb-story-giveaway",
+    label: "Monday Weekly Kid Story Giveaway + Free Local Readings (Opens Bookmaker)",
+    defaultUrl: "https://kidsdesk.alongwithyou.app",
+    text: "Ask your kid one question at dinner tonight:\n\"If we made a real picture book tomorrow, who's the hero and what silly problem happens?\"\n\nDrop their exact words in the comments below (2 or 3 sentences is plenty!).\n\nEvery week I personally read every single child's idea and turn my favorite into a fully illustrated hardcover-style digital + printable picture book — 100% free.\n\nEven better: if you're local (teachers, homeschool groups, classrooms, or library circles), message me — I do free live readings for kids and will happily read your group's custom story out loud.\n\nWant to see where the magic happens (plus 320+ free illustrated books, phonics, and games with zero ads)?\n👉 {{LINK}}\n\nComment your kid's wildest story idea below (or comment BOOK and I'll send you a free starter pass to build one together tonight)!"
+  },
+  {
+    armId: "playrug:fb-bear-giveaway",
+    appId: "playrug",
+    appName: "playRug",
+    openParam: "teddy",
+    ref: "fb-bear-giveaway",
+    label: "Wednesday Weekly Raggedy Bear Giveaway (Opens Teddy Maker)",
+    defaultUrl: "https://playrug.alongwithyou.app",
+    text: "Every little kid has THAT one stuffed animal.\nThe floppy ear. The stitched-up rip on the right foot. The faded ribbon you pray never gets lost at the grocery store.\n\nDrop a comment telling me the story (or a photo!) of your child's most loved, beat-up stuffed friend.\n\nEvery week I pick my favorite story and paint their exact real-life stuffed companion — wear-marks, patches, and all — right into their own storybook playroom for free so it reads and plays alongside them.\n\nWant to try putting 1–3 photos of your child's bear into their room right now (or explore 70+ free Waldorf/Montessori toys and 120 phonics readers)?\n👉 {{LINK}}"
+  },
+  {
+    armId: "playrug:fb-xylophone-quiz",
+    appId: "playrug",
+    appName: "playRug",
+    openParam: "secret-music",
+    ref: "fb-xylophone-quiz",
+    label: "Friday 8-Bar Xylophone 'Name That Song' Giveaway (Opens Xylophone)",
+    defaultUrl: "https://playrug.alongwithyou.app",
+    text: "Parents: bet you didn't think a real 8-bar kids wooden xylophone could play this song without faking a single note. 🎶\n\nNo bent synth notes — just 8 honest C-to-C wooden bars so kids actually learn real music while parents have fun too (we built songbooks from the 1950s through the 2020s).\n\nFirst parent to name this song in the comments wins a free custom illustrated storybook OR a free custom Room Teddy for their kid!\n\nTry playing songs from your decade right here for free:\n👉 {{LINK}}"
+  },
+  {
     armId: "kidsdesk:reel-bookmaker",
     appId: "kidsdesk",
     appName: "kidsDesk",
@@ -742,6 +772,18 @@ export default {
       return new Response(null, { status: 204, headers: CORS_HEADERS });
     }
     const url = new URL(request.url);
+
+    if ((url.pathname === "/giveaways" || url.pathname === "/giveaways/") && request.method === "GET") {
+      if (env && env.ASSETS) {
+        const gwReq = new Request(new URL("/giveaways.html", request.url), request);
+        const assetRes = await env.ASSETS.fetch(gwReq);
+        const h = new Headers(assetRes.headers);
+        h.set("Content-Type", "text/html; charset=utf-8");
+        h.set("X-Robots-Tag", "noindex, nofollow, noarchive");
+        h.set("Cache-Control", "no-cache");
+        return new Response(assetRes.body, { status: assetRes.status, headers: h });
+      }
+    }
 
     if (url.pathname === "/private-price-sheet.pdf" && request.method === "GET") {
       if (env && env.ASSETS) {

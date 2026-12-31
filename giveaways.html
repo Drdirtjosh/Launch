@@ -1,0 +1,926 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <meta name="apple-mobile-web-app-title" content="Giveaways" />
+  <meta name="theme-color" content="#fdf6e7" />
+  <title>Orbie's Weekly Giveaways &amp; Live Reads</title>
+  <link id="appleTouchIconLink" rel="apple-touch-icon" sizes="180x180" href="/giveaways-apple-touch-icon.png" />
+  <link id="faviconLink" rel="icon" type="image/png" sizes="192x192" href="/giveaways-icon-192.png" />
+  <link rel="manifest" href="/giveaways-manifest.json" />
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <style>
+    :root {
+      --parchment: #fdf6e7;
+      --card: #fffcf5;
+      --walnut: #3b2313;
+      --crimson: #c81e1e;
+      --forest: #1f6f43;
+      --gold: #d97706;
+    }
+    * { box-sizing: border-box; -webkit-tap-highlight-color: transparent; }
+    body {
+      margin: 0;
+      background: radial-gradient(circle at 50% 0%, #fffaf0 0%, #f8ebd2 100%);
+      color: #2d1a0e;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      min-height: 100vh;
+      padding-bottom: calc(92px + env(safe-area-inset-bottom, 0px));
+    }
+    .stripe-ribbon {
+      height: 8px;
+      background: repeating-linear-gradient(
+        -45deg,
+        #dc2626 0px,
+        #dc2626 14px,
+        #fffdf9 14px,
+        #fffdf9 28px
+      );
+      border-bottom: 1.5px solid rgba(120, 53, 15, 0.25);
+    }
+    .check-row {
+      transition: background-color 0.16s ease, transform 0.12s ease;
+    }
+    .check-row:active {
+      transform: scale(0.99);
+    }
+    .check-done .task-label {
+      text-decoration: line-through;
+      color: #8b735b;
+    }
+    .toast-pill {
+      position: fixed;
+      left: 50%;
+      bottom: calc(88px + env(safe-area-inset-bottom, 0px));
+      transform: translateX(-50%) translateY(20px);
+      opacity: 0;
+      pointer-events: none;
+      transition: all 0.22s ease;
+      z-index: 60;
+    }
+    .toast-pill.show {
+      opacity: 1;
+      transform: translateX(-50%) translateY(0);
+    }
+  </style>
+</head>
+<body>
+  <div class="stripe-ribbon"></div>
+
+  <!-- Top App Header -->
+  <header class="max-w-2xl mx-auto px-4 pt-4 pb-3">
+    <div class="flex items-center gap-3.5 bg-[#fffcf5] border-2 border-[#dfc498] rounded-2xl p-3.5 shadow-sm">
+      <img
+        id="heroOrbieIcon"
+        src="/giveaways-apple-touch-icon.png"
+        alt="Orbie in striped top hat"
+        class="w-16 h-16 rounded-2xl border-2 border-[#d97706] shadow-sm flex-shrink-0 max-w-full h-auto"
+      />
+      <div class="min-w-0 flex-1">
+        <div class="flex items-center justify-between gap-2">
+          <span id="weekBadge" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-extrabold bg-red-100 text-red-800 border border-red-300">
+            Week 1 Rhythm
+          </span>
+          <button
+            id="btnNewWeekModal"
+            type="button"
+            class="px-2.5 py-1 rounded-full text-xs font-bold bg-amber-100 hover:bg-amber-200 text-amber-950 border border-amber-400 transition"
+          >
+            New Week ↻
+          </button>
+        </div>
+        <h1 class="text-lg sm:text-xl font-black text-[#2d1a0e] leading-tight mt-1">
+          Giveaways &amp; Live Reads
+        </h1>
+        <p class="text-xs text-[#6b4c30] font-medium mt-0.5">
+          Weekly Story, Raggedy Bear &amp; 8-Bar Xylophone Flywheel
+        </p>
+      </div>
+    </div>
+
+    <!-- Weekly Progress Meter -->
+    <div class="mt-3 bg-[#fffcf5] border border-[#e3cba3] rounded-2xl px-3.5 py-2.5 shadow-sm">
+      <div class="flex items-center justify-between text-xs font-extrabold text-[#4a2e16] mb-1.5">
+        <span id="progressText">0 of 16 steps checked this week</span>
+        <span id="progressPct" class="text-emerald-800">0%</span>
+      </div>
+      <div class="w-full h-2.5 bg-[#efe0c4] rounded-full overflow-hidden">
+        <div id="progressBarFill" class="h-full bg-gradient-to-r from-red-600 via-amber-500 to-emerald-600 transition-all duration-300" style="width: 0%"></div>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Views -->
+  <main class="max-w-2xl mx-auto px-4 space-y-4">
+    <!-- TAB 1: WEEKLY GIVEAWAYS TO-DO -->
+    <section id="viewWeekly" class="space-y-4">
+      <!-- Quick Day Filter Pills -->
+      <div class="flex flex-wrap gap-1.5">
+        <button type="button" data-dayfilter="all" class="day-filter-btn px-3 py-1.5 rounded-full text-xs font-extrabold bg-[#3b2313] text-amber-50">All 3 Days</button>
+        <button type="button" data-dayfilter="mon" class="day-filter-btn px-3 py-1.5 rounded-full text-xs font-extrabold bg-[#fffcf5] text-[#4a2e16] border border-[#d6b889]">Mon · Kid Story</button>
+        <button type="button" data-dayfilter="wed" class="day-filter-btn px-3 py-1.5 rounded-full text-xs font-extrabold bg-[#fffcf5] text-[#4a2e16] border border-[#d6b889]">Wed · Bear</button>
+        <button type="button" data-dayfilter="fri" class="day-filter-btn px-3 py-1.5 rounded-full text-xs font-extrabold bg-[#fffcf5] text-[#4a2e16] border border-[#d6b889]">Fri · Song &amp; Winners</button>
+      </div>
+
+      <div id="weeklyCardsMount" class="space-y-4"></div>
+
+      <!-- Add Custom Weekly Step -->
+      <div class="bg-[#fffcf5] border border-[#dfc498] rounded-2xl p-3.5 shadow-sm">
+        <div class="text-xs font-extrabold text-[#4a2e16] mb-2">Add Your Own Weekly Reminder</div>
+        <div class="flex flex-col sm:flex-row gap-2">
+          <select id="customTaskGroup" class="px-3 py-2 rounded-xl border border-[#d6b889] bg-white text-xs font-bold text-[#2d1a0e]">
+            <option value="mon">Monday · Kid Story</option>
+            <option value="wed">Wednesday · Raggedy Bear</option>
+            <option value="fri">Friday · Xylophone &amp; Winners</option>
+          </select>
+          <input
+            id="customTaskInput"
+            type="text"
+            maxlength="140"
+            placeholder="e.g., Message Pāhoa library about Friday reading..."
+            class="flex-1 px-3 py-2 rounded-xl border border-[#d6b889] bg-white text-sm text-[#2d1a0e]"
+          />
+          <button
+            id="btnAddCustomTask"
+            type="button"
+            class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold transition"
+          >
+            + Add Step
+          </button>
+        </div>
+      </div>
+    </section>
+
+    <!-- TAB 2: READS (ONLINE & LOCAL LIVE READINGS) -->
+    <section id="viewReads" class="hidden space-y-4">
+      <div class="bg-[#fffcf5] border-2 border-[#dfc498] rounded-2xl p-4 shadow-sm">
+        <div class="flex items-center justify-between gap-2 mb-1">
+          <h2 class="text-base font-black text-[#2d1a0e]">📹 Online Live Reading Checklist</h2>
+          <span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-emerald-100 text-emerald-900 border border-emerald-300">FB / IG Live · 10–15 min</span>
+        </div>
+        <p class="text-xs text-[#6b4c30] mb-3">
+          Read the weekly winning child's newly illustrated Bookmaker story out loud online so parents watch the magic happen live.
+        </p>
+        <div id="onlineReadsMount" class="space-y-2"></div>
+        <div class="mt-3 flex flex-wrap gap-2">
+          <button type="button" id="btnCopyLiveReadPost" class="px-3 py-2 rounded-xl bg-[#3b2313] text-amber-50 text-xs font-extrabold">
+            📋 Copy "Going Live Today" Post
+          </button>
+          <button type="button" id="btnCopyParentPermNote" class="px-3 py-2 rounded-xl bg-amber-100 text-amber-950 border border-amber-400 text-xs font-extrabold">
+            📋 Copy Parent First-Name Permission DM
+          </button>
+        </div>
+      </div>
+
+      <div class="bg-[#fffcf5] border-2 border-[#dfc498] rounded-2xl p-4 shadow-sm">
+        <div class="flex items-center justify-between gap-2 mb-1">
+          <h2 class="text-base font-black text-[#2d1a0e]">🌺 Local Group &amp; Classroom Reading</h2>
+          <span class="text-[11px] font-extrabold px-2.5 py-0.5 rounded-full bg-amber-100 text-amber-950 border border-amber-300">1 Group = 20+ Families</span>
+        </div>
+        <p class="text-xs text-[#6b4c30] mb-3">
+          For libraries, preschools, classrooms, homeschool co-ops, and keiki market mornings.
+        </p>
+        <div id="localReadsMount" class="space-y-2"></div>
+      </div>
+
+      <!-- Friday Xylophone Song Tracker (so you never repeat the same quiz song!) -->
+      <div class="bg-[#fffcf5] border-2 border-[#dfc498] rounded-2xl p-4 shadow-sm">
+        <h2 class="text-base font-black text-[#2d1a0e] mb-1">🎶 Friday 8-Bar Xylophone Quiz Tracker</h2>
+        <p class="text-xs text-[#6b4c30] mb-3">
+          Tap off each decade song as you use it for Friday's "Name That Song" giveaway so every week stays fresh.
+        </p>
+        <div id="songQuizMount" class="grid grid-cols-1 sm:grid-cols-2 gap-2"></div>
+      </div>
+    </section>
+
+    <!-- TAB 3: ENTRIES & WINNERS LOG -->
+    <section id="viewEntries" class="hidden space-y-4">
+      <div class="bg-[#fffcf5] border-2 border-[#dfc498] rounded-2xl p-4 shadow-sm space-y-3">
+        <h2 class="text-base font-black text-[#2d1a0e]">✨ Save a Standout Entry or Reading Request</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          <select id="entryKind" class="px-3 py-2 rounded-xl border border-[#d6b889] bg-white text-xs font-bold text-[#2d1a0e]">
+            <option value="story">📖 Kid Story Spark (Mon)</option>
+            <option value="bear">🧸 Raggedy Bear Detail (Wed)</option>
+            <option value="song">🎶 Xylophone Song Winner (Fri)</option>
+            <option value="reading">🌺 Free Reading Request</option>
+          </select>
+          <input id="entryKid" type="text" maxlength="50" placeholder="Child First Name &amp; Age (e.g., Leo, 5)" class="px-3 py-2 rounded-xl border border-[#d6b889] bg-white text-xs font-semibold" />
+        </div>
+        <input id="entryParent" type="text" maxlength="80" placeholder="Parent FB/IG name or email (so you can DM the gift link)" class="w-full px-3 py-2 rounded-xl border border-[#d6b889] bg-white text-xs font-semibold" />
+        <textarea id="entrySpark" rows="2" maxlength="400" placeholder="Paste the kid's exact 2-sentence story idea, raggedy bear rip/patch detail, or school/group info..." class="w-full px-3 py-2 rounded-xl border border-[#d6b889] bg-white text-xs leading-relaxed"></textarea>
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <button type="button" id="btnSaveEntry" class="px-4 py-2 rounded-xl bg-emerald-700 hover:bg-emerald-800 text-white text-xs font-extrabold transition">
+            + Save Entry to List
+          </button>
+          <button type="button" id="btnCopyRunnerUp" class="px-3 py-2 rounded-xl bg-amber-100 text-amber-950 border border-amber-400 text-xs font-extrabold">
+            📋 Copy Runner-Up Gift Reply
+          </button>
+        </div>
+      </div>
+
+      <div class="flex items-center justify-between">
+        <span id="entriesCountLabel" class="text-xs font-extrabold text-[#4a2e16]">Saved Entries (0)</span>
+        <div class="flex gap-1.5">
+          <button type="button" data-entryfilter="all" class="entry-filter-btn px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-[#3b2313] text-amber-50">All</button>
+          <button type="button" data-entryfilter="winners" class="entry-filter-btn px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-[#fffcf5] text-[#4a2e16] border border-[#d6b889]">🌟 Winners</button>
+        </div>
+      </div>
+
+      <div id="entriesListMount" class="space-y-2.5"></div>
+    </section>
+
+    <!-- TAB 4: INSTALL ICON & BACKUP -->
+    <section id="viewInstall" class="hidden space-y-4">
+      <div class="bg-[#fffcf5] border-2 border-[#dfc498] rounded-2xl p-4 shadow-sm">
+        <div class="flex items-center gap-3.5 mb-3">
+          <img
+            src="/giveaways-apple-touch-icon.png"
+            alt="Orbie Homescreen Icon"
+            class="w-20 h-20 rounded-2xl border-2 border-[#d97706] shadow max-w-full h-auto"
+          />
+          <div>
+            <h2 class="text-base font-black text-[#2d1a0e]">Put Orbie on Your Home Screen</h2>
+            <p class="text-xs text-[#6b4c30] mt-0.5 leading-relaxed">
+              This app carries its own custom Orbie striped-hat homescreen icon and works offline with your checkboxes saved on your phone.
+            </p>
+          </div>
+        </div>
+
+        <ol class="text-xs text-[#3b2313] space-y-2 list-decimal pl-4 font-medium leading-relaxed bg-amber-50/70 border border-amber-200 rounded-xl p-3">
+          <li><strong>On iPhone / iPad Safari:</strong> Open <code class="px-1.5 py-0.5 bg-white rounded border text-[11px] font-bold">https://launch.cryptobotman.workers.dev/giveaways</code> (included in your updated Launch Hub zip!), tap the bottom <strong>Share</strong> icon, and tap <strong>Add to Home Screen</strong>. Orbie in his tall red-and-white striped hat appears right on your Home Screen!</li>
+          <li><strong>Offline HTML Download:</strong> Tap <strong>Download Standalone App (.html)</strong> below anytime to save a self-contained copy to your phone or computer.</li>
+        </ol>
+
+        <div class="mt-3.5 flex flex-wrap gap-2">
+          <button type="button" id="btnCopyLiveAppUrl" class="px-3.5 py-2.5 rounded-xl bg-[#3b2313] text-amber-50 text-xs font-extrabold">
+            📋 Copy Home-Screen Link
+          </button>
+          <button type="button" id="btnDownloadSelfHtml" class="px-3.5 py-2.5 rounded-xl bg-emerald-700 text-white text-xs font-extrabold">
+            ⬇️ Download Standalone App (.html)
+          </button>
+          <button type="button" id="btnExportBackupJson" class="px-3.5 py-2.5 rounded-xl bg-amber-100 text-amber-950 border border-amber-400 text-xs font-extrabold">
+            💾 Export Entries JSON
+          </button>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- In-Page Confirmation Modal for Starting a New Week -->
+  <div id="newWeekOverlay" class="hidden fixed inset-0 bg-black/50 z-50 flex items-center justify-center p-4">
+    <div class="bg-[#fffcf5] border-2 border-[#d97706] rounded-2xl max-w-sm w-full p-4 shadow-xl space-y-3">
+      <h3 class="text-base font-black text-[#2d1a0e]">Start Fresh Weekly Checklist?</h3>
+      <p class="text-xs text-[#5c3d22] leading-relaxed">
+        This unchecks your Monday, Wednesday, and Friday steps for the new week and advances your Week counter while keeping all your saved kid story entries, winners, and used xylophone songs safe.
+      </p>
+      <div class="flex justify-end gap-2 pt-1">
+        <button type="button" id="btnCancelNewWeek" class="px-3.5 py-2 rounded-xl border border-[#cbb084] text-xs font-bold text-[#4a2e16]">Cancel</button>
+        <button type="button" id="btnConfirmNewWeek" class="px-4 py-2 rounded-xl bg-red-600 text-white text-xs font-extrabold">Start New Week</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div id="appToast" class="toast-pill px-4 py-2 rounded-full bg-[#2d1a0e] text-amber-50 text-xs font-extrabold shadow-lg">
+    Copied!
+  </div>
+
+  <!-- Fixed Bottom Tab Bar -->
+  <nav class="fixed bottom-0 inset-x-0 bg-[#fffcf5]/95 backdrop-blur border-t-2 border-[#dfc498] z-40" style="padding-bottom: env(safe-area-inset-bottom, 0px);">
+    <div class="max-w-2xl mx-auto grid grid-cols-4 gap-1 px-2 py-2">
+      <button type="button" data-tab="weekly" class="nav-tab-btn flex flex-col items-center py-1.5 rounded-xl bg-[#3b2313] text-amber-50 text-[11px] font-extrabold">
+        <span>📋</span>
+        <span>Weekly</span>
+      </button>
+      <button type="button" data-tab="reads" class="nav-tab-btn flex flex-col items-center py-1.5 rounded-xl text-[#5c3d22] text-[11px] font-extrabold">
+        <span>📖</span>
+        <span>Reads</span>
+      </button>
+      <button type="button" data-tab="entries" class="nav-tab-btn flex flex-col items-center py-1.5 rounded-xl text-[#5c3d22] text-[11px] font-extrabold">
+        <span>🏆</span>
+        <span>Entries</span>
+      </button>
+      <button type="button" data-tab="install" class="nav-tab-btn flex flex-col items-center py-1.5 rounded-xl text-[#5c3d22] text-[11px] font-extrabold">
+        <span>🎩</span>
+        <span>Icon</span>
+      </button>
+    </div>
+  </nav>
+
+  <script>
+    (function () {
+      var STORAGE_KEY = "orbie_giveaways_reads_pwa_v1";
+
+      var AD_COPY = {
+        mon: [
+          "Ask your kid one question at dinner tonight:",
+          "\"If we made a real picture book tomorrow, who's the hero and what silly problem happens?\"",
+          "",
+          "Drop their exact words in the comments below (2 or 3 sentences is plenty!).",
+          "",
+          "Every week I personally read every single child's idea and turn my favorite into a fully illustrated hardcover-style digital + printable picture book — 100% free.",
+          "",
+          "Even better: if you're local (teachers, homeschool groups, classrooms, or library circles), message me — I do free live readings for kids and will happily read your group's custom story out loud.",
+          "",
+          "Want to see where the magic happens (plus 320+ free illustrated books, phonics, and games with zero ads)?",
+          "👉 https://kidsdesk.alongwithyou.app/?open=bookmaker&ref=fb-story-giveaway",
+          "",
+          "Comment your kid's wildest story idea below (or comment BOOK and I'll send you a free starter pass to build one together tonight)!"
+        ].join("\n"),
+
+        wed: [
+          "Every little kid has THAT one stuffed animal.",
+          "The floppy ear. The stitched-up rip on the right foot. The faded ribbon you pray never gets lost at the grocery store.",
+          "",
+          "Drop a comment telling me the story (or a photo!) of your child's most loved, beat-up stuffed friend.",
+          "",
+          "Every week I pick my favorite story and paint their exact real-life stuffed companion — wear-marks, patches, and all — right into their own storybook playroom for free so it reads and plays alongside them.",
+          "",
+          "Want to try putting 1–3 photos of your child's bear into their room right now (or explore 70+ free Waldorf/Montessori toys and 120 phonics readers)?",
+          "👉 https://playrug.alongwithyou.app/?open=teddy&ref=fb-bear-giveaway"
+        ].join("\n"),
+
+        fri: [
+          "Parents: bet you didn't think a real 8-bar kids wooden xylophone could play this song without faking a single note. 🎶",
+          "",
+          "No bent synth notes — just 8 honest C-to-C wooden bars so kids actually learn real music while parents have fun too (we built songbooks from the 1950s through the 2020s).",
+          "",
+          "First parent to name this song in the comments wins a free custom illustrated storybook OR a free custom Room Teddy for their kid!",
+          "",
+          "Try playing songs from your decade right here for free:",
+          "👉 https://playrug.alongwithyou.app/?open=secret-music&ref=fb-xylophone-quiz"
+        ].join("\n"),
+
+        liveRead: [
+          "Going LIVE in 15 minutes to read this week's winning kid-invented picture book out loud! 📖✨",
+          "",
+          "Bring the kids around — after we read this week's winning story together, drop your child's 2-sentence story idea in the live chat for next week's free illustrated book giveaway!",
+          "",
+          "Follow along free (zero ads): https://kidsdesk.alongwithyou.app/?open=bookmaker&ref=fb-live-reading"
+        ].join("\n"),
+
+        permDm: "Aloha! Your child's story idea won this week's free custom illustrated picture book! Before I share our Friday book-reveal clip, is it okay if I credit the cover with just their first name and age (no last name or photo)? I'll also send over your printable PDF keepsake and a free 350-credit pass!",
+
+        runnerUp: "I loved your child's idea too much to leave them out this week — send me a quick DM with the word BOOK and I'll send you a free pass so you two can illustrate their story together tonight!"
+      };
+
+      var WEEKLY_SECTIONS = [
+        {
+          id: "mon",
+          badge: "Monday · Facebook & Reels",
+          color: "border-red-300 bg-red-50 text-red-900",
+          title: "📖 Weekly Kid Story Giveaway + Free Readings",
+          adKey: "mon",
+          adBtnLabel: "📋 Copy Monday Story Ad",
+          extraLinkUrl: "https://kidsdesk.alongwithyou.app/?open=bookmaker&ref=fb-story-giveaway",
+          extraLinkLabel: "🔗 Copy Bookmaker Link",
+          tasks: [
+            { id: "m1", text: "Post (or verify Launch Hub Autopilot posted) Monday's Kid Story Giveaway with a 15-second flip-through video of a real Bookmaker book." },
+            { id: "m2", text: "Drop the first comment yourself with an example ('Example: A garbage truck who sneezes bubbles!') so parents don't feel shy going first." },
+            { id: "m3", text: "Heart & reply warmly to the first 3 parent comments within a couple hours to boost Facebook's comment reach." },
+            { id: "m4", text: "Save standout kid story sparks into the Entries tab as they roll in." },
+            { id: "m5", text: "Follow up with any teacher, librarian, or homeschool mom who comments/messages about a free reading." }
+          ]
+        },
+        {
+          id: "wed",
+          badge: "Wednesday · Facebook & Reels",
+          color: "border-amber-300 bg-amber-50 text-amber-950",
+          title: "🧸 Weekly Raggedy Bear Giveaway (Code: wonderful)",
+          adKey: "wed",
+          adBtnLabel: "📋 Copy Wednesday Bear Ad",
+          extraCopyText: "wonderful",
+          extraCopyLabel: "🎁 Copy Free Code: wonderful",
+          tasks: [
+            { id: "w1", text: "Post (or verify Autopilot posted) Wednesday's Raggedy Bear Giveaway showing 1–3 real toy photos turning into a watercolor Room Companion." },
+            { id: "w2", text: "Ask commenting parents for one unique detail ('Does it have a stitched rip, floppy ear, or faded ribbon?') to highlight Special Bear Directions." },
+            { id: "w3", text: "Save favorite bear stories in the Entries tab (and watch for birthday/full-room surprise quote leads!)." },
+            { id: "w4", text: "Paint the winning bear for $0 credits using code 'wonderful' + their exact special directions." }
+          ]
+        },
+        {
+          id: "fri",
+          badge: "Friday · Quiz + Winner Reveal",
+          color: "border-emerald-300 bg-emerald-50 text-emerald-950",
+          title: "🎶 8-Bar Xylophone Quiz & Friday Winner Reveal",
+          adKey: "fri",
+          adBtnLabel: "📋 Copy Friday Xylophone Ad",
+          extraCopyText: AD_COPY.runnerUp,
+          extraCopyLabel: "📋 Copy Runner-Up Gift Reply",
+          tasks: [
+            { id: "f1", text: "Pick 1 fresh decade song in the Reads tab, screen-record 10 seconds on playRug's 8-bar wooden xylophone, and post Friday's Name-That-Song Ad." },
+            { id: "f2", text: "Spend 5 human minutes reading every kid's story idea from Monday and pick your genuine favorite." },
+            { id: "f3", text: "DM the winning parent for first-name + age permission, generate their custom Bookmaker book + PDF, and send a 350-credit Launch Hub gift link." },
+            { id: "f4", text: "Film a 20-second 'Winner Reveal' clip reading the child's prompt out loud and flipping open their finished book (next Monday's best ad!)." },
+            { id: "f5", text: "Award the first parent who names Friday's xylophone song + reply to story runners-up with your 'DM me BOOK' starter pass invite." }
+          ]
+        }
+      ];
+
+      var ONLINE_READ_STEPS = [
+        { id: "or1", text: "Confirm parent permission to share child's first name + age only (zero last names, addresses, or kid photos)." },
+        { id: "or2", text: "Post the 'Going Live in 15 Minutes' teaser on Facebook with your ?open=bookmaker link." },
+        { id: "or3", text: "Open the winning child's finished book in Fullscreen Reader on tablet/desktop (turn Do Not Disturb ON)." },
+        { id: "or4", text: "Read the child's original 2-sentence prompt first, then read their illustrated rhyming/story pages out loud warmly." },
+        { id: "or5", text: "Invite parents watching live to drop next week's 2-sentence kid idea right in the live comments before signing off." },
+        { id: "or6", text: "Save the replay & trim a 15–20 second highlight clip for Launch Hub's Video Vault." }
+      ];
+
+      var LOCAL_READ_STEPS = [
+        { id: "lr1", text: "Ask the teacher, librarian, or co-op host 2 days ahead for 1 silly class hero + 1 silly local problem to pre-make a 'Written by [Class Name]' book." },
+        { id: "lr2", text: "Print 1 physical copy (or bring iPad/TV screen) with your playRug / kidsDesk QR code on the back page so all 20–25 kids take the link home." },
+        { id: "lr3", text: "Do a 15-minute expressive live reading + 3 minutes letting kids play 1 song on the 8-bar wooden xylophone." },
+        { id: "lr4", text: "Leave 3 free 350-credit gift cards/codes with the teacher or host for families who ask after." }
+      ];
+
+      var XYLOPHONE_QUIZ_SONGS = [
+        { id: "sq1", decade: "1950s", title: "La Bamba / Twisting C-to-C Hook" },
+        { id: "sq2", decade: "1960s", title: "Yellow Submarine / Lean On Me Hook" },
+        { id: "sq3", decade: "1970s", title: "Three Little Birds / Ode to Joy Groove" },
+        { id: "sq4", decade: "1980s", title: "Don't Worry Be Happy / True Colors Phrase" },
+        { id: "sq5", decade: "1990s", title: "All Star / You've Got a Friend Hook" },
+        { id: "sq6", decade: "2000s", title: "Somewhere Over the Rainbow (Iz Style)" },
+        { id: "sq7", decade: "2010s", title: "Count on Me / Shake It Off Melody" },
+        { id: "sq8", decade: "2020s", title: "Golden Hour / Cozy Family Favorite" }
+      ];
+
+      var state = {
+        activeTab: "weekly",
+        dayFilter: "all",
+        entryFilter: "all",
+        weekNum: 1,
+        checked: {},
+        readChecked: {},
+        usedSongs: {},
+        customTasks: [],
+        entries: []
+      };
+
+      function loadState() {
+        try {
+          var raw = localStorage.getItem(STORAGE_KEY);
+          if (!raw) return;
+          var parsed = JSON.parse(raw);
+          if (!parsed || typeof parsed !== "object") return;
+          if (typeof parsed.weekNum === "number" && parsed.weekNum >= 1) state.weekNum = parsed.weekNum;
+          if (parsed.checked && typeof parsed.checked === "object") state.checked = parsed.checked;
+          if (parsed.readChecked && typeof parsed.readChecked === "object") state.readChecked = parsed.readChecked;
+          if (parsed.usedSongs && typeof parsed.usedSongs === "object") state.usedSongs = parsed.usedSongs;
+          if (Array.isArray(parsed.customTasks)) state.customTasks = parsed.customTasks;
+          if (Array.isArray(parsed.entries)) state.entries = parsed.entries;
+        } catch (_e) {}
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (_e) {}
+      }
+
+      var toastTimer = 0;
+      function showToast(msg) {
+        var el = document.getElementById("appToast");
+        if (!el) return;
+        el.textContent = msg;
+        el.classList.add("show");
+        if (toastTimer) clearTimeout(toastTimer);
+        toastTimer = setTimeout(function () {
+          el.classList.remove("show");
+        }, 2100);
+      }
+
+      function copyText(str, label) {
+        if (navigator.clipboard && navigator.clipboard.writeText) {
+          navigator.clipboard.writeText(str).then(function () {
+            showToast(label || "Copied to clipboard!");
+          }).catch(function () {
+            fallbackCopy(str, label);
+          });
+        } else {
+          fallbackCopy(str, label);
+        }
+      }
+
+      function fallbackCopy(str, label) {
+        try {
+          var ta = document.createElement("textarea");
+          ta.value = str;
+          ta.style.position = "fixed";
+          ta.style.opacity = "0";
+          document.body.appendChild(ta);
+          ta.focus();
+          ta.select();
+          document.execCommand("copy");
+          document.body.removeChild(ta);
+          showToast(label || "Copied to clipboard!");
+        } catch (_e) {
+          showToast("Select & copy manually");
+        }
+      }
+
+      function escapeHtml(s) {
+        return String(s || "")
+          .replace(/&/g, "&amp;")
+          .replace(/</g, "&lt;")
+          .replace(/>/g, "&gt;")
+          .replace(/"/g, "&quot;");
+      }
+
+      function renderProgress() {
+        var total = 0;
+        var done = 0;
+        WEEKLY_SECTIONS.forEach(function (sec) {
+          sec.tasks.forEach(function (t) {
+            total++;
+            if (state.checked[t.id]) done++;
+          });
+        });
+        state.customTasks.forEach(function (ct) {
+          total++;
+          if (state.checked[ct.id]) done++;
+        });
+        var pct = total > 0 ? Math.round((done / total) * 100) : 0;
+        document.getElementById("weekBadge").textContent = "Week " + state.weekNum + " Rhythm";
+        document.getElementById("progressText").textContent = done + " of " + total + " weekly giveaway steps checked";
+        document.getElementById("progressPct").textContent = pct + "%";
+        document.getElementById("progressBarFill").style.width = pct + "%";
+      }
+
+      function renderWeekly() {
+        var mount = document.getElementById("weeklyCardsMount");
+        var html = "";
+        WEEKLY_SECTIONS.forEach(function (sec) {
+          if (state.dayFilter !== "all" && state.dayFilter !== sec.id) return;
+          var extraCustoms = state.customTasks.filter(function (c) { return c.group === sec.id; });
+          var allTasks = sec.tasks.concat(extraCustoms);
+          var doneCnt = allTasks.filter(function (t) { return Boolean(state.checked[t.id]); }).length;
+
+          html += '<div class="bg-[#fffcf5] border-2 border-[#dfc498] rounded-2xl p-4 shadow-sm">';
+          html += '  <div class="flex items-center justify-between gap-2 mb-1.5">';
+          html += '    <span class="px-2.5 py-0.5 rounded-full text-[11px] font-extrabold border ' + sec.color + '">' + escapeHtml(sec.badge) + '</span>';
+          html += '    <span class="text-xs font-extrabold text-[#6b4c30]">' + doneCnt + '/' + allTasks.length + ' done</span>';
+          html += '  </div>';
+          html += '  <h2 class="text-base font-black text-[#2d1a0e] mb-3">' + escapeHtml(sec.title) + '</h2>';
+          html += '  <div class="space-y-2">';
+
+          allTasks.forEach(function (t) {
+            var isDone = Boolean(state.checked[t.id]);
+            var isCustom = Boolean(t.isCustom);
+            html += '<div data-taskid="' + escapeHtml(t.id) + '" class="weekly-task-item check-row ' + (isDone ? "check-done bg-emerald-50/60 border-emerald-300" : "bg-white border-[#e5cfa9]") + ' border rounded-xl p-2.5 flex items-start gap-2.5 cursor-pointer">';
+            html += '  <span class="w-5 h-5 mt-0.5 rounded-md border-2 flex items-center justify-center flex-shrink-0 text-xs font-black ' + (isDone ? "bg-emerald-600 border-emerald-600 text-white" : "border-[#b89768] bg-[#fffaf0] text-transparent") + '">✓</span>';
+            html += '  <span class="task-label text-xs sm:text-sm font-semibold leading-snug flex-1">' + escapeHtml(t.text) + '</span>';
+            if (isCustom) {
+              html += '  <button type="button" data-delcustom="' + escapeHtml(t.id) + '" class="px-1.5 py-0.5 text-[11px] font-bold text-red-700 hover:bg-red-50 rounded">✕</button>';
+            }
+            html += '</div>';
+          });
+
+          html += '  </div>';
+          html += '  <div class="mt-3.5 pt-3 border-t border-[#ead7b7] flex flex-wrap gap-2">';
+          html += '    <button type="button" data-copyad="' + escapeHtml(sec.adKey) + '" class="px-3 py-2 rounded-xl bg-[#3b2313] text-amber-50 text-xs font-extrabold">' + escapeHtml(sec.adBtnLabel) + '</button>';
+          if (sec.extraLinkUrl) {
+            html += '    <button type="button" data-copystr="' + escapeHtml(sec.extraLinkUrl) + '" class="px-3 py-2 rounded-xl bg-amber-100 text-amber-950 border border-amber-400 text-xs font-extrabold">' + escapeHtml(sec.extraLinkLabel) + '</button>';
+          }
+          if (sec.extraCopyText) {
+            html += '    <button type="button" data-copystr="' + escapeHtml(sec.extraCopyText) + '" class="px-3 py-2 rounded-xl bg-amber-100 text-amber-950 border border-amber-400 text-xs font-extrabold">' + escapeHtml(sec.extraCopyLabel) + '</button>';
+          }
+          html += '  </div>';
+          html += '</div>';
+        });
+        mount.innerHTML = html;
+
+        document.querySelectorAll(".day-filter-btn").forEach(function (btn) {
+          var active = btn.getAttribute("data-dayfilter") === state.dayFilter;
+          btn.className = active
+            ? "day-filter-btn px-3 py-1.5 rounded-full text-xs font-extrabold bg-[#3b2313] text-amber-50"
+            : "day-filter-btn px-3 py-1.5 rounded-full text-xs font-extrabold bg-[#fffcf5] text-[#4a2e16] border border-[#d6b889]";
+        });
+      }
+
+      function renderReadsAndSongs() {
+        function buildChecklistHtml(items) {
+          return items.map(function (it) {
+            var isDone = Boolean(state.readChecked[it.id]);
+            return (
+              '<div data-readid="' + escapeHtml(it.id) + '" class="read-task-item check-row ' + (isDone ? "check-done bg-emerald-50/60 border-emerald-300" : "bg-white border-[#e5cfa9]") + ' border rounded-xl p-2.5 flex items-start gap-2.5 cursor-pointer">' +
+                '<span class="w-5 h-5 mt-0.5 rounded-md border-2 flex items-center justify-center flex-shrink-0 text-xs font-black ' + (isDone ? "bg-emerald-600 border-emerald-600 text-white" : "border-[#b89768] bg-[#fffaf0] text-transparent") + '">✓</span>' +
+                '<span class="task-label text-xs sm:text-sm font-semibold leading-snug flex-1">' + escapeHtml(it.text) + '</span>' +
+              '</div>'
+            );
+          }).join("");
+        }
+
+        document.getElementById("onlineReadsMount").innerHTML = buildChecklistHtml(ONLINE_READ_STEPS);
+        document.getElementById("localReadsMount").innerHTML = buildChecklistHtml(LOCAL_READ_STEPS);
+
+        document.getElementById("songQuizMount").innerHTML = XYLOPHONE_QUIZ_SONGS.map(function (sq) {
+          var used = Boolean(state.usedSongs[sq.id]);
+          return (
+            '<div data-songid="' + escapeHtml(sq.id) + '" class="song-quiz-item check-row ' + (used ? "check-done bg-amber-50/70 border-amber-300" : "bg-white border-[#e5cfa9]") + ' border rounded-xl p-2.5 flex items-center gap-2.5 cursor-pointer">' +
+              '<span class="w-5 h-5 rounded-md border-2 flex items-center justify-center flex-shrink-0 text-xs font-black ' + (used ? "bg-amber-600 border-amber-600 text-white" : "border-[#b89768] bg-[#fffaf0] text-transparent") + '">✓</span>' +
+              '<div class="min-w-0 flex-1">' +
+                '<div class="text-[10px] font-black uppercase tracking-wide text-amber-800">' + escapeHtml(sq.decade) + '</div>' +
+                '<div class="task-label text-xs font-bold text-[#2d1a0e] truncate">' + escapeHtml(sq.title) + '</div>' +
+              '</div>' +
+            '</div>'
+          );
+        }).join("");
+      }
+
+      function renderEntries() {
+        var list = state.entries.filter(function (e) {
+          return state.entryFilter === "winners" ? Boolean(e.winner) : true;
+        });
+        document.getElementById("entriesCountLabel").textContent = "Saved Entries (" + state.entries.length + ")";
+
+        document.querySelectorAll(".entry-filter-btn").forEach(function (btn) {
+          var active = btn.getAttribute("data-entryfilter") === state.entryFilter;
+          btn.className = active
+            ? "entry-filter-btn px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-[#3b2313] text-amber-50"
+            : "entry-filter-btn px-2.5 py-1 rounded-full text-[11px] font-extrabold bg-[#fffcf5] text-[#4a2e16] border border-[#d6b889]";
+        });
+
+        var mount = document.getElementById("entriesListMount");
+        if (!list.length) {
+          mount.innerHTML = '<div class="bg-[#fffcf5] border border-dashed border-[#cbb084] rounded-2xl p-5 text-center text-xs font-semibold text-[#7c5c3e]">No entries saved yet — paste standout kid story sparks, raggedy bear details, or local school reading requests right above as comments come in!</div>';
+          return;
+        }
+
+        var kindBadges = {
+          story: "📖 Kid Story",
+          bear: "🧸 Raggedy Bear",
+          song: "🎶 Xylophone Quiz",
+          reading: "🌺 Free Reading"
+        };
+
+        mount.innerHTML = list.map(function (e) {
+          return (
+            '<div class="bg-[#fffcf5] border-2 ' + (e.winner ? "border-amber-500 bg-amber-50/40" : "border-[#dfc498]") + ' rounded-2xl p-3.5 shadow-sm space-y-1.5">' +
+              '<div class="flex items-center justify-between gap-2">' +
+                '<div class="flex items-center gap-1.5 flex-wrap">' +
+                  '<span class="px-2 py-0.5 rounded-full text-[10px] font-extrabold bg-amber-100 text-amber-950 border border-amber-300">' + escapeHtml(kindBadges[e.kind] || "Entry") + '</span>' +
+                  '<span class="text-xs font-black text-[#2d1a0e]">' + escapeHtml(e.kid || "Unnamed Entry") + '</span>' +
+                  '<span class="text-[11px] font-semibold text-[#7c5c3e]">· Week ' + escapeHtml(e.week || 1) + '</span>' +
+                '</div>' +
+                '<div class="flex items-center gap-1">' +
+                  '<button type="button" data-winentry="' + escapeHtml(e.id) + '" class="px-2 py-1 rounded-lg text-[11px] font-extrabold ' + (e.winner ? "bg-amber-500 text-white" : "bg-white border border-[#cbb084] text-[#4a2e16]") + '">' + (e.winner ? "🌟 Winner" : "☆ Pick Winner") + '</button>' +
+                  '<button type="button" data-delentry="' + escapeHtml(e.id) + '" class="px-2 py-1 rounded-lg text-[11px] font-bold text-red-700 hover:bg-red-50">✕</button>' +
+                '</div>' +
+              '</div>' +
+              (e.parent ? '<div class="text-[11px] font-bold text-emerald-900">Parent / Contact: ' + escapeHtml(e.parent) + '</div>' : '') +
+              '<p class="text-xs text-[#3b2313] leading-relaxed bg-white/80 border border-[#ead7b7] rounded-xl p-2.5">' + escapeHtml(e.spark) + '</p>' +
+            '</div>'
+          );
+        }).join("");
+      }
+
+      function renderTabs() {
+        var views = {
+          weekly: document.getElementById("viewWeekly"),
+          reads: document.getElementById("viewReads"),
+          entries: document.getElementById("viewEntries"),
+          install: document.getElementById("viewInstall")
+        };
+        Object.keys(views).forEach(function (k) {
+          views[k].classList.toggle("hidden", k !== state.activeTab);
+        });
+        document.querySelectorAll(".nav-tab-btn").forEach(function (btn) {
+          var active = btn.getAttribute("data-tab") === state.activeTab;
+          btn.className = active
+            ? "nav-tab-btn flex flex-col items-center py-1.5 rounded-xl bg-[#3b2313] text-amber-50 text-[11px] font-extrabold"
+            : "nav-tab-btn flex flex-col items-center py-1.5 rounded-xl text-[#5c3d22] text-[11px] font-extrabold";
+        });
+      }
+
+      function renderAll() {
+        renderProgress();
+        renderWeekly();
+        renderReadsAndSongs();
+        renderEntries();
+        renderTabs();
+      }
+
+      // Event Delegation & Controls
+      document.addEventListener("click", function (ev) {
+        var tabBtn = ev.target.closest(".nav-tab-btn");
+        if (tabBtn) {
+          state.activeTab = tabBtn.getAttribute("data-tab") || "weekly";
+          renderTabs();
+          return;
+        }
+
+        var dfBtn = ev.target.closest(".day-filter-btn");
+        if (dfBtn) {
+          state.dayFilter = dfBtn.getAttribute("data-dayfilter") || "all";
+          renderWeekly();
+          return;
+        }
+
+        var efBtn = ev.target.closest(".entry-filter-btn");
+        if (efBtn) {
+          state.entryFilter = efBtn.getAttribute("data-entryfilter") || "all";
+          renderEntries();
+          return;
+        }
+
+        var delCustom = ev.target.closest("[data-delcustom]");
+        if (delCustom) {
+          ev.stopPropagation();
+          var cid = delCustom.getAttribute("data-delcustom");
+          state.customTasks = state.customTasks.filter(function (c) { return c.id !== cid; });
+          delete state.checked[cid];
+          saveState();
+          renderAll();
+          showToast("Removed custom step");
+          return;
+        }
+
+        var copyAd = ev.target.closest("[data-copyad]");
+        if (copyAd) {
+          var k = copyAd.getAttribute("data-copyad");
+          if (AD_COPY[k]) copyText(AD_COPY[k], "Copied Facebook Giveaway Ad!");
+          return;
+        }
+
+        var copyStr = ev.target.closest("[data-copystr]");
+        if (copyStr) {
+          copyText(copyStr.getAttribute("data-copystr") || "", "Copied!");
+          return;
+        }
+
+        var taskRow = ev.target.closest(".weekly-task-item");
+        if (taskRow) {
+          var tid = taskRow.getAttribute("data-taskid");
+          state.checked[tid] = !state.checked[tid];
+          saveState();
+          renderProgress();
+          renderWeekly();
+          return;
+        }
+
+        var readRow = ev.target.closest(".read-task-item");
+        if (readRow) {
+          var rid = readRow.getAttribute("data-readid");
+          state.readChecked[rid] = !state.readChecked[rid];
+          saveState();
+          renderReadsAndSongs();
+          return;
+        }
+
+        var songRow = ev.target.closest(".song-quiz-item");
+        if (songRow) {
+          var sid = songRow.getAttribute("data-songid");
+          state.usedSongs[sid] = !state.usedSongs[sid];
+          saveState();
+          renderReadsAndSongs();
+          return;
+        }
+
+        var winBtn = ev.target.closest("[data-winentry]");
+        if (winBtn) {
+          var eid = winBtn.getAttribute("data-winentry");
+          state.entries.forEach(function (e) {
+            if (e.id === eid) e.winner = !e.winner;
+          });
+          saveState();
+          renderEntries();
+          return;
+        }
+
+        var delEntry = ev.target.closest("[data-delentry]");
+        if (delEntry) {
+          var deid = delEntry.getAttribute("data-delentry");
+          state.entries = state.entries.filter(function (e) { return e.id !== deid; });
+          saveState();
+          renderEntries();
+          showToast("Removed entry");
+          return;
+        }
+      });
+
+      document.getElementById("btnAddCustomTask").addEventListener("click", function () {
+        var inp = document.getElementById("customTaskInput");
+        var grp = document.getElementById("customTaskGroup").value || "mon";
+        var txt = String(inp.value || "").trim();
+        if (!txt) {
+          showToast("Type a reminder step first");
+          return;
+        }
+        state.customTasks.push({
+          id: "ct_" + Date.now().toString(36),
+          group: grp,
+          text: txt,
+          isCustom: true
+        });
+        inp.value = "";
+        saveState();
+        renderAll();
+        showToast("Added to weekly checklist!");
+      });
+
+      document.getElementById("btnCopyLiveReadPost").addEventListener("click", function () {
+        copyText(AD_COPY.liveRead, "Copied Going-Live post!");
+      });
+
+      document.getElementById("btnCopyParentPermNote").addEventListener("click", function () {
+        copyText(AD_COPY.permDm, "Copied Parent Permission DM!");
+      });
+
+      document.getElementById("btnCopyRunnerUp").addEventListener("click", function () {
+        copyText(AD_COPY.runnerUp, "Copied Runner-Up Gift Reply!");
+      });
+
+      document.getElementById("btnSaveEntry").addEventListener("click", function () {
+        var kind = document.getElementById("entryKind").value || "story";
+        var kid = String(document.getElementById("entryKid").value || "").trim();
+        var parent = String(document.getElementById("entryParent").value || "").trim();
+        var spark = String(document.getElementById("entrySpark").value || "").trim();
+        if (!spark && !kid) {
+          showToast("Enter the child's idea or detail first");
+          return;
+        }
+        state.entries.unshift({
+          id: "en_" + Date.now().toString(36),
+          week: state.weekNum,
+          kind: kind,
+          kid: kid || "Young Author",
+          parent: parent,
+          spark: spark || "(No extra notes)",
+          winner: false
+        });
+        document.getElementById("entryKid").value = "";
+        document.getElementById("entryParent").value = "";
+        document.getElementById("entrySpark").value = "";
+        saveState();
+        renderEntries();
+        showToast("Saved entry!");
+      });
+
+      document.getElementById("btnNewWeekModal").addEventListener("click", function () {
+        document.getElementById("newWeekOverlay").classList.remove("hidden");
+      });
+
+      document.getElementById("btnCancelNewWeek").addEventListener("click", function () {
+        document.getElementById("newWeekOverlay").classList.add("hidden");
+      });
+
+      document.getElementById("btnConfirmNewWeek").addEventListener("click", function () {
+        state.weekNum = (state.weekNum || 1) + 1;
+        state.checked = {};
+        state.readChecked = {};
+        saveState();
+        document.getElementById("newWeekOverlay").classList.add("hidden");
+        renderAll();
+        showToast("Week " + state.weekNum + " ready!");
+      });
+
+      document.getElementById("btnCopyLiveAppUrl").addEventListener("click", function () {
+        copyText("https://launch.cryptobotman.workers.dev/giveaways", "Copied Home-Screen URL!");
+      });
+
+      document.getElementById("btnDownloadSelfHtml").addEventListener("click", function () {
+        try {
+          var htmlSrc = "<!DOCTYPE html>\n" + document.documentElement.outerHTML;
+          var blob = new Blob([htmlSrc], { type: "text/html;charset=utf-8" });
+          var a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = "orbie-giveaways-and-reads.html";
+          document.body.appendChild(a);
+          a.click();
+          setTimeout(function () {
+            URL.revokeObjectURL(a.href);
+            document.body.removeChild(a);
+          }, 400);
+          showToast("Downloading standalone HTML app...");
+        } catch (_e) {
+          showToast("Use Share -> Save to Files on iOS");
+        }
+      });
+
+      document.getElementById("btnExportBackupJson").addEventListener("click", function () {
+        try {
+          var blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+          var a = document.createElement("a");
+          a.href = URL.createObjectURL(blob);
+          a.download = "giveaways-entries-week-" + state.weekNum + ".json";
+          document.body.appendChild(a);
+          a.click();
+          setTimeout(function () {
+            URL.revokeObjectURL(a.href);
+            document.body.removeChild(a);
+          }, 400);
+          showToast("Exported entries backup!");
+        } catch (_e) {
+          copyText(JSON.stringify(state, null, 2), "Copied backup JSON to clipboard!");
+        }
+      });
+
+      loadState();
+      renderAll();
+    })();
+  </script>
+</body>
+</html>

@@ -1,4 +1,4 @@
-const CACHE = "launch-hub-v5-5-people-activity-pin";
+const CACHE = "launch-hub-v5-6-giveaways-reads";
 const PRECACHE_ASSETS = [
   "./",
   "./index.html",
@@ -27,7 +27,7 @@ self.addEventListener("activate", (e) => {
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
   const u = e.request.url;
-  if (u.includes("/api/") || u.includes("/live-room/") || u.includes("private-price-sheet.pdf") || u.includes("beacon.js")) return;
+  if (u.includes("/api/") || u.includes("/live-room/") || u.includes("private-price-sheet.pdf") || u.includes("giveaways") || u.includes("beacon.js")) return;
 
   const isIcon = /\/(apple-touch-icon|icon-192|icon-512|favicon-32)\.png(\?|$)/i.test(u);
   if (isIcon) {
