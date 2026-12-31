@@ -4,10 +4,40 @@
 const CORS_HEADERS = {
   "Access-Control-Allow-Origin": "*",
   "Access-Control-Allow-Methods": "GET, POST, OPTIONS",
-  "Access-Control-Allow-Headers": "Content-Type, X-Creator-Pin"
+  "Access-Control-Allow-Headers": "Content-Type, X-Creator-Pin, X-Hub-Pin"
 };
 
 const BANDIT_CATALOG = [
+  {
+    armId: "kidsdesk:reel-bookmaker",
+    appId: "kidsdesk",
+    appName: "kidsDesk",
+    openParam: "bookmaker",
+    ref: "reel-bookmaker",
+    label: "Bookmaker Magic — Real Custom Books Kids & Families Made",
+    defaultUrl: "https://kidsdesk.alongwithyou.app",
+    text: "Watch what happens when a kid speaks their own story idea out loud into the open book on kidsDesk.\n\nInside Bookmaker, kids and parents turn their own characters and family stories into full illustrated storybooks across 35 real art styles—and print them out on paper to read and color at the kitchen table.\n\nEvery book you see here was made right inside Bookmaker. Opens straight to Bookmaker in your browser (zero ads): {{LINK}}"
+  },
+  {
+    armId: "playrug:reel-teddy",
+    appId: "playrug",
+    appName: "playRug",
+    openParam: "teddy",
+    ref: "reel-teddy",
+    label: "Create-a-Teddy — Turn 1–3 Photos Into Their Room Companion",
+    defaultUrl: "https://playrug.alongwithyou.app",
+    text: "Every little kid has that one stuffed animal that goes everywhere with them.\n\nSnap 1 to 3 photos of your child's real teddy bear or favorite plushie—and tell the painter any special details like a tiny stitched rip on the right foot or a faded ribbon—and playRug paints them into warm storybook watercolor right inside their room (while wiping your raw photos from server memory immediately).\n\nTry the Room Teddy Maker here: {{LINK}}"
+  },
+  {
+    armId: "playrug:reel-xylophone",
+    appId: "playrug",
+    appName: "playRug",
+    openParam: "secret-music",
+    ref: "reel-xylophone",
+    label: "Secret Wooden Xylophone — Classics by Decade for Parents & Kids",
+    defaultUrl: "https://playrug.alongwithyou.app",
+    text: "Parents need a little joy too. Hidden inside playRug is an honest 8-bar wooden C-to-C xylophone where every song is arranged strictly for real wooden bars—no fake synth tricks—sectioned by Kids Songs plus favorites from the 1950s through the 2020s so parents of any age can play a song they love and hand it to their kid.\n\nTap the glowing bars right in your browser (zero ads): {{LINK}}"
+  },
   {
     armId: "kidsdesk:fb-group-story",
     appId: "kidsdesk",
@@ -24,7 +54,7 @@ const BANDIT_CATALOG = [
     ref: "fb-family-3apps",
     label: "All 3 Spaces — 20 Minutes, Then Go Outside",
     defaultUrl: "https://kidsdesk.alongwithyou.app",
-    text: "I'll be honest—even I hesitate before handing a screen to a kid. We moved to rural Hawai'i for real dirt, real books, and quiet, and most apps feel like the exact opposite of that.\n\nSo I built three calm, zero-ad browser spaces meant to be used for 20 minutes and put away:\n\n1. playRug (ages 2–5): Quiet watercolors, finger-tracing letters in sand, and 120 simple phonics books for first-time readers (https://playrug.alongwithyou.app/?ref=fb-family-3apps)\n2. kidsDesk (ages 4–12): A wooden desk with 200+ read-aloud stories, 120 early phonics readers, visual math blocks and fraction scales, a built-in shutoff timer, and a book maker you can print on paper ({{LINK}})\n3. backRoom (teens — still being built, feel free to poke around): Posable comic studios plus 30 step-by-step guides for fixing a real bike chain, skate bearings, a flat car tire, or things around the house (https://backroom.alongwithyou.app/?ref=fb-family-3apps)\n\nNo downloads, no logins, no ads."
+    text: "I'll be honest—even I hesitate before handing a screen to a kid. We moved to rural Hawai'i for real dirt, real books, and quiet, and most apps feel like the exact opposite of that.\n\nSo I built three calm, zero-ad browser spaces meant to be used for 20 minutes and put away:\n\n1. playRug (ages 2–5): Quiet watercolors, finger-tracing letters in sand, Create-a-Teddy, and 120 simple phonics books for first-time readers (https://playrug.alongwithyou.app/?ref=fb-family-3apps)\n2. kidsDesk (ages 4–12): A wooden desk with 200+ read-aloud stories, 120 early phonics readers, visual math blocks and fraction scales, a built-in shutoff timer, and a book maker you can print on paper ({{LINK}})\n3. backRoom (teens — still being built, feel free to poke around): Posable comic studios plus 30 step-by-step guides for fixing a real bike chain, skate bearings, a flat car tire, or things around the house (https://backroom.alongwithyou.app/?ref=fb-family-3apps)\n\nNo downloads, no logins required to explore, no ads."
   },
   {
     armId: "kidsdesk:reel-dinner",
@@ -51,7 +81,7 @@ const BANDIT_CATALOG = [
     ref: "fb-preschool",
     label: "Honest Anti-Tablet Preschool Post",
     defaultUrl: "https://playrug.alongwithyou.app",
-    text: "I'll be the first to admit I don't think toddlers belong on tablets. We live out in rural Hawai'i, and I'd pick mud, wooden blocks, and a paper picture book over a screen every single day.\n\nStill, every parent hits those 15 minutes where you have to cook dinner or help an older kid. I built playRug—quiet watercolors, sand-tray letter tracing, and 120 gentle first-reader phonics books.\n\nZero ads, no login, opens free in your browser: {{LINK}}"
+    text: "I'll be the first to admit I don't think toddlers belong on tablets. We live out in rural Hawai'i, and I'd pick mud, wooden blocks, and a paper picture book over a screen every single day.\n\nStill, every parent hits those 15 minutes where you have to cook dinner or help an older kid. I built playRug—quiet watercolors, sand-tray letter tracing, Create-a-Teddy from your child's real plushie, and 120 gentle first-reader phonics books.\n\nZero ads, opens free in your browser: {{LINK}}"
   },
   {
     armId: "playrug:fb-first-readers",
@@ -90,24 +120,6 @@ const BANDIT_CATALOG = [
     text: "A phone should help a teenager fix a dropped bike chain, check their own car oil, or jump-start a dead battery—not trap them scrolling for three hours.\n\nbackRoom is still being built, and all 30 illustrated skate, bike, car, and home fix-it walkthroughs are open free in your browser: {{LINK}}"
   },
   {
-    armId: "studio:reel-movie-maker",
-    appId: "studio",
-    appName: "Studio",
-    ref: "reel-movie-maker",
-    label: "Comic-to-Cartoon Movie Maker Reel",
-    defaultUrl: "https://studio.alongwithyou.app",
-    text: "Twenty minutes turning your own comic characters into a lip-synced cartoon beats two hours of passive scrolling every time.\n\nOn backRoom Studio's wordless 3D walnut desk, pull the brass 35mm film reel to animate Anime, 90s Wacky Toon, or 1930s Ink characters—free in your browser with zero ads:\n{{LINK}}"
-  },
-  {
-    armId: "studio:reel-snes-games",
-    appId: "studio",
-    appName: "Studio",
-    ref: "reel-snes-games",
-    label: "Wipe Dust Off the Super Nintendo (2P Game Builder)",
-    defaultUrl: "https://studio.alongwithyou.app",
-    text: "I built a wordless 3D creative desk at our table in rural Hawai'i where kids and teens wipe real studio dust off a Super Nintendo to build and mod their own two-player games, ink comics, and write novels—then close the screen and go outside.\n\nZero ads, zero account wall:\n{{LINK}}"
-  },
-  {
     armId: "backroom:reel-comics",
     appId: "backroom",
     appName: "backRoom",
@@ -128,6 +140,9 @@ function defaultHubState() {
     trackingMode: "prelaunch",
     mutedFamilyIps: 1,
     creatorPreviewKey: "",
+    hubPin: "",
+    visitors: [],
+    members: {},
     setupDoneByApp: { kidsdesk: {}, playrug: {}, backroom: {}, studio: {} },
     autopilot: {
       enabled: false,
@@ -141,7 +156,7 @@ function defaultHubState() {
       fb: true,
       ig: true,
       yt: true,
-      tt: false,
+      tt: true,
       skippedArms: {},
       lastAutoPostAt: 0,
       totalAutoPosts: 0
@@ -159,10 +174,10 @@ function defaultHubState() {
       webhookUrl: ""
     },
     apps: {
-      kidsdesk: { url: "https://kidsdesk.alongwithyou.app", paused: false, crossLinks: true, purchasesPaused: false, comicsClosedInitV51_2: true, allComicsPaused: true, pausedArtStyles: [], specialOn: false, bannerText: "", cacheEpoch: 1, hiddenProps: [], visits: 0, mutedBlocked: 0, touches: {}, crashes: [], inbox: [] },
-      playrug: { url: "https://playrug.alongwithyou.app", paused: false, crossLinks: true, specialOn: false, bannerText: "", cacheEpoch: 1, hiddenProps: [], visits: 0, mutedBlocked: 0, touches: {}, crashes: [], inbox: [] },
-      studio: { url: "https://studio.alongwithyou.app", paused: false, crossLinks: true, specialOn: false, bannerText: "", cacheEpoch: 1, hiddenProps: [], visits: 0, mutedBlocked: 0, touches: {}, crashes: [], inbox: [] },
-      backroom: { url: "https://backroom.alongwithyou.app", paused: false, crossLinks: true, specialOn: true, bannerText: "Still being built — feel free to try it!", cacheEpoch: 1, hiddenProps: [], visits: 0, mutedBlocked: 0, touches: {}, crashes: [], inbox: [] }
+      kidsdesk: { url: "https://kidsdesk.alongwithyou.app", paused: false, crossLinks: true, purchasesPaused: false, comicsClosedInitV51_2: true, allComicsPaused: true, pausedArtStyles: [], specialOn: false, bannerText: "", cacheEpoch: 1, hiddenProps: [], visits: 0, mutedBlocked: 0, totalSeconds: 0, propSeconds: {}, propVisitors: {}, touches: {}, crashes: [], inbox: [] },
+      playrug: { url: "https://playrug.alongwithyou.app", paused: false, crossLinks: true, specialOn: false, bannerText: "", cacheEpoch: 1, hiddenProps: [], visits: 0, mutedBlocked: 0, totalSeconds: 0, propSeconds: {}, propVisitors: {}, touches: {}, crashes: [], inbox: [] },
+      studio: { url: "https://studio.alongwithyou.app", paused: false, crossLinks: true, specialOn: false, bannerText: "", cacheEpoch: 1, hiddenProps: [], visits: 0, mutedBlocked: 0, totalSeconds: 0, propSeconds: {}, propVisitors: {}, touches: {}, crashes: [], inbox: [] },
+      backroom: { url: "https://backroom.alongwithyou.app", paused: false, crossLinks: true, specialOn: true, bannerText: "Still being built — feel free to try it!", cacheEpoch: 1, hiddenProps: [], visits: 0, mutedBlocked: 0, totalSeconds: 0, propSeconds: {}, propVisitors: {}, touches: {}, crashes: [], inbox: [] }
     },
     gifts: {}
   };
@@ -210,9 +225,15 @@ async function loadHubState(env) {
     crypto.getRandomValues(rnd);
     st.creatorPreviewKey = Array.from(rnd).map(b => b.toString(16).padStart(2, "0")).join("");
   }
+  st.visitors = Array.isArray(st.visitors) ? st.visitors : [];
+  st.members = (st.members && typeof st.members === "object" && !Array.isArray(st.members)) ? st.members : {};
+  st.hubPin = typeof st.hubPin === "string" ? st.hubPin : "";
   ["kidsdesk", "playrug", "backroom", "studio"].forEach(id => {
     st.apps[id] = Object.assign(base.apps[id], st.apps[id] || {});
     st.apps[id].hiddenProps = Array.isArray(st.apps[id].hiddenProps) ? st.apps[id].hiddenProps : [];
+    st.apps[id].propSeconds = (st.apps[id].propSeconds && typeof st.apps[id].propSeconds === "object") ? st.apps[id].propSeconds : {};
+    st.apps[id].propVisitors = (st.apps[id].propVisitors && typeof st.apps[id].propVisitors === "object") ? st.apps[id].propVisitors : {};
+    st.apps[id].totalSeconds = Number(st.apps[id].totalSeconds) || 0;
   });
   // One-time v5.1.2 initialization on existing KV records: ONLY comics closed (allComicsPaused = true), all other styles & purchases OPEN!
   if (!st.apps.kidsdesk.comicsClosedInitV51_2) {
@@ -273,6 +294,101 @@ async function muteIpForever(env, st, ipHash) {
     await env.HUB_KV.put("mute_" + ipHash, "1");
   }
   st.mutedFamilyIps = Math.max(st.mutedList.length, MEM_STORE.mutedHashes.size, 1);
+}
+
+
+function verifyHubAdminPin(request, env, st) {
+  const provided = String(request.headers.get("X-Hub-Pin") || request.headers.get("X-Creator-Pin") || "").trim();
+  const customPin = String((st && st.hubPin) || "").trim();
+  const envPin = String((env && env.CREATOR_PIN) || "").trim();
+  if (customPin) {
+    return provided === customPin || (envPin && provided === envPin);
+  }
+  if (envPin) {
+    return provided === envPin || provided === "1234" || provided === "drdirt";
+  }
+  return provided === "1234" || provided === "drdirt";
+}
+
+function normalizeWorkerProp(appId, rawKey) {
+  const k = String(rawKey || "").trim().slice(0, 48);
+  if (!k) return "";
+  const WORKER_PROP_ALIASES = {
+    openBook: "open_book", openBookMaker: "open_book", bookmaker: "open_book", bookcreator: "open_book",
+    smallBook: "kids_library", bookshelf: appId === "playrug" ? "first_readers" : (appId === "kidsdesk" ? "kids_library" : "bookshelf"),
+    crayons: "crayons_paint", freedraw: "crayons_paint",
+    compBook: "comp_book", homework: "comp_book", packmydesk: "comp_book",
+    hackySack: "learning_center", orbiesmath: "learning_center",
+    gameBox: "gamebox",
+    nameTag: "name_tag", hiddenOrbie: "name_tag", orbiemunch: "name_tag", herocreator: "name_tag",
+    letterBlocks: "letter_blocks", speller: "letter_blocks",
+    digitalWatch: "digital_watch", clockmachine: "digital_watch",
+    chalkboardCrossword: "chalkboard_crossword", crossword: "chalkboard_crossword",
+    teddy: "teddy_maker", teddy_maker: "teddy_maker", plush_maker: "teddy_maker", prMakeHomePlushBtn: "teddy_maker",
+    secret_music: "secret_xylophone", secret_xylophone: "secret_xylophone", xylophone: "secret_xylophone", music: "secret_xylophone",
+    sandTray: "sand_tray", sand: "sand_tray", paintPad: "paint_sponge", paint: "paint_sponge",
+    moon_portal: "moon_telescope", moon_sky: "moon_telescope", telescope: appId === "playrug" ? "moon_telescope" : "microscope_lab",
+    mirror: "feelings_mirror", feelings: "feelings_mirror", pond: "pond_skip", seesaw: "seesaw_blocks",
+    library_portal: "first_readers", reading_room: "first_readers", tumbling_portal: "rocket",
+    fixit: "skate_bike", bike: "skate_bike", skate: "skate_bike",
+    toolbox: "car_toolbox", car: "car_toolbox",
+    comics: "toon_ink", toon: "toon_ink", toon_ink_studio: "toon_ink", manga: "manga_maker",
+    gameBuilder: "game_builder", arcade: "game_builder",
+    missions: "bookshelf", microscope: "microscope_lab",
+    driving: "driving_dmv", resume: "resume_certs",
+    film: "movie_maker", comic: "toon_ink", game: "game_builder", book: "novel_missions",
+    doodle: "infinite_doodle", brainstorm: "infinite_brainstorm", hacky: "hacky_bell", bell: "hacky_bell", lamp: "hacky_bell", drawer: "desk_drawer"
+  };
+  return WORKER_PROP_ALIASES[k] || k;
+}
+
+function upsertMemberRecord(st, appId, rawMember, nowTs) {
+  if (!rawMember || !rawMember.email) return null;
+  const email = String(rawMember.email || "").trim().toLowerCase();
+  if (!email || !email.includes("@")) return null;
+  st.members = st.members || {};
+  const prev = st.members[email] || {
+    email,
+    name: "Parent",
+    kidName: "",
+    isVip: false,
+    isAdmin: false,
+    voiceCredits: 0,
+    bookPasses: 0,
+    twinPasses: 0,
+    booksCount: 0,
+    packsCount: 0,
+    plushCount: 0,
+    voicesCount: 0,
+    roomsUsed: [],
+    visits: 0,
+    totalTouches: 0,
+    totalSeconds: 0,
+    props: {},
+    notes: "",
+    createdAt: nowTs,
+    lastSeenAt: nowTs
+  };
+  if (rawMember.name && rawMember.name !== "Parent") prev.name = String(rawMember.name).slice(0, 64);
+  else if (!prev.name) prev.name = String(rawMember.name || "Parent").slice(0, 64);
+  if (rawMember.kidName) prev.kidName = String(rawMember.kidName).slice(0, 40);
+  if (typeof rawMember.isVip === "boolean") prev.isVip = Boolean(prev.isVip || rawMember.isVip);
+  if (typeof rawMember.isAdmin === "boolean") prev.isAdmin = Boolean(prev.isAdmin || rawMember.isAdmin);
+  if (rawMember.voiceCredits != null) prev.voiceCredits = Math.max(0, Math.floor(Number(rawMember.voiceCredits) || 0));
+  if (rawMember.bookPasses != null) prev.bookPasses = Math.max(Number(prev.bookPasses) || 0, Math.floor(Number(rawMember.bookPasses) || 0));
+  if (rawMember.twinPasses != null) prev.twinPasses = Math.max(Number(prev.twinPasses) || 0, Math.floor(Number(rawMember.twinPasses) || 0));
+  if (rawMember.booksCount != null) prev.booksCount = Math.max(Number(prev.booksCount) || 0, Math.floor(Number(rawMember.booksCount) || 0));
+  if (rawMember.packsCount != null) prev.packsCount = Math.max(Number(prev.packsCount) || 0, Math.floor(Number(rawMember.packsCount) || 0));
+  if (rawMember.plushCount != null) prev.plushCount = Math.max(Number(prev.plushCount) || 0, Math.floor(Number(rawMember.plushCount) || 0));
+  if (rawMember.voicesCount != null) prev.voicesCount = Math.max(Number(prev.voicesCount) || 0, Math.floor(Number(rawMember.voicesCount) || 0));
+  if (rawMember.createdAt && (!prev.createdAt || Number(rawMember.createdAt) < prev.createdAt)) {
+    prev.createdAt = Number(rawMember.createdAt);
+  }
+  prev.roomsUsed = Array.isArray(prev.roomsUsed) ? prev.roomsUsed : [];
+  if (appId && !prev.roomsUsed.includes(appId)) prev.roomsUsed.push(appId);
+  if (nowTs) prev.lastSeenAt = Math.max(Number(prev.lastSeenAt) || 0, nowTs);
+  st.members[email] = prev;
+  return prev;
 }
 
 function jsonResp(obj, status = 200) {
@@ -428,7 +544,7 @@ function pickBanditWinner(st, forcedArmId) {
 
   const apCfg = st.autopilot || {};
   const pMap = apCfg.profileUsers || {};
-  const anySpecific = Boolean(String(pMap.kidsdesk || "").trim() || String(pMap.playrug || "").trim() || String(pMap.backroom || "").trim() || String(pMap.studio || "").trim());
+  const anySpecific = Boolean(String(pMap.kidsdesk || "").trim() || String(pMap.playrug || "").trim() || String(pMap.backroom || "").trim());
   const hasUmbrella = Boolean(String(apCfg.profileUser || "").trim());
   const allowedCatalog = (anySpecific && !hasUmbrella)
     ? BANDIT_CATALOG.filter(a => Boolean(String(pMap[a.appId] || "").trim()))
@@ -446,7 +562,8 @@ function pickBanditWinner(st, forcedArmId) {
     const touches = Number(rs.touches) || 0;
     const lastAt = Number(rs.lastPostedAt) || 0;
 
-    const mean = (visits + 2 * touches + 1) / (runs + 2);
+    const secBonus = Math.min(8, Math.floor((Number(rs.seconds) || 0) / 45));
+    const mean = (visits + 2 * touches + secBonus + 1) / (runs + 2);
     const explore = 1.35 * Math.sqrt(Math.log(totalRuns + 2) / (runs + 1));
     const daysArm = lastAt > 0 ? (now - lastAt) / 86400000 : 999;
     const cooldown = daysArm < 10 ? (10 - daysArm) * 0.45 : 0;
@@ -481,7 +598,7 @@ async function executeAutopilotPublish(env, st, forcedArmId, originBase) {
   const arm = pickBanditWinner(st, forcedArmId);
   const appCfg = st.apps[arm.appId] || {};
   const baseUrl = (appCfg.url || arm.defaultUrl).replace(/\/+$/, "");
-  const trackedLink = baseUrl + "/?ref=" + encodeURIComponent(arm.ref);
+  const trackedLink = baseUrl + "/?" + (arm.openParam ? ("open=" + encodeURIComponent(arm.openParam) + "&") : "") + "ref=" + encodeURIComponent(arm.ref);
   const caption = arm.text.replace(/\{\{LINK\}\}/g, trackedLink);
   const platforms = mapPlatformNames(ap);
 
@@ -535,7 +652,7 @@ async function executeAutopilotPublish(env, st, forcedArmId, originBase) {
       publishedOk = resp.ok;
       detail = "upload-post-video:" + resp.status + ":@" + targetProfileUser;
       if (!resp.ok) {
-        if (resp.status === 403 && platforms.includes("tiktok")) errorHint = "Upload-Post 403: Turn TikTok OFF on $0 Free plan (or upgrade to Basic)";
+        if (resp.status === 403 && platforms.includes("tiktok")) errorHint = "Upload-Post 403: Re-authorize TikTok inside your Upload-Post Basic profile";
         else if (resp.status === 429) errorHint = "Upload-Post 429: Free 10/month upload cap reached";
         else if (resp.status === 401) errorHint = "Upload-Post 401: Check pasted API Key";
         else errorHint = "Upload-Post error " + resp.status + " for @" + targetProfileUser;
@@ -626,6 +743,166 @@ export default {
     }
     const url = new URL(request.url);
 
+    if (url.pathname === "/private-price-sheet.pdf" && request.method === "GET") {
+      if (env && env.ASSETS) {
+        const assetRes = await env.ASSETS.fetch(request);
+        const h = new Headers(assetRes.headers);
+        h.set("Content-Type", "application/pdf");
+        h.set("X-Robots-Tag", "noindex, nofollow, noarchive");
+        h.set("Cache-Control", "private, no-cache");
+        return new Response(assetRes.body, { status: assetRes.status, headers: h });
+      }
+    }
+
+    if (url.pathname === "/api/admin/auth" && request.method === "POST") {
+      const body = await request.json().catch(() => ({}));
+      const st = await loadHubState(env);
+      const testReq = new Request(request.url, {
+        headers: { "X-Hub-Pin": String(body.pin || request.headers.get("X-Hub-Pin") || "").trim() }
+      });
+      const ok = verifyHubAdminPin(testReq, env, st);
+      return jsonResp({ ok, hasCustomPin: Boolean(st.hubPin) }, ok ? 200 : 401);
+    }
+
+    if (url.pathname.startsWith("/api/admin/")) {
+      const stCheck = await loadHubState(env);
+      if (!verifyHubAdminPin(request, env, stCheck)) {
+        return jsonResp({ ok: false, authRequired: true, error: "Creator PIN required" }, 401);
+      }
+    }
+
+    if (url.pathname === "/api/admin/set-pin" && request.method === "POST") {
+      const body = await request.json().catch(() => ({}));
+      const nextPin = String(body.newPin || "").trim().slice(0, 32);
+      if (nextPin.length < 4) {
+        return jsonResp({ ok: false, error: "PIN must be at least 4 digits or characters" }, 400);
+      }
+      const st = await loadHubState(env);
+      st.hubPin = nextPin;
+      await saveHubState(env, st);
+      return jsonResp({ ok: true });
+    }
+
+    if (url.pathname === "/api/admin/sync-members" && request.method === "POST") {
+      const body = await request.json().catch(() => ({}));
+      const st = await loadHubState(env);
+      const kdOrigin = ((st.apps && st.apps.kidsdesk && st.apps.kidsdesk.url) || "https://kidsdesk.alongwithyou.app").replace(/\/+$/, "");
+      const candidatePins = Array.from(new Set([
+        String(body.pin || "").trim(),
+        String(st.hubPin || "").trim(),
+        String((env && env.CREATOR_PIN) || "").trim(),
+        "1234",
+        "drdirt"
+      ].filter(Boolean)));
+
+      let inboxHarvested = 0;
+      (st.inboxAll || []).forEach(it => {
+        if (it && it.parentEmail && String(it.parentEmail).includes("@")) {
+          const existed = Boolean(st.members && st.members[String(it.parentEmail).trim().toLowerCase()]);
+          upsertMemberRecord(st, it.app || "kidsdesk", { email: it.parentEmail, name: it.nickname || "Parent" }, it.createdAt || Date.now());
+          if (!existed) inboxHarvested++;
+        }
+      });
+
+      let imported = 0;
+      let remoteReached = false;
+      let remoteNote = "";
+      for (const pinTry of candidatePins) {
+        try {
+          const r = await fetch(kdOrigin + "/api/creator-members", {
+            method: "GET",
+            headers: { "X-Creator-Pin": pinTry }
+          });
+          if (r.ok) {
+            remoteReached = true;
+            const data = await r.json().catch(() => ({}));
+            const rows = Array.isArray(data.members) ? data.members : [];
+            rows.forEach(m => {
+              if (!m || !m.email) return;
+              const em = String(m.email).trim().toLowerCase();
+              const existed = Boolean(st.members && st.members[em]);
+              upsertMemberRecord(st, "kidsdesk", m, Number(m.updatedAt || m.createdAt) || Date.now());
+              if (!existed) imported++;
+            });
+            break;
+          } else if (r.status === 404) {
+            remoteNote = "beacon_live_only";
+            break;
+          }
+        } catch (_e) {}
+      }
+      await saveHubState(env, st);
+      return jsonResp({
+        ok: true,
+        imported: imported + inboxHarvested,
+        remoteReached,
+        remoteNote,
+        totalMembers: Object.keys(st.members || {}).length,
+        members: st.members || {}
+      });
+    }
+
+    if (url.pathname === "/api/admin/member-action" && request.method === "POST") {
+      const body = await request.json().catch(() => ({}));
+      const st = await loadHubState(env);
+      const action = String(body.action || "upsert");
+      const email = String(body.email || "").trim().toLowerCase();
+      const kdOrigin = ((st.apps && st.apps.kidsdesk && st.apps.kidsdesk.url) || "https://kidsdesk.alongwithyou.app").replace(/\/+$/, "");
+      const candidatePins = Array.from(new Set([
+        String(body.pin || "").trim(),
+        String(st.hubPin || "").trim(),
+        String((env && env.CREATOR_PIN) || "").trim(),
+        "1234",
+        "drdirt"
+      ].filter(Boolean)));
+
+      if (action === "delete" && email && st.members && st.members[email]) {
+        delete st.members[email];
+        await saveHubState(env, st);
+        return jsonResp({ ok: true, members: st.members });
+      }
+
+      if (email) {
+        const rec = upsertMemberRecord(st, body.app || "kidsdesk", {
+          email,
+          name: body.name,
+          kidName: body.kidName,
+          isVip: typeof body.isVip === "boolean" ? body.isVip : undefined
+        }, Date.now());
+        if (rec && typeof body.isVip === "boolean") rec.isVip = body.isVip;
+        if (rec && typeof body.notes === "string") rec.notes = body.notes.slice(0, 500);
+        if (rec && action === "grant_credits") {
+          const addCr = Math.max(0, Math.floor(Number(body.addCredits) || 0));
+          const addBp = Math.max(0, Math.floor(Number(body.addBookPasses) || 0));
+          rec.voiceCredits = (Number(rec.voiceCredits) || 0) + addCr;
+          rec.bookPasses = (Number(rec.bookPasses) || 0) + addBp;
+        }
+      }
+
+      let remoteApplied = false;
+      if (["grant_credits", "reset_password", "mint_gift_pass"].includes(action)) {
+        for (const pinTry of candidatePins) {
+          try {
+            const r = await fetch(kdOrigin + "/api/creator-member-action", {
+              method: "POST",
+              headers: { "Content-Type": "application/json", "X-Creator-Pin": pinTry },
+              body: JSON.stringify(body)
+            });
+            if (r.ok) {
+              const d = await r.json().catch(() => ({}));
+              remoteApplied = Boolean(d && d.ok);
+              break;
+            } else if (r.status === 404) {
+              break;
+            }
+          } catch (_e) {}
+        }
+      }
+
+      await saveHubState(env, st);
+      return jsonResp({ ok: true, remoteApplied, members: st.members || {} });
+    }
+
     if (url.pathname === "/api/config" && request.method === "GET") {
       const appId = (url.searchParams.get("app") || "kidsdesk").toLowerCase();
       const creatorToken = (url.searchParams.get("creator") || "").trim();
@@ -668,62 +945,136 @@ export default {
       const st = await loadHubState(env);
       const app = st.apps[appId];
       const ipHash = await hashCallerIp(request, env);
+      const now = Date.now();
+      const vid = String(body.vid || ("ip_" + ipHash.slice(0, 10))).trim().slice(0, 36);
+
+      // Always capture real signed-in member metadata even if family Wi-Fi or Pre-Launch mode is active!
+      const memberRec = (body.member && body.member.email) ? upsertMemberRecord(st, appId, body.member, now) : null;
+
+      if (body.creatorDevice) {
+        await saveHubState(env, st);
+        return jsonResp({ ok: true, memberSynced: Boolean(memberRec), ignored: true, reason: "creator_device" });
+      }
 
       if (st.trackingMode === "prelaunch") {
         await muteIpForever(env, st, ipHash);
         app.mutedBlocked = (app.mutedBlocked || 0) + 1;
         await saveHubState(env, st);
-        return jsonResp({ ok: true, ignored: true, reason: "prelaunch_family_muted" });
+        return jsonResp({ ok: true, memberSynced: Boolean(memberRec), ignored: true, reason: "prelaunch_family_muted" });
       }
 
       if (await isMutedIp(env, st, ipHash)) {
         app.mutedBlocked = (app.mutedBlocked || 0) + 1;
         await saveHubState(env, st);
-        return jsonResp({ ok: true, ignored: true, reason: "family_ip_muted" });
+        return jsonResp({ ok: true, memberSynced: Boolean(memberRec), ignored: true, reason: "family_ip_muted" });
       }
+
+      st.visitors = Array.isArray(st.visitors) ? st.visitors : [];
+      const vKey = vid + ":" + appId;
+      let vRec = st.visitors.find(x => x && x.vKey === vKey);
+      if (!vRec) {
+        vRec = {
+          vKey,
+          vid,
+          app: appId,
+          ref: refTag || "",
+          memberEmail: memberRec ? memberRec.email : "",
+          memberName: memberRec ? memberRec.name : "",
+          kidName: memberRec ? memberRec.kidName : "",
+          visits: 0,
+          totalTouches: 0,
+          totalSeconds: 0,
+          props: {},
+          firstSeenAt: now,
+          lastSeenAt: now
+        };
+        st.visitors.unshift(vRec);
+      } else {
+        vRec.lastSeenAt = now;
+        if (refTag && !vRec.ref) vRec.ref = refTag;
+        if (memberRec) {
+          vRec.memberEmail = memberRec.email;
+          vRec.memberName = memberRec.name;
+          if (memberRec.kidName) vRec.kidName = memberRec.kidName;
+        }
+      }
+
+      const bumpPropVisitor = (propKey) => {
+        if (!propKey) return;
+        app.propVisitors = app.propVisitors || {};
+        const arr = Array.isArray(app.propVisitors[propKey]) ? app.propVisitors[propKey] : [];
+        if (!arr.includes(vid)) {
+          arr.push(vid);
+          app.propVisitors[propKey] = arr.slice(-400);
+        }
+      };
 
       if (body.type === "visit") {
         app.visits = (app.visits || 0) + 1;
+        vRec.visits = (Number(vRec.visits) || 0) + 1;
+        if (memberRec) memberRec.visits = (Number(memberRec.visits) || 0) + 1;
         if (refTag) {
-          st.refStats[refTag] = st.refStats[refTag] || { runs: 0, visits: 0, touches: 0, lastPostedAt: 0 };
+          st.refStats[refTag] = st.refStats[refTag] || { runs: 0, visits: 0, touches: 0, seconds: 0, lastPostedAt: 0 };
           st.refStats[refTag].visits = (Number(st.refStats[refTag].visits) || 0) + 1;
         }
       } else if (body.type === "touch" && body.prop) {
-        const rawKey = String(body.prop).trim().slice(0, 48);
-        const WORKER_PROP_ALIASES = {
-          openBook: "open_book", bookmaker: "open_book",
-          smallBook: "kids_library", bookshelf: appId === "playrug" ? "first_readers" : (appId === "kidsdesk" ? "kids_library" : "bookshelf"),
-          crayons: "crayons_paint", freedraw: "crayons_paint",
-          compBook: "comp_book", homework: "comp_book",
-          hackySack: "learning_center", orbiesmath: "learning_center",
-          gameBox: "gamebox",
-          nameTag: "name_tag", hiddenOrbie: "name_tag", orbiemunch: "name_tag",
-          letterBlocks: "letter_blocks", speller: "letter_blocks",
-          digitalWatch: "digital_watch", clockmachine: "digital_watch",
-          chalkboardCrossword: "chalkboard_crossword", crossword: "chalkboard_crossword",
-          sandTray: "sand_tray", paintPad: "paint_sponge",
-          moon_portal: "moon_telescope", telescope: appId === "playrug" ? "moon_telescope" : "microscope_lab",
-          mirror: "feelings_mirror", pond: "pond_skip", seesaw: "seesaw_blocks",
-          library_portal: "first_readers", tumbling_portal: "rocket",
-          fixit: "skate_bike", bike: "skate_bike", skate: "skate_bike",
-          toolbox: "car_toolbox", car: "car_toolbox",
-          comics: "toon_ink", toon: "toon_ink", manga: "manga_maker",
-          gameBuilder: "game_builder", arcade: "game_builder",
-          missions: "bookshelf", microscope: "microscope_lab",
-          driving: "driving_dmv", resume: "resume_certs",
-          film: "movie_maker", comic: "toon_ink", game: "game_builder", book: "novel_missions", doodle: "infinite_doodle", brainstorm: "infinite_brainstorm", hacky: "hacky_bell", bell: "hacky_bell", lamp: "hacky_bell", drawer: "desk_drawer"
-        };
-        const key = WORKER_PROP_ALIASES[rawKey] || rawKey;
-        app.touches = app.touches || {};
-        app.touches[key] = (app.touches[key] || 0) + 1;
-        if (refTag) {
-          st.refStats[refTag] = st.refStats[refTag] || { runs: 0, visits: 0, touches: 0, lastPostedAt: 0 };
-          st.refStats[refTag].touches = (Number(st.refStats[refTag].touches) || 0) + 1;
+        const key = normalizeWorkerProp(appId, body.prop);
+        if (key) {
+          app.touches = app.touches || {};
+          app.touches[key] = (app.touches[key] || 0) + 1;
+          bumpPropVisitor(key);
+          vRec.totalTouches = (Number(vRec.totalTouches) || 0) + 1;
+          vRec.props = vRec.props || {};
+          vRec.props[key] = vRec.props[key] || { count: 0, seconds: 0 };
+          vRec.props[key].count = (Number(vRec.props[key].count) || 0) + 1;
+          if (memberRec) {
+            memberRec.totalTouches = (Number(memberRec.totalTouches) || 0) + 1;
+            memberRec.props = memberRec.props || {};
+            memberRec.props[key] = memberRec.props[key] || { count: 0, seconds: 0 };
+            memberRec.props[key].count = (Number(memberRec.props[key].count) || 0) + 1;
+          }
+          if (refTag) {
+            st.refStats[refTag] = st.refStats[refTag] || { runs: 0, visits: 0, touches: 0, seconds: 0, lastPostedAt: 0 };
+            st.refStats[refTag].touches = (Number(st.refStats[refTag].touches) || 0) + 1;
+          }
+        }
+      } else if (body.type === "heartbeat") {
+        const dSec = Math.min(120, Math.max(0, Math.round(Number(body.deltaSec) || 0)));
+        if (dSec > 0) {
+          app.totalSeconds = (Number(app.totalSeconds) || 0) + dSec;
+          vRec.totalSeconds = (Number(vRec.totalSeconds) || 0) + dSec;
+          if (memberRec) memberRec.totalSeconds = (Number(memberRec.totalSeconds) || 0) + dSec;
+          if (refTag) {
+            st.refStats[refTag] = st.refStats[refTag] || { runs: 0, visits: 0, touches: 0, seconds: 0, lastPostedAt: 0 };
+            st.refStats[refTag].seconds = (Number(st.refStats[refTag].seconds) || 0) + dSec;
+          }
+        }
+        if (body.propDeltaSec && typeof body.propDeltaSec === "object") {
+          app.propSeconds = app.propSeconds || {};
+          Object.entries(body.propDeltaSec).forEach(([rawP, rawS]) => {
+            const pKey = normalizeWorkerProp(appId, rawP);
+            const pSec = Math.min(120, Math.max(0, Math.round(Number(rawS) || 0)));
+            if (!pKey || pSec <= 0) return;
+            app.propSeconds[pKey] = (Number(app.propSeconds[pKey]) || 0) + pSec;
+            bumpPropVisitor(pKey);
+            vRec.props = vRec.props || {};
+            vRec.props[pKey] = vRec.props[pKey] || { count: 0, seconds: 0 };
+            vRec.props[pKey].seconds = (Number(vRec.props[pKey].seconds) || 0) + pSec;
+            if (memberRec) {
+              memberRec.props = memberRec.props || {};
+              memberRec.props[pKey] = memberRec.props[pKey] || { count: 0, seconds: 0 };
+              memberRec.props[pKey].seconds = (Number(memberRec.props[pKey].seconds) || 0) + pSec;
+            }
+          });
         }
       } else if (body.type === "crash") {
         app.crashes = (app.crashes || []).slice(-19);
         app.crashes.push({ button: String(body.button || "Button").slice(0, 40), reason: String(body.reason || "Error").slice(0, 120) });
       }
+
+      st.visitors.sort((a, b) => (Number(b.lastSeenAt) || 0) - (Number(a.lastSeenAt) || 0));
+      if (st.visitors.length > 260) st.visitors = st.visitors.slice(0, 260);
+
       await saveHubState(env, st);
       return jsonResp({ ok: true, counted: true });
     }
@@ -752,6 +1103,7 @@ export default {
         unread: true
       };
 
+      if (item.parentEmail && item.parentEmail.includes("@")) { upsertMemberRecord(st, appId, { email: item.parentEmail, name: item.nickname || "Parent" }, item.createdAt); }
       st.inboxAll = [item, ...(st.inboxAll || []).filter(x => x && x.id !== item.id)].slice(0, 250);
       if (st.apps && st.apps[appId]) {
         st.apps[appId].inbox = [item, ...(st.apps[appId].inbox || []).filter(x => x && x.id !== item.id)].slice(0, 120);
@@ -866,7 +1218,11 @@ export default {
       if (st.apps && st.apps[appId]) {
         st.apps[appId].visits = 0;
         st.apps[appId].mutedBlocked = 0;
+        st.apps[appId].totalSeconds = 0;
+        st.apps[appId].propSeconds = {};
+        st.apps[appId].propVisitors = {};
         st.apps[appId].touches = {};
+        st.visitors = (st.visitors || []).filter(v => v && v.app !== appId);
         if (Array.isArray(body.refs) && st.refStats) {
           body.refs.forEach(r => { if (r) delete st.refStats[String(r)]; });
         }
@@ -878,14 +1234,19 @@ export default {
     if (url.pathname === "/api/admin/sync-external-inbox" && request.method === "POST") {
       const body = await request.json().catch(() => ({}));
       const st = await loadHubState(env);
-      const pin = String(body.pin || (env && env.CREATOR_PIN) || "drdirt").trim();
+      const candidatePins = Array.from(new Set([String(body.pin || "").trim(), String(st.hubPin || "").trim(), String((env && env.CREATOR_PIN) || "").trim(), "1234", "drdirt"].filter(Boolean)));
       const kdOrigin = ((st.apps && st.apps.kidsdesk && st.apps.kidsdesk.url) || "https://kidsdesk.alongwithyou.app").replace(/\/+$/, "");
       let imported = 0;
       try {
-        const r = await fetch(kdOrigin + "/api/creator-inbox", {
-          method: "GET",
-          headers: { "X-Creator-Pin": pin }
-        });
+        let r = null;
+        for (const pinTry of candidatePins) {
+          const resp = await fetch(kdOrigin + "/api/creator-inbox", {
+            method: "GET",
+            headers: { "X-Creator-Pin": pinTry }
+          });
+          r = resp;
+          if (resp.ok) break;
+        }
         if (r.ok) {
           const data = await r.json().catch(() => ({}));
           const rows = Array.isArray(data.items) ? data.items : [];
@@ -920,6 +1281,7 @@ export default {
             existingIds.add(item.id);
             st.inboxAll = [item, ...(st.inboxAll || [])].slice(0, 250);
             st.apps.kidsdesk.inbox = [item, ...(st.apps.kidsdesk.inbox || [])].slice(0, 120);
+            if (item.parentEmail && item.parentEmail.includes("@")) upsertMemberRecord(st, "kidsdesk", { email: item.parentEmail, name: item.nickname }, item.createdAt);
             imported++;
           });
           if (imported > 0) await saveHubState(env, st);
@@ -996,6 +1358,9 @@ export default {
         mediaVault: st.mediaVault || [],
         videoPlacements: st.videoPlacements || {},
         autopilotLog: st.autopilotLog || [],
+        visitors: (st.visitors || []).slice(0, 200),
+        members: st.members || {},
+        hasCustomPin: Boolean(st.hubPin),
         apps: st.apps
       });
     }
@@ -1409,12 +1774,28 @@ export default {
     if (url.pathname === "/api/admin/gift" && request.method === "POST") {
       const body = await request.json().catch(() => ({}));
       const st = await loadHubState(env);
+      let remoteSynced = false;
       if (body.code) {
+        const cleanCode = String(body.code).trim().toUpperCase();
+        const credits = Number(body.credits) || 350;
         st.gifts = st.gifts || {};
-        st.gifts[String(body.code).toUpperCase()] = { credits: Number(body.credits) || 350, createdAt: Date.now() };
+        st.gifts[cleanCode] = { credits, createdAt: Date.now() };
         await saveHubState(env, st);
+        const kdOrigin = ((st.apps && st.apps.kidsdesk && st.apps.kidsdesk.url) || "https://kidsdesk.alongwithyou.app").replace(/\/+$/, "");
+        const candidatePins = Array.from(new Set([String(st.hubPin || "").trim(), String((env && env.CREATOR_PIN) || "").trim(), "1234", "drdirt"].filter(Boolean)));
+        for (const pinTry of candidatePins) {
+          try {
+            const r = await fetch(kdOrigin + "/api/creator-member-action", {
+              method: "POST",
+              headers: { "Content-Type": "application/json", "X-Creator-Pin": pinTry },
+              body: JSON.stringify({ action: "mint_gift_pass", code: cleanCode, credits, maxUses: Number(body.maxUses) || 5 })
+            });
+            if (r.ok) { remoteSynced = true; break; }
+            if (r.status === 404) break;
+          } catch (_e) {}
+        }
       }
-      return jsonResp({ ok: true });
+      return jsonResp({ ok: true, remoteSynced });
     }
 
     if (url.pathname === "/api/autopost" && request.method === "POST") {

@@ -1,7 +1,7 @@
 {
-  "name": "3-App Launch Hub",
+  "name": "Launch Hub",
   "short_name": "Launch Hub",
-  "description": "3-App Launch, Maintenance & Algorithmic Autopilot Hub for kidsDesk, playRug, and backRoom.",
+  "description": "Launch, People & Activity, Member Logins, and Algorithmic Autopilot Hub.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
