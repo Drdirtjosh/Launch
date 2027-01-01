@@ -2120,7 +2120,7 @@ export default {
     }
 
     // Transparent R2 media & TTS proxy for live kidsDesk assets inside /live-room/kidsdesk/
-    if (url.pathname.startsWith("/api/kids/") || url.pathname.startsWith("/api/book-art") || url.pathname.startsWith("/api/classic-book") || url.pathname === "/api/free-tts" || url.pathname === "/api/tts") {
+    if (url.pathname.startsWith("/api/kids/") || url.pathname.startsWith("/api/book-art") || url.pathname.startsWith("/api/classic-book") || url.pathname.startsWith("/api/storybook-plates") || url.pathname.startsWith("/api/withyou-book-plates") || url.pathname === "/api/free-tts" || url.pathname === "/api/tts" || url.pathname === "/api/luna-tts") {
       const kdInit = {
         method: request.method,
         headers: new Headers(request.headers),
@@ -2169,18 +2169,174 @@ export default {
 (function(){
   var PFX = ${JSON.stringify(proxyPrefix)};
   var APP_ID = ${JSON.stringify(appId)};
+  window.__HUB_EMBEDDED_LIVE_ROOM__ = true;
   try { Object.defineProperty(navigator, "serviceWorker", { value: undefined }); } catch(_e) {}
   if (location.search && location.search.indexOf("videostudio=1") !== -1) {
     window.__KD_VIDEO_STUDIO_EMBED__ = true;
     window.__KD_QUIET_OLDER_MODE__ = true;
     window.__KD_TOUR_ACTIVE__ = true;
+    window.__kdIsBookmakerStylePausedByLaunch = function() { return false; };
+    window.__kdIsAllComicsPausedByLaunch = function() { return false; };
+
+    // Seed clean demo state + vibrant Talk-About keepsake cards so Parent Tools never shows "No moments yet today."!
     try {
       localStorage.removeItem("kd_bedtime_state_v1");
       localStorage.removeItem("kd_daytime_session_timer_v1");
       localStorage.setItem("kd_first_age_picked_v1", "1");
+      localStorage.setItem("kd_age_btn_pushed_v218", "1");
+      localStorage.setItem("kidsdesk_mic_prompted_once_v1", "1");
       localStorage.setItem("kd_guided_tour_seen_v1", "1");
       localStorage.setItem("pr_first_tour_seen_v1", "1");
+      localStorage.setItem("pr_startup_perm_asked_v1", "1");
+
+      if (APP_ID === "kidsdesk") {
+        var makeDemoCardUri = function(kind) {
+          var cv = document.createElement("canvas");
+          cv.width = 320; cv.height = 180;
+          var c = cv.getContext("2d");
+          if (!c) return "";
+          if (kind === "rocket") {
+            var g = c.createLinearGradient(0, 0, 0, 180);
+            g.addColorStop(0, "#1e3a8a"); g.addColorStop(1, "#0f172a");
+            c.fillStyle = g; c.fillRect(0, 0, 320, 180);
+            c.fillStyle = "#fef08a";
+            [[38,34,2.4],[92,22,1.8],[254,30,2.6],[286,74,2.0],[64,126,2.1],[232,140,1.9]].forEach(function(s){
+              c.beginPath(); c.arc(s[0], s[1], s[2], 0, Math.PI * 2); c.fill();
+            });
+            c.fillStyle = "#fde68a"; c.beginPath(); c.arc(258, 48, 24, 0, Math.PI * 2); c.fill();
+            c.fillStyle = "#f97316"; c.beginPath(); c.moveTo(160, 132); c.lineTo(142, 166); c.lineTo(178, 166); c.closePath(); c.fill();
+            c.fillStyle = "#facc15"; c.beginPath(); c.moveTo(160, 134); c.lineTo(149, 158); c.lineTo(171, 158); c.closePath(); c.fill();
+            c.fillStyle = "#ef4444"; c.beginPath(); c.moveTo(136, 114); c.lineTo(114, 138); c.lineTo(138, 134); c.closePath(); c.fill();
+            c.beginPath(); c.moveTo(184, 114); c.lineTo(206, 138); c.lineTo(182, 134); c.closePath(); c.fill();
+            c.fillStyle = "#f8fafc"; c.strokeStyle = "#1e293b"; c.lineWidth = 3;
+            c.beginPath(); c.ellipse(160, 88, 24, 48, 0, 0, Math.PI * 2); c.fill(); c.stroke();
+            c.fillStyle = "#ef4444"; c.beginPath(); c.moveTo(160, 32); c.quadraticCurveTo(178, 52, 180, 62); c.lineTo(140, 62); c.quadraticCurveTo(142, 52, 160, 32); c.fill();
+            c.fillStyle = "#38bdf8"; c.beginPath(); c.arc(160, 84, 11, 0, Math.PI * 2); c.fill(); c.stroke();
+          } else {
+            c.fillStyle = "#fffbeb"; c.fillRect(0, 0, 320, 180);
+            var hex = function(cx, cy, r, fill) {
+              c.beginPath();
+              for (var a = 0; a < 6; a++) {
+                var th = (Math.PI / 3) * a - Math.PI / 6;
+                var px = cx + Math.cos(th) * r, py = cy + Math.sin(th) * r;
+                if (a === 0) c.moveTo(px, py); else c.lineTo(px, py);
+              }
+              c.closePath(); c.fillStyle = fill; c.fill(); c.strokeStyle = "#b45309"; c.lineWidth = 2.6; c.stroke();
+            };
+            [[116,74,"#fde68a"],[158,74,"#fcd34d"],[200,74,"#fde68a"],[137,110,"#fbbf24"],[179,110,"#fde68a"]].forEach(function(h){ hex(h[0], h[1], 23, h[2]); });
+            c.fillStyle = "#facc15"; c.strokeStyle = "#1c1917"; c.lineWidth = 2.5;
+            c.beginPath(); c.ellipse(76, 62, 18, 13, -0.2, 0, Math.PI * 2); c.fill(); c.stroke();
+            c.fillStyle = "#e0f2fe"; c.beginPath(); c.ellipse(72, 47, 10, 7, -0.5, 0, Math.PI * 2); c.fill();
+          }
+          return cv.toDataURL("image/png");
+        };
+        var nowTs = Date.now();
+        var demoPortfolio = [
+          {
+            id: "pf_demo_cottage_v593",
+            kind: "painting",
+            title: "Maya's Stone Waterwheel Cottage \u2022 Zoom-In Paint",
+            createdAt: nowTs - 180000,
+            imageDataUrl: "/api/kids/r2-media/core-art/fv-scene-bakery-s4_waterwheel_mill_bridge.webp",
+            dinnerPrompts: [
+              "Ask Maya how she used Paint's magnifying zoom to color the waterwheel spokes and stone bridge!",
+              "Ask who lives inside the mossy cottage beside the rushing brook."
+            ]
+          },
+          {
+            id: "pf_demo_soil_v593",
+            kind: "wonder_study",
+            title: "The Living Soil Seed \u2022 Story & Wonder Study",
+            createdAt: nowTs - 540000,
+            imageDataUrl: "/api/kids/r2-media/core-art/living-soil-seed-01.webp",
+            dinnerPrompts: [
+              "Ask how underground roots and earthworms team up inside healthy garden soil!",
+              "Ask what tiny sprouting seed woke up first beneath the garden mulch."
+            ]
+          }
+        ];
+        localStorage.setItem("kd_connected_portfolio_v193", JSON.stringify(demoPortfolio));
+      }
+      if (APP_ID === "playrug") {
+        var makePrCard = function(kind) {
+          var cv = document.createElement("canvas");
+          cv.width = 320; cv.height = 200;
+          var c = cv.getContext("2d");
+          if (!c) return "";
+          c.fillStyle = kind === "sand" ? "#fef3c7" : "#ecfdf5";
+          c.fillRect(0, 0, 320, 200);
+          var cols = ["#ef4444", "#f97316", "#facc15", "#22c55e", "#38bdf8", "#8b5cf6"];
+          for (var ri = 0; ri < cols.length; ri++) {
+            c.beginPath();
+            c.strokeStyle = cols[ri];
+            c.lineWidth = 9;
+            c.arc(160, 152, 92 - ri * 10, Math.PI, 0);
+            c.stroke();
+          }
+          c.fillStyle = "#fde047"; c.beginPath(); c.arc(266, 44, 22, 0, Math.PI * 2); c.fill();
+          return cv.toDataURL("image/png");
+        };
+        var prThumb = makePrCard("sand");
+        var prNow = Date.now();
+        var prStudioDemo = {
+          paintings: [{ id: "p_demo_1", dataUrl: prThumb, title: "Maya's Sunny Rainbow", ts: prNow - 240000 }],
+          moments: [
+            {
+              id: "m_demo_paint",
+              kind: "painting",
+              title: "Maya Painted a Sunny Rainbow!",
+              thumb: prThumb,
+              emoji: "\uD83C\uDFA8",
+              q1: "Ask which rainbow stripe Maya mixed first on her easel!",
+              q2: "Ask who is playing underneath her golden sun today.",
+              gameId: "easel_paint",
+              ts: prNow - 210000
+            },
+            {
+              id: "m_demo_book",
+              kind: "book_read",
+              title: "Maya Read 'Sam and the Cat'!",
+              thumb: prThumb,
+              emoji: "\uD83D\uDCD6",
+              q1: "Ask what funny thing Sam and the Cat did on the mat!",
+              q2: "Ask Maya to sound out C-A-T for you at dinner.",
+              gameId: "first_readers",
+              ts: prNow - 480000
+            }
+          ],
+          placements: {}
+        };
+        localStorage.setItem("playRug_studio_v1", JSON.stringify(prStudioDemo));
+      }
     } catch(_e) {}
+
+    // Force every dynamically inserted <img> inside CSS-scaled HD stage to decode eagerly!
+    try {
+      var forceEagerImg = function(node) {
+        if (!node) return;
+        if (node.tagName === "IMG") {
+          node.loading = "eager";
+          node.decoding = "sync";
+          if (node.getAttribute("loading") === "lazy") node.setAttribute("loading", "eager");
+        }
+        if (node.querySelectorAll) {
+          var imgs = node.querySelectorAll("img");
+          for (var ii = 0; ii < imgs.length; ii++) {
+            imgs[ii].loading = "eager";
+            imgs[ii].decoding = "sync";
+            if (imgs[ii].getAttribute("loading") === "lazy") imgs[ii].setAttribute("loading", "eager");
+          }
+        }
+      };
+      var imgMo = new MutationObserver(function(muts) {
+        for (var mi = 0; mi < muts.length; mi++) {
+          var added = muts[mi].addedNodes;
+          for (var ai = 0; ai < added.length; ai++) forceEagerImg(added[ai]);
+        }
+      });
+      imgMo.observe(document.documentElement, { childList: true, subtree: true });
+    } catch(_ime) {}
+
     try {
       if (HTMLElement && HTMLElement.prototype) {
         var origFocus = HTMLElement.prototype.focus;
@@ -2196,12 +2352,16 @@ export default {
       speaking: false,
       jaw: 0,
       round: 0,
-      pos: { xPct: 85, yPct: 82, scale: 0.88 },
+      pos: { xPct: 84, yPct: 80, scale: 0.84 },
       rafStarted: false,
-      subTimers: []
+      assetsReady: false,
+      subTimers: [],
+      brPanRaf: 0,
+      paintRocketDrawn: false
     };
     function clearSubTimers() {
       while (dirState.subTimers.length) clearTimeout(dirState.subTimers.pop());
+      if (dirState.brPanRaf) { cancelAnimationFrame(dirState.brPanRaf); dirState.brPanRaf = 0; }
     }
     function scheduleSub(fn, ms) {
       dirState.subTimers.push(setTimeout(function() { try { fn(); } catch(_e) {} }, ms));
@@ -2218,23 +2378,31 @@ export default {
       if (!el || !el.style) return;
       var prevOut = el.style.outline;
       var prevOff = el.style.outlineOffset;
-      el.style.outline = "3px solid #f59e0b";
+      el.style.outline = "3.5px solid #f59e0b";
       el.style.outlineOffset = "2px";
       scheduleSub(function() {
         try { el.style.outline = prevOut || ""; el.style.outlineOffset = prevOff || ""; } catch(_e) {}
-      }, 2100);
+      }, 2200);
     }
     function applyHostPosition() {
       var host = document.getElementById("orbieTourPresenterBar");
       if (!host) return;
+      if (document.body && host.parentNode !== document.body) {
+        try { document.body.appendChild(host); } catch(_ap) {}
+      }
       host.classList.remove("hidden");
       var ctrls = host.querySelector(".orbie-tour-host-controls");
       if (ctrls) ctrls.style.display = "none";
-      var p = dirState.pos || { xPct: 85, yPct: 82, scale: 0.88 };
-      var sc = Math.max(0.60, Math.min(1.30, Number(p.scale) || 0.88));
-      var xp = (typeof p.xPct === "number") ? p.xPct : 85;
-      var yp = (typeof p.yPct === "number") ? p.yPct : 82;
-      host.style.cssText = "position:fixed!important;left:" + xp + "%!important;top:" + yp + "%!important;right:auto!important;bottom:auto!important;transform:translate(-50%,-50%) scale(" + sc.toFixed(3) + ")!important;z-index:9999!important;pointer-events:none!important;background:transparent!important;border:none!important;box-shadow:none!important;display:flex!important;";
+      var cv = document.getElementById("orbieTourOrbCanvas");
+      if (cv) {
+        if (cv.width !== 256) { cv.width = 256; cv.height = 256; }
+        cv.style.cssText = "width:154px!important;height:154px!important;filter:drop-shadow(0 10px 20px rgba(0,0,0,0.38))!important;pointer-events:none!important;";
+      }
+      var p = dirState.pos || { xPct: 84, yPct: 80, scale: 0.86 };
+      var sc = Math.max(0.68, Math.min(1.30, Number(p.scale) || 0.86));
+      var xp = (typeof p.xPct === "number") ? p.xPct : 84;
+      var yp = (typeof p.yPct === "number") ? p.yPct : 80;
+      host.style.cssText = "position:fixed!important;left:" + xp + "%!important;top:" + yp + "%!important;right:auto!important;bottom:auto!important;transform:translate(-50%,-50%) scale(" + sc.toFixed(3) + ")!important;z-index:2147483640!important;pointer-events:none!important;background:transparent!important;border:none!important;box-shadow:none!important;display:flex!important;transition:left 0.34s ease,top 0.34s ease,transform 0.34s ease!important;";
     }
     function ensureDirectorOrbLoop() {
       if (dirState.rafStarted) return;
@@ -2278,12 +2446,122 @@ export default {
         "fdOrbieDrawCatalogModal", "gameBoxModal", "freeDrawModal", "homeworkModal",
         "calculatorModal", "bookMakerModal", "orbieSpellerCalcModal", "kdOrbieGameCartridgeModal",
         "orbiesMathModal", "packMyDeskModal", "rewardClipboardModal", "orbieVoicePermissionGate",
-        "orbiePermGate", "orbieFollowupGate"
+        "orbiePermGate", "orbieFollowupGate", "bookshelfModal"
       ].forEach(function(id) {
         var el = document.getElementById(id);
         if (el) el.classList.add("hidden");
       });
+      var smartMic = document.getElementById("kdSmartMicPromptModal");
+      if (smartMic) smartMic.style.display = "none";
+      dirState.paintRocketDrawn = false;
       document.body.classList.remove("kd-studio-modal-open");
+      try { window.dispatchEvent(new Event("resize")); } catch(_rz) {}
+    }
+
+    function preloadImgPromise(src) {
+      return new Promise(function(resolve) {
+        if (!src) { resolve(); return; }
+        var im = new Image();
+        var done = false;
+        var finish = function() {
+          if (done) return;
+          done = true;
+          resolve();
+        };
+        setTimeout(finish, 2200);
+        im.onload = function() {
+          if (im.decode) im.decode().then(finish).catch(finish);
+          else finish();
+        };
+        im.onerror = finish;
+        im.src = src;
+      });
+    }
+
+    function prewarmStudioVisualAssets() {
+      return new Promise(function(resolve) {
+        var settled = false;
+        var finishWarm = function() {
+          if (settled) return;
+          settled = true;
+          dirState.assetsReady = true;
+          resolve();
+        };
+        setTimeout(finishWarm, 3000);
+
+        if (APP_ID === "kidsdesk") {
+          var waitKd = function(tries) {
+            if (!window.kidsDesk || !window.KidsDeskOrb) {
+              if (tries < 20) setTimeout(function() { waitKd(tries + 1); }, 110);
+              else finishWarm();
+              return;
+            }
+            var urls = [
+              "https://kidsdesk.alongwithyou.app/api/kids/r2-media/core-art/math-workshopPort.webp",
+              "https://kidsdesk.alongwithyou.app/api/kids/r2-media/core-art/math-workshopLand.webp",
+              "https://kidsdesk.alongwithyou.app/api/kids/r2-media/core-art/math-addsubPort.webp",
+              "https://kidsdesk.alongwithyou.app/api/kids/r2-media/core-art/math-addsubLand.webp",
+              "https://kidsdesk.alongwithyou.app/api/kids/r2-media/core-art/math-muldivPort.webp",
+              "https://kidsdesk.alongwithyou.app/api/kids/r2-media/core-art/math-muldivLand.webp",
+              "https://kidsdesk.alongwithyou.app/api/kids/r2-media/core-art/math-soundsPort.webp",
+              "https://kidsdesk.alongwithyou.app/api/kids/r2-media/core-art/math-soundsLand.webp",
+              "https://kidsdesk.alongwithyou.app/api/kids/r2-media/core-art/style-free_cutout.webp",
+              "https://kidsdesk.alongwithyou.app/api/kids/r2-media/core-art/dd-08.webp",
+              "https://kidsdesk.alongwithyou.app/api/kids/r2-media/core-art/dd-00.webp",
+              "https://kidsdesk.alongwithyou.app/api/kids/r2-media/core-art/dd-01.webp",
+              "https://kidsdesk.alongwithyou.app/api/kids/r2-media/core-art/dd-02.webp",
+              "https://kidsdesk.alongwithyou.app/api/kids/r2-media/core-art/sleepy-strawberries-cover.webp",
+              "https://kidsdesk.alongwithyou.app/api/kids/r2-media/core-art/living-soil-seed-cover.webp"
+            ];
+            if (window.ORBIE_MATH_BGS) {
+              Object.keys(window.ORBIE_MATH_BGS).forEach(function(k) {
+                if (window.ORBIE_MATH_BGS[k] && urls.indexOf(window.ORBIE_MATH_BGS[k]) === -1) {
+                  urls.push(window.ORBIE_MATH_BGS[k]);
+                }
+              });
+            }
+            Promise.all(urls.map(preloadImgPromise)).then(function() {
+              setTimeout(finishWarm, 40);
+            }).catch(finishWarm);
+          };
+          waitKd(0);
+          return;
+        }
+
+        if (APP_ID === "playrug") {
+          var waitPr = function(tries) {
+            var prApp = window.__playRugApp;
+            if (!prApp) {
+              if (tries < 22) setTimeout(function() { waitPr(tries + 1); }, 110);
+              else finishWarm();
+              return;
+            }
+            // Trigger playrug-books.bin & playrug-assets.bin background unpack quietly so First Readers book art is 100% ready!
+            try {
+              var frM = document.getElementById("firstReadersModal");
+              var prevD = frM ? frM.style.visibility : "";
+              if (frM) frM.style.visibility = "hidden";
+              if (prApp.openFirstReadersModal) prApp.openFirstReadersModal();
+              if (prApp.FR_BOOKS && prApp.FR_BOOKS[0] && prApp.openFrBook) prApp.openFrBook(prApp.FR_BOOKS[0]);
+              if (prApp.closeFirstReadersModal) prApp.closeFirstReadersModal();
+              if (frM) { frM.classList.add("hidden"); frM.style.visibility = prevD || ""; }
+            } catch(_prw) {}
+            var pollBooks = function(btries) {
+              var bMap = window.PLAYRUG_BOOK_IMGS;
+              if ((bMap && Object.keys(bMap).length > 10) || btries >= 22) {
+                finishWarm();
+                return;
+              }
+              setTimeout(function() { pollBooks(btries + 1); }, 95);
+            };
+            pollBooks(0);
+          };
+          waitPr(0);
+          return;
+        }
+
+        setTimeout(finishWarm, 320);
+      });
     }
 
     function runDirectorCue(cue, arg) {
@@ -2300,7 +2578,6 @@ export default {
           resetKidsDeskToCleanDesk();
           return true;
         }
-        // Physically lifts and grabs the brass magnifying glass right when Orbie says "grab the brass magnifying glass"!
         if (cue === "kd_grab_glass") {
           if (desk.glideMagnifyingGlassTo) desk.glideMagnifyingGlassTo("glassRest", 260);
           return true;
@@ -2320,7 +2597,7 @@ export default {
           return true;
         }
         if (cue === "kd_bm_free_kind") {
-          if (desk.bookMakerApi && desk.bookMakerApi.openPagePickerQuietly) desk.bookMakerApi.openPagePickerQuietly(1);
+          if (desk.bookMakerApi && desk.bookMakerApi.openPagePickerQuietly) desk.bookMakerApi.openPagePickerQuietly(2);
           silenceInternalAppSpeech();
           return true;
         }
@@ -2349,6 +2626,52 @@ export default {
           silenceInternalAppSpeech();
           return true;
         }
+        if (cue === "kd_bm_paid_tier") {
+          if (desk.bookMakerApi && desk.bookMakerApi.openPagePickerQuietly) {
+            desk.bookMakerApi.openPagePickerQuietly("paid_tier");
+          }
+          silenceInternalAppSpeech();
+          return true;
+        }
+        if (cue === "kd_reading_corner_basket") {
+          try { if (desk.releaseTourMagnifyingGlass) desk.releaseTourMagnifyingGlass(); } catch(_e) {}
+          resetKidsDeskToCleanDesk();
+          desk.launchStudio("bookshelf");
+          silenceInternalAppSpeech();
+          scheduleSub(function() {
+            var plushLayer = document.getElementById("bsReadingCornerPlushLayer") || document.getElementById("bsPlushBasketBtn");
+            if (plushLayer) pulseCardHighlight(plushLayer);
+          }, 220);
+          return true;
+        }
+        if (cue === "kd_teddy_pick_free") {
+          var pmT = document.getElementById("parentModal");
+          if (!pmT || pmT.classList.contains("hidden")) {
+            if (typeof desk.openParentModal === "function") desk.openParentModal({ skipPinGate: true });
+          }
+          scheduleSub(function() {
+            var tbT = document.querySelector('#kdParentTabsBar [data-ptab-btn="tools"]');
+            if (tbT) tbT.click();
+            var tCard = document.getElementById("kdParentTeddyMakerCard");
+            if (tCard && tCard.scrollIntoView) tCard.scrollIntoView({ behavior: "smooth", block: "start" });
+            var grid = document.getElementById("kdFreePlushGrid");
+            if (grid) {
+              var btns = grid.querySelectorAll("button");
+              var pick = btns[Number(arg) || 1] || btns[0];
+              if (pick) { try { pick.click(); pulseCardHighlight(pick); } catch(_e) {} }
+            }
+          }, 100);
+          return true;
+        }
+        if (cue === "kd_teddy_home_demo") {
+          var nmIn = document.getElementById("kdHomePlushNameInput");
+          if (nmIn) {
+            nmIn.value = "Barnaby (Stitched Paw & Blue Ribbon)";
+            if (nmIn.scrollIntoView) nmIn.scrollIntoView({ behavior: "smooth", block: "center" });
+            pulseCardHighlight(nmIn);
+          }
+          return true;
+        }
         if (cue === "kd_library_shelf") {
           try { if (desk.releaseTourMagnifyingGlass) desk.releaseTourMagnifyingGlass(); } catch(_e) {}
           resetKidsDeskToCleanDesk();
@@ -2370,9 +2693,9 @@ export default {
             desk.libraryApi.pullBookById(String(arg || "bird-of-paradise"));
           }
           scheduleSub(function() {
-            if (desk.libraryApi && desk.libraryApi.openPulledBookQuietly) desk.libraryApi.openPulledBookQuietly();
+            if (desk.libraryApi && desk.libraryApi.openPulledBookQuietly) { desk.libraryApi.openPulledBookQuietly(); setTimeout(function(){ if (desk.libraryApi.nextPage) desk.libraryApi.nextPage(); }, 120); }
             silenceInternalAppSpeech();
-          }, 580);
+          }, 520);
           return true;
         }
         if (cue === "kd_library_next_page") {
@@ -2392,6 +2715,7 @@ export default {
         if (cue === "kd_parent_scroll_card") {
           var pm = document.getElementById("parentModal");
           if (!pm || pm.classList.contains("hidden")) {
+            resetKidsDeskToCleanDesk();
             if (typeof desk.openParentModal === "function") desk.openParentModal({ skipPinGate: true });
           }
           scheduleSub(function() {
@@ -2405,7 +2729,7 @@ export default {
               if (target.scrollIntoView) target.scrollIntoView({ behavior: "smooth", block: "center" });
               pulseCardHighlight(target);
             }
-          }, 90);
+          }, 100);
           return true;
         }
         if (cue === "kd_pack_offline") {
@@ -2435,11 +2759,28 @@ export default {
               window.KidsDeskOrbiesMath.openQuietly();
             }
           }
-          // Do NOT call dealMachineMission() so no giant white Mission toast covers the wooden Catapult or Fraction Balance Scale!
+          var mKey = String(arg || "machine:addsub");
           if (window.KidsDeskOrbiesMath && window.KidsDeskOrbiesMath.launchGame) {
-            window.KidsDeskOrbiesMath.launchGame(String(arg || "machine:addsub"));
+            window.KidsDeskOrbiesMath.launchGame(mKey);
           }
           silenceInternalAppSpeech();
+          // Trigger real live physics on the wooden machine so parents watch actual fractions balance or Orbies catapult!
+          if (mKey === "machine:fractions" && window.KidsDeskOrbiesMath && window.KidsDeskOrbiesMath.demoFractionScaleQuietly) {
+            scheduleSub(function() {
+              window.KidsDeskOrbiesMath.demoFractionScaleQuietly();
+              silenceInternalAppSpeech();
+            }, 140);
+          } else if ((mKey === "machine:addsub" || mKey === "machine:muldiv") && window.KidsDeskOrbiesMath && window.KidsDeskOrbiesMath.demoCatapultLaunchQuietly) {
+            var cKind = (mKey === "machine:muldiv") ? "muldiv" : "addsub";
+            scheduleSub(function() {
+              window.KidsDeskOrbiesMath.demoCatapultLaunchQuietly(cKind, false);
+              silenceInternalAppSpeech();
+            }, 120);
+            scheduleSub(function() {
+              window.KidsDeskOrbiesMath.demoCatapultLaunchQuietly(cKind, true);
+              silenceInternalAppSpeech();
+            }, 720);
+          }
           return true;
         }
         if (cue === "kd_fraction_slicer") {
@@ -2455,12 +2796,7 @@ export default {
             if (window.KidsDeskOrbiesMath && window.KidsDeskOrbiesMath.demoSliceWholeQuietly) {
               window.KidsDeskOrbiesMath.demoSliceWholeQuietly();
             }
-          }, 550);
-          scheduleSub(function() {
-            if (window.KidsDeskOrbiesMath && window.KidsDeskOrbiesMath.launchGame) {
-              window.KidsDeskOrbiesMath.launchGame("slice:equal_pie");
-            }
-          }, 1450);
+          }, 480);
           return true;
         }
         if (cue === "kd_sound_blending") {
@@ -2474,13 +2810,13 @@ export default {
           silenceInternalAppSpeech();
           if (window.KidsDeskOrbiesMath && window.KidsDeskOrbiesMath.demoSoundBlendingTourStep) {
             window.KidsDeskOrbiesMath.demoSoundBlendingTourStep("reset");
-            scheduleSub(function() { window.KidsDeskOrbiesMath.demoSoundBlendingTourStep("seat", 0); silenceInternalAppSpeech(); }, 260);
-            scheduleSub(function() { window.KidsDeskOrbiesMath.demoSoundBlendingTourStep("seat", 1); silenceInternalAppSpeech(); }, 620);
-            scheduleSub(function() { window.KidsDeskOrbiesMath.demoSoundBlendingTourStep("seat", 2); silenceInternalAppSpeech(); }, 980);
-            scheduleSub(function() { window.KidsDeskOrbiesMath.demoSoundBlendingTourStep("light", 0); silenceInternalAppSpeech(); }, 1420);
-            scheduleSub(function() { window.KidsDeskOrbiesMath.demoSoundBlendingTourStep("light", 1); silenceInternalAppSpeech(); }, 1740);
-            scheduleSub(function() { window.KidsDeskOrbiesMath.demoSoundBlendingTourStep("light", 2); silenceInternalAppSpeech(); }, 2060);
-            scheduleSub(function() { window.KidsDeskOrbiesMath.demoSoundBlendingTourStep("roll"); silenceInternalAppSpeech(); }, 2420);
+            scheduleSub(function() { window.KidsDeskOrbiesMath.demoSoundBlendingTourStep("seat", 0); silenceInternalAppSpeech(); }, 220);
+            scheduleSub(function() { window.KidsDeskOrbiesMath.demoSoundBlendingTourStep("seat", 1); silenceInternalAppSpeech(); }, 540);
+            scheduleSub(function() { window.KidsDeskOrbiesMath.demoSoundBlendingTourStep("seat", 2); silenceInternalAppSpeech(); }, 860);
+            scheduleSub(function() { window.KidsDeskOrbiesMath.demoSoundBlendingTourStep("light", 0); silenceInternalAppSpeech(); }, 1220);
+            scheduleSub(function() { window.KidsDeskOrbiesMath.demoSoundBlendingTourStep("light", 1); silenceInternalAppSpeech(); }, 1500);
+            scheduleSub(function() { window.KidsDeskOrbiesMath.demoSoundBlendingTourStep("light", 2); silenceInternalAppSpeech(); }, 1780);
+            scheduleSub(function() { window.KidsDeskOrbiesMath.demoSoundBlendingTourStep("roll"); silenceInternalAppSpeech(); }, 2100);
           }
           return true;
         }
@@ -2505,44 +2841,46 @@ export default {
           silenceInternalAppSpeech();
           return true;
         }
-        if (cue === "kd_paint_open") {
+        if (cue === "kd_paint_open" || cue === "kd_paint_mag_lens" || cue === "kd_paint_zoom_fill" || cue === "kd_paint_zoom") {
           try { if (desk.releaseTourMagnifyingGlass) desk.releaseTourMagnifyingGlass(); } catch(_e) {}
-          resetKidsDeskToCleanDesk();
-          desk.launchStudio("freedraw");
-          var chOv = document.getElementById("fdOrientChooserOverlay");
-          if (chOv) chOv.classList.add("hidden");
-          silenceInternalAppSpeech();
-          if (desk.paintApi && desk.paintApi.drawShapeCenter) {
-            scheduleSub(function() {
-              desk.paintApi.drawShapeCenter("rocket", "#232323", { useLineLayer: true });
-            }, 180);
-          }
-          return true;
-        }
-        if (cue === "kd_paint_zoom_fill" || cue === "kd_paint_zoom") {
           if (!document.querySelector("#freeDrawModal:not(.hidden)")) {
             resetKidsDeskToCleanDesk();
             desk.launchStudio("freedraw");
-            var chOv2 = document.getElementById("fdOrientChooserOverlay");
-            if (chOv2) chOv2.classList.add("hidden");
-            if (desk.paintApi && desk.paintApi.drawShapeCenter) {
-              desk.paintApi.drawShapeCenter("rocket", "#232323", { useLineLayer: true });
-            }
           }
+          var chOv = document.getElementById("fdOrientChooserOverlay");
+          if (chOv) chOv.classList.add("hidden");
+          if (typeof window.__kdOrbieDrawAnimCancel === "function") window.__kdOrbieDrawAnimCancel(true);
           silenceInternalAppSpeech();
-          if (desk.paintApi) {
-            if (desk.paintApi.zoomTowardCenterOffset) desk.paintApi.zoomTowardCenterOffset(0, 0);
-            scheduleSub(function() {
-              if (desk.paintApi.bucketFillCenterOffset) {
-                desk.paintApi.bucketFillCenterOffset(0, -0.56, "#e63946");
-                desk.paintApi.bucketFillCenterOffset(0, -0.10, "#fde047");
-                desk.paintApi.bucketFillCenterOffset(0, 0.24, "#38bdf8");
+          var pCv = document.getElementById("fdPaintCanvas");
+          var lCv = document.getElementById("fdLineCanvas");
+          if (lCv) lCv.getContext("2d").clearRect(0, 0, lCv.width, lCv.height);
+          var im = new Image();
+          im.crossOrigin = "anonymous";
+          im.onload = function() {
+            if (!pCv) return;
+            var ctx = pCv.getContext("2d");
+            ctx.fillStyle = "#fdf8ee";
+            ctx.fillRect(0, 0, pCv.width, pCv.height);
+            if (cue === "kd_paint_zoom_fill" || cue === "kd_paint_zoom") {
+              ctx.filter = "none";
+              var zw = pCv.width * 1.95, zh = (im.height / Math.max(1, im.width)) * zw;
+              ctx.drawImage(im, (pCv.width - zw) * 0.52, (pCv.height - zh) * 0.50, zw, zh);
+              var fb = document.getElementById("fdZoomFullBtn");
+              if (fb) fb.classList.remove("hidden");
+            } else {
+              ctx.filter = "grayscale(100%) contrast(230%) brightness(118%)";
+              var pad = 28, sc = Math.min((pCv.width - pad*2)/Math.max(1, im.width), (pCv.height - pad*2)/Math.max(1, im.height));
+              var dw = im.width * sc, dh = im.height * sc;
+              ctx.drawImage(im, (pCv.width - dw)*0.5, (pCv.height - dh)*0.5, dw, dh);
+              ctx.filter = "none";
+              if (cue === "kd_paint_mag_lens" && desk.paintApi && desk.paintApi.setMagnifierMode) {
+                desk.paintApi.setMagnifierMode(true);
+                var ov = document.getElementById("fdBrassMagnifierOverlay");
+                if (ov) ov.classList.remove("hidden", "is-parked");
               }
-            }, 480);
-            scheduleSub(function() {
-              if (desk.paintApi.resetZoom) desk.paintApi.resetZoom();
-            }, 1350);
-          }
+            }
+          };
+          im.src = "/api/kids/r2-media/core-art/fv-scene-bakery-s4_waterwheel_mill_bridge.webp";
           return true;
         }
         if (cue === "kd_crossword") {
@@ -2573,7 +2911,7 @@ export default {
           silenceInternalAppSpeech();
           scheduleSub(function() {
             if (desk.gameBoxApi && desk.gameBoxApi.switchShelf) desk.gameBoxApi.switchShelf(String(arg || "learning"));
-          }, 280);
+          }, 260);
           return true;
         }
         if (cue === "kd_homework_curiosity") {
@@ -2595,6 +2933,8 @@ export default {
             var el = document.getElementById(mid);
             if (el) el.classList.add("hidden");
           });
+          var pModal = document.getElementById("prOneTimePermModal");
+          if (pModal) pModal.style.display = "none";
           var backRug = document.getElementById("closeGameBtn") || document.getElementById("returnToRugBtn");
           if (backRug && backRug.offsetParent !== null) { try { backRug.click(); } catch(_be) {} }
         };
@@ -2603,12 +2943,20 @@ export default {
           closePrModals();
           return true;
         }
+        if (cue === "pr_open_talk_about") {
+          closePrModals();
+          var taBtn = document.getElementById("drawerTalkAboutBtn") || document.getElementById("openTalkAboutBtn");
+          if (taBtn) { try { taBtn.click(); } catch(_te) {} }
+          var taM = document.getElementById("talkAboutModal");
+          if (taM) taM.classList.remove("hidden");
+          return true;
+        }
         if (cue === "pr_teddy_open" || cue === "pr_parent_controls") {
           closePrModals();
           var mModal = document.getElementById("allToysModal");
           if (mModal) mModal.classList.remove("hidden");
           var paneToys = document.getElementById("prDrawerToysPane");
-          var paneGrown = document.getElementById("prDrawerGrownupsPane");
+          var paneGrown = document.getElementById("prDrawerGrownUpsPane") || document.getElementById("prDrawerGrownupsPane");
           if (paneToys) paneToys.classList.add("hidden");
           if (paneGrown) paneGrown.classList.remove("hidden");
           scheduleSub(function() {
@@ -2658,12 +3006,19 @@ export default {
         }
         if (cue === "pr_first_readers_book") {
           if (pr && pr.openFirstReadersModal) pr.openFirstReadersModal();
+          var books0 = (pr && pr.FR_BOOKS) || [];
+          var bk0 = books0[Number(arg) || 0] || books0[0];
+          if (bk0 && pr && pr.openFrBook) {
+            pr.openFrBook(bk0);
+          }
           scheduleSub(function() {
-            if (pr && pr.openFrBook) pr.openFrBook(Number(arg) || 0);
-            scheduleSub(function() {
-              if (pr && pr.stepFrPage) pr.stepFrPage(1);
-            }, 1350);
-          }, 180);
+            var books = (pr && pr.FR_BOOKS) || [];
+            var bk = books[Number(arg) || 0] || books[0];
+            if (bk && pr && pr.openFrBook && (!pr.frState || !pr.frState.activeBook)) {
+              pr.openFrBook(bk);
+            }
+            if (pr && pr.stepFrPage) pr.stepFrPage(1);
+          }, 950);
           return true;
         }
         if (cue === "pr_outdoor_sand") {
@@ -2687,14 +3042,84 @@ export default {
           if (pr && pr.openGameById) pr.openGameById("moon_spin_craters");
           return true;
         }
-        if (cue === "pr_secret_xylophone" || cue === "pr_xylophone_demo_notes") {
-          var decBtns = document.querySelectorAll("button");
-          for (var i = 0; i < decBtns.length; i++) {
-            var tx = (decBtns[i].textContent || "").trim();
-            if (cue === "pr_xylophone_demo_notes" && (tx.indexOf("1980") !== -1 || tx.indexOf("Kids") !== -1)) {
-              try { decBtns[i].click(); } catch(_e) {}
-              break;
+        if (cue === "pr_secret_xylophone") {
+          closePrModals();
+          if (pr && pr.openGameById) pr.openGameById("music_xylophone");
+          scheduleSub(function() {
+            if (window.__PR_SECRET_SONG__ && typeof window.__PR_SECRET_SONG__.openSecretSongTeacher === "function") {
+              window.__PR_SECRET_SONG__.openSecretSongTeacher("Twinkle Twinkle");
             }
+          }, 260);
+          return true;
+        }
+        if (cue === "pr_xylophone_demo_notes") {
+          if (pr && pr.openGameById) pr.openGameById("music_xylophone");
+          if (window.__PR_SECRET_SONG__ && !window.__PR_SECRET_SONG__.active && typeof window.__PR_SECRET_SONG__.openSecretSongTeacher === "function") {
+            window.__PR_SECRET_SONG__.openSecretSongTeacher("Twinkle Twinkle");
+          }
+          var melody = [0, 0, 4, 4, 5, 5, 4];
+          melody.forEach(function(barIdx, step) {
+            scheduleSub(function() {
+              if (window.__PR_SECRET_SONG__ && typeof window.__PR_SECRET_SONG__.onUserHitBar === "function") {
+                window.__PR_SECRET_SONG__.onUserHitBar(barIdx);
+              }
+            }, 220 + step * 420);
+          });
+          return true;
+        }
+      }
+
+      if (APP_ID === "backroom") {
+        if (cue === "br_idle" || cue === "br_close_app") {
+          var am = document.getElementById("br-apps-modal");
+          if (am) am.classList.remove("open");
+          if (typeof window.closeBackroomApp === "function") {
+            try { window.closeBackroomApp(); } catch(_ce) {}
+          }
+          return true;
+        }
+        if (cue === "br_pan_treehouse") {
+          var am2 = document.getElementById("br-apps-modal");
+          if (am2) am2.classList.remove("open");
+          if (typeof window.closeBackroomApp === "function") {
+            try { window.closeBackroomApp(); } catch(_ce2) {}
+          }
+          var cam = window.__brDirectorCamera;
+          if (cam) {
+            var startYaw = Number(cam.yaw) || -0.22;
+            var startTs = performance.now();
+            var stepPan = function(now) {
+              var u = Math.min(1, (now - startTs) / 3400);
+              var ease = u < 0.5 ? 2 * u * u : 1 - Math.pow(-2 * u + 2, 2) / 2;
+              cam.targetYaw = startYaw + Math.sin(ease * Math.PI * 1.35) * 1.15;
+              cam.targetPitch = -0.04 + Math.sin(ease * Math.PI) * 0.05;
+              if (u < 1) dirState.brPanRaf = requestAnimationFrame(stepPan);
+            };
+            dirState.brPanRaf = requestAnimationFrame(stepPan);
+          }
+          return true;
+        }
+        if (cue === "br_open_apps_drawer") {
+          if (typeof window.closeBackroomApp === "function") {
+            try { window.closeBackroomApp(); } catch(_ce3) {}
+          }
+          var drawer = document.getElementById("br-apps-modal");
+          if (drawer) {
+            drawer.classList.add("open");
+            var gridEl = drawer.querySelector(".br-apps-grid");
+            if (gridEl) gridEl.scrollTop = 0;
+          }
+          return true;
+        }
+        if (cue === "br_open_app") {
+          var drawer2 = document.getElementById("br-apps-modal");
+          if (drawer2) drawer2.classList.remove("open");
+          if (typeof window.openBackroomApp === "function") {
+            try { window.openBackroomApp(String(arg || "skate_toolbox")); } catch(_oe) {}
+            scheduleSub(function() {
+              var ldr = document.getElementById("br-app-loader");
+              if (ldr) ldr.style.display = "none";
+            }, 180);
           }
           return true;
         }
@@ -2706,7 +3131,11 @@ export default {
       isReady: function() {
         if (APP_ID === "kidsdesk") return Boolean(window.kidsDesk && window.KidsDeskOrb);
         if (APP_ID === "playrug") return Boolean(window.__playRugApp);
+        if (APP_ID === "backroom") return Boolean(window.openBackroomApp);
         return true;
+      },
+      isAssetsReady: function() {
+        return Boolean(dirState.assetsReady);
       },
       setOrbieFrame: function(speaking, jawVal, roundVal, posObj) {
         dirState.speaking = Boolean(speaking);
@@ -2740,20 +3169,33 @@ export default {
       try {
         if (document.body) document.body.classList.add("kd-older-quiet-mode");
         var st = document.createElement("style");
-        st.textContent = "html,body{pointer-events:none!important;user-select:none!important;-webkit-user-select:none!important;} #hub-on-item-pop,#hub-only-me-pins,#orbieVoicePermissionGate,#orbiePermGate,#orbieFollowupGate,.orbie-tour-host-controls,#kdFirstOpenAgePickerWrap,#prGlobalBackToKidsDeskPill,#kdBmTapSkipPromptArea,.global-orbie-header-btn,#omTopOrbieBtn{display:none!important;}";
+        st.textContent = "html,body{pointer-events:none!important;user-select:none!important;-webkit-user-select:none!important;} #hub-on-item-pop,#hub-only-me-pins,#orbieVoicePermissionGate,#orbiePermGate,#orbieFollowupGate,.orbie-tour-host-controls,#kdFirstOpenAgePickerWrap,#prGlobalBackToKidsDeskPill,#kdBmTapSkipPromptArea,.global-orbie-header-btn,.pure-floating-orbie-btn,#kdBmMiniHeaderOrb,#deskGlobalOrbieBtn,canvas.global-orbie-mini-cv,#bmOrbieCanvas,#bsOrbieCanvas,#kdPackOrbCanvas,#omTopOrbieBtn,#omBtnAskOrbie,#fdOrbieHelperBtn,#kdBmAskOrbieSlotBtn,#kdBmOrbieCenterWrap,#bsOrbieTapListenCard,#bsReaderOrbieBubble,#bsReaderOrbieCanvas,.workshop-subtitle,#omWorkshopSubtitle,#omCatapultSubtitle,#omMuldivSubtitle,#omSoundsSubtitle,#kdSmartMicPromptModal,#prOneTimePermModal,#bookMakerModal [data-bm-pick-kind='comic'],#br-build-together-btn,.br-app-tile[data-openapp='the_boss'],#br-app-loader{display:none!important;} #orbieTourPresenterBar{z-index:2147483640!important;}";
         (document.head || document.documentElement).appendChild(st);
       } catch(_se) {}
+
+      // Warm wood-grain prewarm curtain hides the brief hidden closure warm-up so zero blank/flickering frames ever show!
+      var curtain = document.createElement("div");
+      curtain.id = "hubStudioPrewarmCurtain";
+      curtain.style.cssText = "position:fixed;inset:0;z-index:9990;background:radial-gradient(circle at 50% 38%,#ebd5b3 0%,#c89f68 100%);transition:opacity 0.22s ease;pointer-events:none;";
+      if (document.body) document.body.appendChild(curtain);
+
       setTimeout(function() {
         ensureDirectorOrbLoop();
         applyHostPosition();
-        if (window.parent && window.parent !== window) {
-          try { window.parent.postMessage({ source: "kidsDeskVideoBridge", type: "director_ready", appId: APP_ID }, "*"); } catch(_pe) {}
-        }
-      }, 280);
+        prewarmStudioVisualAssets().finally(function() {
+          if (curtain && curtain.parentNode) {
+            curtain.style.opacity = "0";
+            setTimeout(function() { if (curtain.parentNode) curtain.parentNode.removeChild(curtain); }, 240);
+          }
+          if (window.parent && window.parent !== window) {
+            try { window.parent.postMessage({ source: "kidsDeskVideoBridge", type: "director_ready", appId: APP_ID, assetsReady: true }, "*"); } catch(_pe) {}
+          }
+        });
+      }, 180);
     });
   }
   function isHubDirectApi(p) {
-    return p.indexOf("/live-room/") === 0 || p.indexOf("/api/kids/") === 0 || p.indexOf("/api/book-art") === 0 || p.indexOf("/api/classic-book") === 0 || p.indexOf("/api/config") === 0 || p.indexOf("/api/pulse") === 0 || p.indexOf("/api/tts") === 0 || p.indexOf("/api/free-tts") === 0 || p.indexOf("/api/inbox/ingest") === 0;
+    return p.indexOf("/live-room/") === 0 || p.indexOf("/api/kids/") === 0 || p.indexOf("/api/book-art") === 0 || p.indexOf("/api/classic-book") === 0 || p.indexOf("/api/storybook-plates") === 0 || p.indexOf("/api/withyou-book-plates") === 0 || p.indexOf("/api/config") === 0 || p.indexOf("/api/pulse") === 0 || p.indexOf("/api/tts") === 0 || p.indexOf("/api/free-tts") === 0 || p.indexOf("/api/luna-tts") === 0 || p.indexOf("/api/inbox/ingest") === 0;
   }
   var origFetch = window.fetch;
   if (origFetch) {
@@ -2775,21 +3217,277 @@ export default {
 </script>`;
         html = html.replace("<head>", "<head>\n" + proxyBoot);
 
-        if (appId === "kidsdesk") {
-          // 1) Ensure all R2 WebP machine backgrounds, 34 Bookmaker style thumbs & 260+ book covers load directly from kidsdesk.alongwithyou.app!
+        if (isVideoStudio) {
+          html = html.replace(/loading="lazy"/g, 'loading="eager"');
+        }
+
+        if (appId === "backroom") {
+          // Allow backRoom's Three.js 3D Treehouse engine to boot inside Launch Hub's live-room & Video Studio iframe!
           html = html.replace(
-            'if (!h || h.indexOf("github.io") !== -1',
-            'if (!h || h.indexOf("workers.dev") !== -1 || h.indexOf("github.io") !== -1'
+            "if (window.parent && window.parent !== window) {",
+            "if (window.parent && window.parent !== window && !window.__HUB_EMBEDDED_LIVE_ROOM__) {"
+          );
+          html = html.replace(
+            "const player = {",
+            "const player = window.__brDirectorCamera = {"
           );
           if (isVideoStudio) {
-            // 2) Fix external lip-sync physics so consonant closures (jaw <= 0.024) close Orbie's mouth cleanly to 0 instead of falling into the 16.5Hz sine-wave chomp, wire vowel rounding + brow life, and cap jaw at warm conversational 0.56!
             html = html.replace(
-              'if (extSpeakingActive && typeof puppet.externalJawVal === "number" && puppet.externalJawVal > 0.03) {\n          rawJaw = Art.clamp(puppet.externalJawVal, 0, 0.96);\n          rawRound = Math.sin(now * 0.011) * 0.55;',
-              'if (extSpeakingActive && typeof puppet.externalJawVal === "number") {\n          rawJaw = puppet.externalJawVal > 0.024 ? Art.clamp(puppet.externalJawVal, 0, 0.56) : 0;\n          rawRound = typeof puppet.externalRoundVal === "number" ? Art.clamp(puppet.externalRoundVal, -0.65, 0.82) : 0;'
+              "if (!__brHubCreatorBypass && __brIsIdHiddenFromPublic(appId)) {",
+              "if (!window.__KD_VIDEO_STUDIO_EMBED__ && !__brHubCreatorBypass && __brIsIdHiddenFromPublic(appId)) {"
+            );
+          }
+        }
+
+        if (appId === "kidsdesk") {
+          // 1) Universal remote R2 media origin whenever served off any Launch Hub hostname (workers.dev OR custom domain)!
+          html = html.replace(
+            'if (!h || h.indexOf("github.io") !== -1',
+            'if (!h || h !== "kidsdesk.alongwithyou.app" || h.indexOf("github.io") !== -1'
+          );
+          // 2) Edge hotfix for Bookmaker's opening choose_tier Custom Illustrated Book preview thumb (works on both v235 and v236!)
+          html = html.replace(
+            'const paidThumb = STYLE_PREVIEW_THUMBS.watercolor || "";',
+            'const paidThumb = STYLE_PREVIEW_THUMBS.style_01 || STYLE_PREVIEW_THUMBS.watercolor || "";'
+          );
+          // 3) Support openPagePickerQuietly("paid_tier") for showing Printable Paper Book + Coloring-Book Twin in commercials!
+          if (html.indexOf('demoIdx === "paid_tier"') === -1) {
+            html = html.replace(
+              `else if (demoIdx === "paid_method") {
+        bmState.track = "paid";
+        bmState.stepKey = "paid_method";
+      }`,
+              `else if (demoIdx === "paid_method") {
+        bmState.track = "paid";
+        bmState.stepKey = "paid_method";
+      } else if (demoIdx === "paid_tier") {
+        bmState.track = "paid";
+        bmState.stepKey = "paid_tier";
+      }`
+            );
+          }
+          // 3b) Ensure all 3 wooden machine studios (Fraction Scale, Catapult/MulDiv, Sound-Blending Ramp) paint their wooden R2 art on Frame 0 & trigger immediate canvas redraw on onload!
+          if (html.indexOf("if (bgLand.complete && bgLand.naturalWidth > 0) bgLandReady = true;") === -1) {
+            html = html.replace(
+              `    var bgLand = new Image();
+    var bgLandReady = false;
+    var bgImgsStarted = false;
+    bgLand.onload = function () { bgLandReady = true; };
+
+    var bgPort = new Image();
+    var bgPortReady = false;
+    bgPort.onload = function () { bgPortReady = true; };
+
+    function ensureFractionBgsLoaded() {
+      if (bgImgsStarted) return;
+      bgImgsStarted = true;
+      bgLand.src = global.ORBIE_WORKSHOP_BG_SRC || (global.ORBIE_MATH_BGS && global.ORBIE_MATH_BGS.workshopLand) || "";
+      bgPort.src = global.ORBIE_WORKSHOP_PORTRAIT_BG_SRC || (global.ORBIE_MATH_BGS && global.ORBIE_MATH_BGS.workshopPort) || "";
+    }`,
+              `    var bgLand = new Image();
+    var bgLandReady = false;
+    var bgImgsStarted = false;
+    bgLand.onload = function () { bgLandReady = true; try { renderWorkshopFrame(performance.now() / 1000, 0); scheduleFracLoop(); } catch (_e) {} };
+
+    var bgPort = new Image();
+    var bgPortReady = false;
+    bgPort.onload = function () { bgPortReady = true; try { renderWorkshopFrame(performance.now() / 1000, 0); scheduleFracLoop(); } catch (_e) {} };
+
+    function ensureFractionBgsLoaded() {
+      if (bgImgsStarted) return;
+      bgImgsStarted = true;
+      bgLand.src = global.ORBIE_WORKSHOP_BG_SRC || (global.ORBIE_MATH_BGS && global.ORBIE_MATH_BGS.workshopLand) || "";
+      if (bgLand.complete && bgLand.naturalWidth > 0) bgLandReady = true;
+      bgPort.src = global.ORBIE_WORKSHOP_PORTRAIT_BG_SRC || (global.ORBIE_MATH_BGS && global.ORBIE_MATH_BGS.workshopPort) || "";
+      if (bgPort.complete && bgPort.naturalWidth > 0) bgPortReady = true;
+    }
+    setTimeout(ensureFractionBgsLoaded, 60);`
             );
             html = html.replace(
-              'setExternalSpeaking: function (active, optJaw) {\n      puppet.externalSpeakingUntil = active ? (performance.now() + 380) : 0;\n      puppet.externalJawVal = (active && typeof optJaw === "number") ? optJaw : 0;\n    },',
-              'setExternalSpeaking: function (active, optJaw, optRound) {\n      const on = Boolean(active);\n      puppet.speaking = on;\n      puppet.externalSpeakingUntil = on ? (performance.now() + 380) : 0;\n      puppet.externalJawVal = (on && typeof optJaw === "number") ? optJaw : 0;\n      puppet.externalRoundVal = (on && typeof optRound === "number") ? optRound : 0;\n    },'
+              `    var bgLand = new Image();
+    var bgLandReady = false;
+    var catBgStarted = false;
+    bgLand.onload = function () { bgLandReady = true; };
+
+    var bgPort = new Image();
+    var bgPortReady = false;
+    bgPort.onload = function () { bgPortReady = true; };
+
+    var bgTrayFreeLand = new Image();
+    var bgTrayFreeLandReady = false;
+    bgTrayFreeLand.onload = function () { bgTrayFreeLandReady = true; };
+
+    var bgTrayFreePort = new Image();
+    var bgTrayFreePortReady = false;
+    bgTrayFreePort.onload = function () { bgTrayFreePortReady = true; };
+
+    function ensureCatBgsLoaded() {
+      if (catBgStarted) return;
+      catBgStarted = true;
+      bgLand.src = cfg.bgLandSrc || (isMulDiv ? global.ORBIE_MATH_BGS.muldivLand : global.ORBIE_MATH_BGS.addsubLand);
+      bgPort.src = cfg.bgPortSrc || (isMulDiv ? global.ORBIE_MATH_BGS.muldivPort : global.ORBIE_MATH_BGS.addsubPort);
+      if (!isMulDiv && global.ORBIE_MATH_BGS) {
+        bgTrayFreeLand.src = global.ORBIE_MATH_BGS.muldivLand || "";
+        bgTrayFreePort.src = global.ORBIE_MATH_BGS.muldivPort || "";
+      }
+    }`,
+              `    var bgLand = new Image();
+    var bgLandReady = false;
+    var catBgStarted = false;
+    bgLand.onload = function () { bgLandReady = true; try { renderFrame(performance.now() / 1000, 0); scheduleCatLoop(); } catch (_e) {} };
+
+    var bgPort = new Image();
+    var bgPortReady = false;
+    bgPort.onload = function () { bgPortReady = true; try { renderFrame(performance.now() / 1000, 0); scheduleCatLoop(); } catch (_e) {} };
+
+    var bgTrayFreeLand = new Image();
+    var bgTrayFreeLandReady = false;
+    bgTrayFreeLand.onload = function () { bgTrayFreeLandReady = true; try { renderFrame(performance.now() / 1000, 0); scheduleCatLoop(); } catch (_e) {} };
+
+    var bgTrayFreePort = new Image();
+    var bgTrayFreePortReady = false;
+    bgTrayFreePort.onload = function () { bgTrayFreePortReady = true; try { renderFrame(performance.now() / 1000, 0); scheduleCatLoop(); } catch (_e) {} };
+
+    function ensureCatBgsLoaded() {
+      if (catBgStarted) return;
+      catBgStarted = true;
+      bgLand.src = cfg.bgLandSrc || (isMulDiv ? global.ORBIE_MATH_BGS.muldivLand : global.ORBIE_MATH_BGS.addsubLand);
+      if (bgLand.complete && bgLand.naturalWidth > 0) bgLandReady = true;
+      bgPort.src = cfg.bgPortSrc || (isMulDiv ? global.ORBIE_MATH_BGS.muldivPort : global.ORBIE_MATH_BGS.addsubPort);
+      if (bgPort.complete && bgPort.naturalWidth > 0) bgPortReady = true;
+      if (!isMulDiv && global.ORBIE_MATH_BGS) {
+        bgTrayFreeLand.src = global.ORBIE_MATH_BGS.muldivLand || "";
+        if (bgTrayFreeLand.complete && bgTrayFreeLand.naturalWidth > 0) bgTrayFreeLandReady = true;
+        bgTrayFreePort.src = global.ORBIE_MATH_BGS.muldivPort || "";
+        if (bgTrayFreePort.complete && bgTrayFreePort.naturalWidth > 0) bgTrayFreePortReady = true;
+      }
+    }
+    setTimeout(ensureCatBgsLoaded, 80);`
+            );
+            html = html.replace(
+              `    var bgLand = new Image();
+    var bgLandReady = false;
+    bgLand.onload = function () { bgLandReady = true; };
+    bgLand.src = cfg.bgLandSrc || (global.ORBIE_MATH_BGS && global.ORBIE_MATH_BGS.soundsLand) || "";
+
+    var bgPort = new Image();
+    var bgPortReady = false;
+    bgPort.onload = function () { bgPortReady = true; };
+    bgPort.src = cfg.bgPortSrc || (global.ORBIE_MATH_BGS && global.ORBIE_MATH_BGS.soundsPort) || "";`,
+              `    var bgLand = new Image();
+    var bgLandReady = false;
+    bgLand.onload = function () { bgLandReady = true; try { renderAtTime(performance.now() / 1000); } catch (_e) {} };
+    bgLand.src = cfg.bgLandSrc || (global.ORBIE_MATH_BGS && global.ORBIE_MATH_BGS.soundsLand) || "";
+    if (bgLand.complete && bgLand.naturalWidth > 0) bgLandReady = true;
+
+    var bgPort = new Image();
+    var bgPortReady = false;
+    bgPort.onload = function () { bgPortReady = true; try { renderAtTime(performance.now() / 1000); } catch (_e) {} };
+    bgPort.src = cfg.bgPortSrc || (global.ORBIE_MATH_BGS && global.ORBIE_MATH_BGS.soundsPort) || "";
+    if (bgPort.complete && bgPort.naturalWidth > 0) bgPortReady = true;
+    if (global.__KD_VIDEO_STUDIO_EMBED__ && voice) {
+      voice = Object.assign({}, voice, {
+        speak: function (_t, o) { if (o && o.onDone) setTimeout(o.onDone, 60); },
+        speakWord: function (_w, o) { if (o && o.onDone) setTimeout(o.onDone, 60); },
+        speakLetterName: function (_u, o) { if (o && o.onDone) setTimeout(o.onDone, 60); },
+        speakUnit: function (_u, o) { if (o && o.onDone) setTimeout(o.onDone, 60); }
+      });
+    }`
+            );
+          }
+          // 4) Edge injection of live Fraction Balance Scale (3/4 = 6/8) & Catapult Launch (3 + 2 = 5) demo hooks if upstream is still v235!
+          if (html.indexOf("_debugWorkshopState:") === -1) {
+            html = html.replace(
+              "_debugQuestState: function (fn) { if (fn) fn(qs, getQuestGeo, layoutQuestPiecesForViewport); renderQuestionsCanvas(performance.now() / 1000, 0); },",
+              "_debugQuestState: function (fn) { if (fn) fn(qs, getQuestGeo, layoutQuestPiecesForViewport); renderQuestionsCanvas(performance.now() / 1000, 0); }, _debugWorkshopState: function (fn) { if (fn) fn(ws, getLayout, themeForDenominator, scheduleClawMeasurementVoice); for (var _k = 0; _k < 10; _k++) updateWorkshop(0.05); renderWorkshopFrame(performance.now() / 1000, 0); scheduleFracLoop(); },"
+            );
+            html = html.replace(
+              `_debugStageState: function (patchFn) {
+        if (patchFn) patchFn(st, getLayout(), relayoutZoneTargets);
+        renderFrame(performance.now() / 1000, 0);
+      }`,
+              `_debugStageState: function (patchFn) {
+        if (patchFn) patchFn(st, getLayout(), relayoutZoneTargets, pushBigRedCatapultButton, pullMachineLever, PUMP_ORBIE_THEME);
+        renderFrame(performance.now() / 1000, 0);
+      }`
+            );
+            html = html.replace(
+              "demoSoundBlendingTourStep: function (phase, idx) {",
+              `demoFractionScaleQuietly: function () {
+      ensureOrbiesWorkshopForKey("machine:fractions");
+      if (!fractionApp || typeof fractionApp._debugWorkshopState !== "function") return;
+      fractionApp._debugWorkshopState(function (ws, getLayout, themeForDenom) {
+        if (!ws || !getLayout) return;
+        var L = getLayout();
+        ws.walkthroughActive = false; ws.walkthroughStage = "done";
+        ws.orbies = []; ws.funnelOrbie = null; ws.splitting = false;
+        var baseId = 900;
+        for (var i = 0; i < 3; i++) {
+          var a4 = -Math.PI * 0.5 + (i + 0.5) * (Math.PI * 0.5);
+          ws.orbies.push({ id: baseId++, n: 1, d: 4, zone: "leftClaw", x: L.scaleObj.leftX, y: L.scaleObj.dropY0 + 36, targetX: L.scaleObj.leftX, targetY: L.scaleObj.dropY0 + 36, R: L.wholeR, midAngle: a4, targetAngle: a4, theme: themeForDenom ? themeForDenom(4) : null, happyTimer: 1.4, bouncePhase: 1.0, blinkOffset: i * 0.9 });
+        }
+        for (var j = 0; j < 6; j++) {
+          var a8 = -Math.PI * 0.5 + (j + 0.5) * (Math.PI * 0.25);
+          ws.orbies.push({ id: baseId++, n: 1, d: 8, zone: "rightClaw", x: L.scaleObj.rightX, y: L.scaleObj.dropY0 + 36, targetX: L.scaleObj.rightX, targetY: L.scaleObj.dropY0 + 36, R: L.wholeR, midAngle: a8, targetAngle: a8, theme: themeForDenom ? themeForDenom(8) : null, happyTimer: 1.4, bouncePhase: 1.0, blinkOffset: j * 0.7 });
+        }
+        ws.mathPlaqueGlow = 1.0; ws.postSplitGlowTimer = 1.6;
+      });
+    },
+    demoCatapultLaunchQuietly: function (kind, fireNow) {
+      var targetApp = (kind === "muldiv") ? muldivApp : catapultApp;
+      if (!targetApp || typeof targetApp._debugStageState !== "function") return;
+      targetApp._debugStageState(function (st, L, relayout, pushRedCatBtn, pullLever, pumpTheme) {
+        if (!st || !L) return;
+        st.walkthroughActive = false; st.walkthroughStep = "done";
+        if (!fireNow) {
+          st.orbies = []; st.flyers = []; st.machineFunnelOrbies = []; st.addFunnelOrbie = null;
+          if (kind === "muldiv") {
+            st.opMode = "mul"; st.machineNumber = 3;
+            for (var m = 0; m < 2; m++) {
+              st.machineFunnelOrbies.push({ id: 700 + m, theme: pumpTheme, themeKey: "blue", rScale: 1, isDivAnswer: false, zone: "funnel", x: L.funnel.x + (m * 16 - 8), y: L.funnel.y, tx: L.funnel.x + (m * 16 - 8), ty: L.funnel.y, bounce: 1.0, happyTimer: 1.2 });
+            }
+          } else {
+            st.opMode = "add";
+            var counts = [3, 2], oid = 600;
+            for (var ti = 0; ti < counts.length; ti++) {
+              var tr = (L.trays && L.trays[ti]) || { cx: 360, cy: 360 };
+              for (var k = 0; k < counts[ti]; k++) {
+                st.orbies.push({ id: oid++, theme: pumpTheme, themeKey: "blue", rScale: 1, isDivAnswer: false, zone: "tray" + ti, x: tr.cx + (k - 1) * 18, y: tr.cy - 6, tx: tr.cx + (k - 1) * 18, ty: tr.cy - 6, bounce: 1.0, happyTimer: 1.2 });
+              }
+            }
+            if (relayout) relayout(L, false);
+          }
+        } else {
+          if (kind === "muldiv") { if (typeof pullLever === "function") pullLever(); }
+          else { if (typeof pushRedCatBtn === "function") pushRedCatBtn(); }
+        }
+      });
+    },
+    demoSoundBlendingTourStep: function (phase, idx) {`
+            );
+          }
+          if (isVideoStudio) {
+            // 5) Warm conversational 0.56 lip-sync cap + true 0 consonant closure + vowel rounding!
+            html = html.replace(
+              `if (extSpeakingActive && typeof puppet.externalJawVal === "number" && puppet.externalJawVal > 0.03) {
+          rawJaw = Art.clamp(puppet.externalJawVal, 0, 0.96);
+          rawRound = Math.sin(now * 0.011) * 0.55;`,
+              `if (extSpeakingActive && typeof puppet.externalJawVal === "number") {
+          rawJaw = puppet.externalJawVal > 0.024 ? Art.clamp(puppet.externalJawVal, 0, 0.56) : 0;
+          rawRound = typeof puppet.externalRoundVal === "number" ? Art.clamp(puppet.externalRoundVal, -0.65, 0.82) : 0;`
+            );
+            html = html.replace(
+              `setExternalSpeaking: function (active, optJaw) {
+      puppet.externalSpeakingUntil = active ? (performance.now() + 380) : 0;
+      puppet.externalJawVal = (active && typeof optJaw === "number") ? optJaw : 0;
+    },`,
+              `setExternalSpeaking: function (active, optJaw, optRound) {
+      const on = Boolean(active);
+      puppet.speaking = on;
+      puppet.externalSpeakingUntil = on ? (performance.now() + 380) : 0;
+      puppet.externalJawVal = (on && typeof optJaw === "number") ? optJaw : 0;
+      puppet.externalRoundVal = (on && typeof optRound === "number") ? optRound : 0;
+    },`
             );
           }
         }

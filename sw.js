@@ -1,4 +1,4 @@
-const CACHE = "launch-hub-v5-8-4-phrase-locked-hd-studio";
+const CACHE = "launch-hub-v5-9-1-visually-verified-broadcast-studio";
 const PRECACHE_ASSETS = [
   "./manifest.json",
   "./boss-manifest.json",
