@@ -1,4 +1,4 @@
-const CACHE = "launch-hub-v5-7-4-iphone-fit";
+const CACHE = "launch-hub-v5-7-5-orbie-lipsync";
 const PRECACHE_ASSETS = [
   "./",
   "./index.html",
