@@ -2113,7 +2113,7 @@ export default {
       try {
         if (document.body) document.body.classList.add("kd-older-quiet-mode");
         var st = document.createElement("style");
-        st.textContent = "html,body{pointer-events:none!important;user-select:none!important;-webkit-user-select:none!important;} #hub-on-item-pop,#hub-only-me-pins,#orbiePermGate,#orbieFollowupGate,#kdFirstOpenAgePickerWrap,#prGlobalBackToKidsDeskPill{display:none!important;}";
+        st.textContent = "html,body{pointer-events:none!important;user-select:none!important;-webkit-user-select:none!important;} #hub-on-item-pop,#hub-only-me-pins,#orbiePermGate,#orbieFollowupGate,#orbieTourHost,.orbie-tour-host,#kdFirstOpenAgePickerWrap,#prGlobalBackToKidsDeskPill{display:none!important;}";
         (document.head || document.documentElement).appendChild(st);
       } catch(_se) {}
     });
@@ -2281,7 +2281,15 @@ export default {
     }
 
     if (env && env.ASSETS) {
-      return env.ASSETS.fetch(request);
+      const assetRes = await env.ASSETS.fetch(request);
+      const p = url.pathname.toLowerCase();
+      if (p === "/" || p.endsWith(".html") || p === "/sw.js" || p === "/boss" || p === "/giveaways") {
+        const h = new Headers(assetRes.headers);
+        h.set("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0");
+        h.delete("etag");
+        return new Response(assetRes.body, { status: assetRes.status, headers: h });
+      }
+      return assetRes;
     }
     return new Response("Not Found", { status: 404 });
   }

@@ -1,8 +1,5 @@
-const CACHE = "launch-hub-v5-7-7-clean-video-stage";
+const CACHE = "launch-hub-v5-7-8-hd-commercials";
 const PRECACHE_ASSETS = [
-  "./",
-  "./index.html",
-  "./boss.html",
   "./manifest.json",
   "./boss-manifest.json",
   "./apple-touch-icon.png",
@@ -32,21 +29,20 @@ self.addEventListener("activate", (e) => {
 self.addEventListener("fetch", (e) => {
   if (e.request.method !== "GET") return;
   const u = e.request.url;
-  if (u.includes("/api/") || u.includes("/live-room/") || u.includes("private-price-sheet.pdf") || u.includes("beacon.js")) return;
+  if (u.includes("/api/") || u.includes("/live-room/") || u.includes("private-price-sheet.pdf") || u.includes("beacon.js") || u.includes("sw.js")) return;
 
-  const isIcon = /\/(giveaways-apple-touch-icon|giveaways-icon-192|giveaways-icon-512|apple-touch-icon|icon-192|icon-512|favicon-32)\.png(\?|$)/i.test(u);
-  if (isIcon) {
+  const isNavOrHtml = e.request.mode === "navigate" || /\/(index|boss|giveaways)?(\.html)?(\?|$)/i.test(new URL(u).pathname);
+  if (isNavOrHtml) {
     e.respondWith(
-      caches.match(e.request).then((hit) => {
-        const net = fetch(e.request).then((res) => {
-          if (res && res.ok) {
+      fetch(e.request, { cache: "no-store" })
+        .then((res) => {
+          if (res && res.ok && u.startsWith(self.location.origin)) {
             const copy = res.clone();
             caches.open(CACHE).then((c) => c.put(e.request, copy)).catch(() => {});
           }
           return res;
-        }).catch(() => hit);
-        return hit || net;
-      })
+        })
+        .catch(() => caches.match(e.request))
     );
     return;
   }
