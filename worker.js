@@ -2083,6 +2083,7 @@ export default {
 
       if (restPath === "/" || restPath === "/index.html") {
         let html = await upRes.text();
+        const isVideoStudio = url.searchParams.get("videostudio") === "1";
         const proxyPrefix = "/live-room/" + appId + "/";
         const proxyBoot = `<base href="${proxyPrefix}"><script>
 (function(){
@@ -2091,17 +2092,30 @@ export default {
   if (location.search && location.search.indexOf("videostudio=1") !== -1) {
     window.__KD_VIDEO_STUDIO_EMBED__ = true;
     window.__KD_QUIET_OLDER_MODE__ = true;
+    window.__KD_TOUR_ACTIVE__ = true;
     try {
       localStorage.removeItem("kd_bedtime_state_v1");
       localStorage.removeItem("kd_daytime_session_timer_v1");
       localStorage.setItem("kd_first_age_picked_v1", "1");
+      localStorage.setItem("kd_guided_tour_seen_v1", "1");
     } catch(_e) {}
+    try {
+      if (HTMLElement && HTMLElement.prototype) {
+        var origFocus = HTMLElement.prototype.focus;
+        HTMLElement.prototype.focus = function() {
+          var tn = (this && this.tagName) ? String(this.tagName).toUpperCase() : "";
+          if (tn === "INPUT" || tn === "TEXTAREA" || tn === "SELECT") return;
+          return origFocus ? origFocus.apply(this, arguments) : undefined;
+        };
+      }
+    } catch(_fe) {}
     window.addEventListener("DOMContentLoaded", function() {
       try {
-        if (typeof PointerEvent === "function") {
-          window.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
-        }
-      } catch(_pe) {}
+        if (document.body) document.body.classList.add("kd-older-quiet-mode");
+        var st = document.createElement("style");
+        st.textContent = "html,body{pointer-events:none!important;user-select:none!important;-webkit-user-select:none!important;} #hub-on-item-pop,#hub-only-me-pins,#orbiePermGate,#orbieFollowupGate,#kdFirstOpenAgePickerWrap,#prGlobalBackToKidsDeskPill{display:none!important;}";
+        (document.head || document.documentElement).appendChild(st);
+      } catch(_se) {}
     });
   }
   function isHubDirectApi(p) {
@@ -2126,9 +2140,11 @@ export default {
 })();
 </script>`;
         html = html.replace("<head>", "<head>\n" + proxyBoot);
-        if (appId === "kidsdesk") html = injectKidsDeskLaunchRoomSync(html);
-        else if (appId === "backroom") html = injectBackroomLaunchRoomSync(html);
-        else if (appId === "playrug") html = injectPlayRugLaunchRoomSync(html);
+        if (!isVideoStudio) {
+          if (appId === "kidsdesk") html = injectKidsDeskLaunchRoomSync(html);
+          else if (appId === "backroom") html = injectBackroomLaunchRoomSync(html);
+          else if (appId === "playrug") html = injectPlayRugLaunchRoomSync(html);
+        }
 
         const outHdrs = new Headers(upRes.headers);
         outHdrs.delete("content-length");
