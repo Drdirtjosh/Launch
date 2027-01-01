@@ -2089,7 +2089,20 @@ export default {
   var PFX = ${JSON.stringify(proxyPrefix)};
   try { Object.defineProperty(navigator, "serviceWorker", { value: undefined }); } catch(_e) {}
   if (location.search && location.search.indexOf("videostudio=1") !== -1) {
-    try { localStorage.removeItem("kd_bedtime_state_v1"); localStorage.removeItem("kd_daytime_session_timer_v1"); } catch(_e) {}
+    window.__KD_VIDEO_STUDIO_EMBED__ = true;
+    window.__KD_QUIET_OLDER_MODE__ = true;
+    try {
+      localStorage.removeItem("kd_bedtime_state_v1");
+      localStorage.removeItem("kd_daytime_session_timer_v1");
+      localStorage.setItem("kd_first_age_picked_v1", "1");
+    } catch(_e) {}
+    window.addEventListener("DOMContentLoaded", function() {
+      try {
+        if (typeof PointerEvent === "function") {
+          window.dispatchEvent(new PointerEvent("pointerdown", { bubbles: true }));
+        }
+      } catch(_pe) {}
+    });
   }
   function isHubDirectApi(p) {
     return p.indexOf("/live-room/") === 0 || p.indexOf("/api/config") === 0 || p.indexOf("/api/pulse") === 0 || p.indexOf("/api/tts") === 0 || p.indexOf("/api/free-tts") === 0 || p.indexOf("/api/inbox/ingest") === 0;

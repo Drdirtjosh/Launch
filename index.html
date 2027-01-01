@@ -361,7 +361,7 @@
       <div id="vdStageCard" class="hidden card-crisp p-3 space-y-2.5 bg-white">
         <div class="flex items-center justify-center bg-[#111827] rounded-2xl p-2 overflow-hidden">
           <div id="vdStageViewport" class="relative overflow-hidden rounded-xl bg-[#1e293b] shadow-lg" style="width:234px;height:416px;">
-            <iframe id="vdLiveAppIframe" title="Live App Video Stage" allow="autoplay" class="w-full h-full border-0 block bg-[#1e293b]"></iframe>
+            <iframe id="vdLiveAppIframe" title="Live App Video Stage" allow="autoplay; fullscreen" class="w-full h-full border-0 block bg-[#1e293b]"></iframe>
             <canvas id="vdPresenterOrbieCanvas" width="540" height="960" class="hidden absolute inset-0 w-full h-full pointer-events-none"></canvas>
             <canvas id="vdShortStageCanvas" width="540" height="960" class="hidden absolute inset-0 w-full h-full"></canvas>
           </div>
@@ -1210,55 +1210,48 @@
       ctx.stroke();
     } else {
       var jaw = clamp(Number(f.jawOpen) || 0, 0, 1);
-      if (jaw > 0.025) {
-        var mw = (13.0 - jaw * 1.4) * s;
-        var topCurveY = my + (4.2 - jaw * 2.6) * s;
-        var botCurveY = my + (10.8 + jaw * 17.5) * s;
-        var cornerY = my - (1.0 - jaw * 0.8) * s;
+      if (jaw > 0.03) {
+        // Round U-bowl cubic Bezier talking smile (seamless from closed smile at jaw=0, soft rounded bottom)
+        var mw = (13.0 - jaw * 1.1) * s;
+        var cornerY = my - (1.0 - jaw * 0.5) * s;
+        var topMidY = my + (4.75 - jaw * 4.1) * s;
+        var botMidY = my + (4.75 + jaw * 9.2) * s;
+        var topCtrlY = (4 * topMidY - cornerY) / 3;
+        var botCtrlY = (4 * botMidY - cornerY) / 3;
+        var cpX = mw * 0.56;
+        var openH = Math.max(0.6 * s, botMidY - topMidY);
 
         ctx.save();
         ctx.beginPath();
         ctx.moveTo(mx - mw, cornerY);
-        ctx.quadraticCurveTo(mx, topCurveY, mx + mw, cornerY);
-        ctx.quadraticCurveTo(mx, botCurveY, mx - mw, cornerY);
+        ctx.bezierCurveTo(mx - cpX, topCtrlY, mx + cpX, topCtrlY, mx + mw, cornerY);
+        ctx.bezierCurveTo(mx + cpX, botCtrlY, mx - cpX, botCtrlY, mx - mw, cornerY);
         ctx.closePath();
 
-        var cavG = ctx.createLinearGradient(0, cornerY, 0, botCurveY);
-        cavG.addColorStop(0, "#1f080e");
-        cavG.addColorStop(0.56, "#36111b");
-        cavG.addColorStop(1, "#4a1825");
-        ctx.fillStyle = cavG;
+        ctx.fillStyle = "#220b14";
         ctx.fill();
 
-        ctx.save();
-        ctx.clip();
-
-        if (jaw > 0.16) {
-          ctx.fillStyle = "#fffdf9";
+        if (openH > 2.2 * s) {
+          ctx.save();
+          ctx.clip();
+          ctx.fillStyle = "#f2788d";
           ctx.beginPath();
-          ctx.moveTo(mx - mw * 0.78, cornerY - 1.0 * s);
-          ctx.lineTo(mx + mw * 0.78, cornerY - 1.0 * s);
-          ctx.quadraticCurveTo(mx, topCurveY + 3.1 * s, mx - mw * 0.78, cornerY - 1.0 * s);
-          ctx.closePath();
+          ctx.ellipse(mx, botMidY + openH * 0.12, mw * 0.58, Math.max(2.0 * s, openH * 0.50), 0, 0, Math.PI * 2);
           ctx.fill();
+          ctx.restore();
         }
 
-        var mH = Math.max(2.0 * s, botCurveY - topCurveY);
-        var tY = my + (7.5 + jaw * 9.8) * s;
-        var tRx = mw * 0.44;
-        var tRy = Math.max(2.4 * s, mH * 0.44);
-        var tg = ctx.createLinearGradient(0, tY - tRy, 0, botCurveY);
-        tg.addColorStop(0, "#f68796");
-        tg.addColorStop(1, "#cf4d60");
-        ctx.fillStyle = tg;
-        ctx.beginPath();
-        ctx.ellipse(mx - tRx * 0.36, tY, tRx, tRy, -0.12, 0, Math.PI * 2);
-        ctx.ellipse(mx + tRx * 0.36, tY, tRx, tRy,  0.12, 0, Math.PI * 2);
-        ctx.fill();
-        ctx.restore();
-
         ctx.strokeStyle = INK;
-        ctx.lineWidth = Math.max(1.8, (3.3 - jaw * 0.6) * s);
+        ctx.lineWidth = Math.max(1.8, (3.25 - jaw * 0.55) * s);
+        ctx.lineCap = "round";
+        ctx.lineJoin = "round";
+        ctx.beginPath();
+        ctx.moveTo(mx - mw, cornerY);
+        ctx.bezierCurveTo(mx - cpX, topCtrlY, mx + cpX, topCtrlY, mx + mw, cornerY);
+        ctx.stroke();
+        ctx.beginPath();
+        ctx.moveTo(mx - mw, cornerY);
+        ctx.bezierCurveTo(mx - cpX, botCtrlY, mx + cpX, botCtrlY, mx + mw, cornerY);
         ctx.stroke();
         ctx.restore();
       } else {
@@ -10593,36 +10586,169 @@
         copyText(caption, "Copied matched caption + link!");
       }
 
-      /* --- STUDIO AUDIO, 50Hz LIP-SYNC, LIVE STAGE & MP4 RECORDER --- */
+      /* --- STUDIO AUDIO, 50Hz LIP-SYNC, LIVE STAGE & MP4 RECORDER (v5.7.6) --- */
+      let vdHtmlAudio = null;
+      let vdHtmlAudioUnlocked = false;
+      let vdHtmlBlobUrl = "";
+      let vdDecodeOfflineCtx = null;
+      const SILENT_WAV_DATA_URI = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBIAAAABAAEARKwAAIhYAQACABAAAABkYXRhAgAAAAEA";
+
+      function usesVdIframeTourBridge(vid) {
+        return Boolean(
+          vid &&
+          vid.kind !== "orbie-short" &&
+          (vid.appId || "kidsdesk") === "kidsdesk" &&
+          Array.isArray(vid.chapters) &&
+          vid.chapters.length > 0
+        );
+      }
+
       function ensureVdAudio() {
+        try {
+          if (navigator.audioSession && navigator.audioSession.type !== "playback") {
+            navigator.audioSession.type = "playback";
+          }
+        } catch (_as) {}
         if (!vdAudioCtx) {
           const AC = window.AudioContext || window.webkitAudioContext;
-          if (AC) vdAudioCtx = new AC();
-        }
-        if (vdAudioCtx && vdAudioCtx.state === "suspended") {
-          vdAudioCtx.resume().catch(function () {});
-        }
-        if (vdAudioCtx && !vdMasterGain) {
-          vdMasterGain = vdAudioCtx.createGain();
-          vdMasterGain.gain.value = 1.0;
-          if (typeof vdAudioCtx.createAnalyser === "function") {
-            vdState._analyser = vdAudioCtx.createAnalyser();
-            vdState._analyser.fftSize = 256;
-            vdState._analyser.smoothingTimeConstant = 0.45;
-            vdState._pcmBuf = new Uint8Array(vdState._analyser.fftSize);
-            vdMasterGain.connect(vdState._analyser);
-            vdState._analyser.connect(vdAudioCtx.destination);
-          } else {
-            vdMasterGain.connect(vdAudioCtx.destination);
+          if (AC) {
+            try { vdAudioCtx = new AC(); } catch (_e) {}
           }
         }
+        if (vdAudioCtx) {
+          window.__vdSharedAudioCtx = vdAudioCtx;
+          if (vdAudioCtx.state !== "running") {
+            try { vdAudioCtx.resume().catch(function () {}); } catch (_re) {}
+          }
+          if (!vdMasterGain) {
+            vdMasterGain = vdAudioCtx.createGain();
+            vdMasterGain.gain.value = 1.0;
+            if (typeof vdAudioCtx.createAnalyser === "function") {
+              vdState._analyser = vdAudioCtx.createAnalyser();
+              vdState._analyser.fftSize = 256;
+              vdState._analyser.smoothingTimeConstant = 0.38;
+              vdState._pcmBuf = new Uint8Array(vdState._analyser.fftSize);
+              vdMasterGain.connect(vdState._analyser);
+              vdState._analyser.connect(vdAudioCtx.destination);
+            } else {
+              vdMasterGain.connect(vdAudioCtx.destination);
+            }
+          }
+        }
+        if (!vdHtmlAudio && typeof Audio !== "undefined") {
+          try {
+            vdHtmlAudio = new Audio();
+            vdHtmlAudio.preload = "auto";
+            vdHtmlAudio.playsInline = true;
+            vdHtmlAudio.setAttribute("playsinline", "");
+            vdHtmlAudio.setAttribute("webkit-playsinline", "");
+          } catch (_ha) {}
+        }
         return vdAudioCtx;
+      }
+
+      function unlockVdAudioFromGesture() {
+        const ac = ensureVdAudio();
+        if (ac) {
+          if (ac.state !== "running") {
+            try { ac.resume().catch(function () {}); } catch (_e) {}
+          }
+          try {
+            const sb = ac.createBuffer(1, 1, ac.sampleRate || 24000);
+            const sSrc = ac.createBufferSource();
+            sSrc.buffer = sb;
+            sSrc.connect(ac.destination);
+            sSrc.start(0);
+          } catch (_se) {}
+        }
+        if (vdHtmlAudio && !vdHtmlAudioUnlocked) {
+          try {
+            vdHtmlAudio.src = SILENT_WAV_DATA_URI;
+            vdHtmlAudio.volume = 0.01;
+            const p = vdHtmlAudio.play();
+            if (p && typeof p.then === "function") {
+              p.then(function () {
+                if (!vdState.ttsPlaying) {
+                  try { vdHtmlAudio.pause(); } catch (_p) {}
+                }
+                vdHtmlAudio.volume = 1.0;
+                vdHtmlAudioUnlocked = true;
+              }).catch(function () {});
+            }
+          } catch (_ue) {}
+        }
+        // Synchronously forward user gesture into same-origin live-room iframe so KidsDeskOrb unlocks on iPhone!
+        const ifr = document.getElementById("vdLiveAppIframe");
+        try {
+          if (ifr && ifr.contentWindow && !vdState.iframeLoading) {
+            const cw = ifr.contentWindow;
+            if (cw.navigator && cw.navigator.audioSession && cw.navigator.audioSession.type !== "playback") {
+              cw.navigator.audioSession.type = "playback";
+            }
+            if (typeof cw.PointerEvent === "function") {
+              cw.dispatchEvent(new cw.PointerEvent("pointerdown", { bubbles: true }));
+            }
+            if (typeof cw.__kdHealAllAudioNow === "function") {
+              cw.__kdHealAllAudioNow();
+            }
+            if (cw.KidsDeskVideoBridge && typeof cw.KidsDeskVideoBridge.unlockFromUserGesture === "function") {
+              cw.KidsDeskVideoBridge.unlockFromUserGesture();
+            }
+          }
+        } catch (_ie) {}
+      }
+
+      function decodeVdAudioAndEnvelope(ab) {
+        return new Promise(function (resolve) {
+          if (!ab || ab.byteLength < 120) return resolve(null);
+          let settled = false;
+          const finish = function (res) {
+            if (settled) return;
+            settled = true;
+            clearTimeout(tid);
+            resolve(res);
+          };
+          const tid = setTimeout(function () { finish(null); }, 1800);
+          try {
+            if (!vdDecodeOfflineCtx) {
+              const OAC = window.OfflineAudioContext || window.webkitOfflineAudioContext;
+              if (OAC) {
+                try { vdDecodeOfflineCtx = new OAC(1, 1200, 24000); } catch (_oe) {}
+              }
+            }
+            const ctx = vdDecodeOfflineCtx || ensureVdAudio();
+            if (!ctx || typeof ctx.decodeAudioData !== "function") return finish(null);
+            const onOk = function (audioBuf) {
+              if (!audioBuf) return finish(null);
+              const ch0 = audioBuf.getChannelData(0);
+              const sr = audioBuf.sampleRate || 24000;
+              const hop = Math.max(120, Math.floor(sr / 50));
+              const frames = Math.max(1, Math.ceil(ch0.length / hop));
+              const jaw = new Float32Array(frames);
+              for (let f = 0; f < frames; f++) {
+                const st = f * hop;
+                const en = Math.min(ch0.length, st + hop);
+                let sum = 0;
+                for (let i = st; i < en; i += 2) sum += ch0[i] * ch0[i];
+                const rms = Math.sqrt(sum / Math.max(1, (en - st) * 0.5));
+                jaw[f] = rms > 0.011 ? Math.min(1.0, Math.pow((rms - 0.010) * 5.8, 0.78)) : 0;
+              }
+              finish({ audioBuf: audioBuf, dur: audioBuf.duration, frames: frames, jaw: jaw });
+            };
+            const onErr = function () { finish(null); };
+            const p = ctx.decodeAudioData(ab.slice(0), onOk, onErr);
+            if (p && typeof p.then === "function") p.then(onOk).catch(onErr);
+          } catch (_e) {
+            finish(null);
+          }
+        });
       }
 
       function sampleLiveVdOrbieJaw(dt) {
         let targetJaw = 0;
         if (vdState.playing && vdState.ttsPlaying && !vdState.ttsFetching) {
-          if (vdState._analyser && vdState._pcmBuf && vdActiveSource) {
+          let usedAnalyser = false;
+          if (vdState._analyser && vdState._pcmBuf && vdActiveSource && vdAudioCtx && vdAudioCtx.state === "running") {
             vdState._analyser.getByteTimeDomainData(vdState._pcmBuf);
             let sumSq = 0;
             const buf = vdState._pcmBuf;
@@ -10631,15 +10757,20 @@
               sumSq += v * v;
             }
             const rms = Math.sqrt(sumSq / buf.length);
-            targetJaw = rms > 0.014 ? Math.min(1.0, Math.pow((rms - 0.012) * 5.4, 0.78)) : 0;
-          } else if (vdState.visemeTrack && vdState.visemeTrack.jaw) {
-            const vSec = Math.max(0, vdState.voicePlayElapsedSec || 0);
+            targetJaw = rms > 0.013 ? Math.min(1.0, Math.pow((rms - 0.011) * 5.8, 0.78)) : 0;
+            usedAnalyser = true;
+          }
+          if (!usedAnalyser && vdState.visemeTrack && vdState.visemeTrack.jaw) {
+            let vSec = Math.max(0, vdState.voicePlayElapsedSec || 0);
+            if (vdState._usingHtmlAudio && vdHtmlAudio && !vdHtmlAudio.paused && isFinite(vdHtmlAudio.currentTime)) {
+              vSec = Math.max(0, vdHtmlAudio.currentTime);
+            }
             const fi = Math.min(vdState.visemeTrack.frames - 1, Math.max(0, Math.floor(vSec * 50)));
             targetJaw = vdState.visemeTrack.jaw[fi] || 0;
           }
         }
         const cur = Number(vdState._smoothJaw) || 0;
-        const rate = targetJaw > cur ? 34 : 19;
+        const rate = targetJaw > cur ? 36 : 20;
         const next = cur + (targetJaw - cur) * Math.min(1, Math.max(0.016, dt) * rate);
         vdState._smoothJaw = next < 0.008 ? 0 : next;
         return vdState._smoothJaw;
@@ -10649,9 +10780,21 @@
         vdState.ttsRunToken += 1;
         vdState.ttsFetching = false;
         vdState.ttsPlaying = false;
+        vdState._usingHtmlAudio = false;
         if (vdActiveSource) {
           try { vdActiveSource.onended = null; vdActiveSource.stop(); } catch (_e) {}
           vdActiveSource = null;
+        }
+        if (vdHtmlAudio) {
+          try {
+            vdHtmlAudio.onended = null;
+            vdHtmlAudio.onerror = null;
+            vdHtmlAudio.pause();
+          } catch (_he) {}
+        }
+        if (vdHtmlBlobUrl) {
+          try { URL.revokeObjectURL(vdHtmlBlobUrl); } catch (_re) {}
+          vdHtmlBlobUrl = "";
         }
         try {
           if (window.speechSynthesis) window.speechSynthesis.cancel();
@@ -10684,21 +10827,26 @@
         if (!clean) return { frames: frames, jaw: jaw };
         for (let i = 0; i < frames; i++) {
           const t = i / 50;
-          if (t > durSec - 0.35) { jaw[i] = 0; continue; }
+          if (t > durSec - 0.30) { jaw[i] = 0; continue; }
           const syll = Math.abs(Math.sin(t * 14.5)) * (0.55 + 0.45 * Math.sin(t * 4.3));
-          jaw[i] = Math.max(0.05, Math.min(0.95, syll));
+          jaw[i] = Math.max(0.05, Math.min(0.92, syll));
         }
         return { frames: frames, jaw: jaw };
       }
 
       function normalizeOrbieTtsText(raw) {
-        return String(raw || "")
-          .replace(/\bkidsDesk\b/gi, "kids desk")
-          .replace(/\bplayRug\b/gi, "play rug")
-          .replace(/\bbackRoom\b/gi, "back room")
-          .replace(/\bgameBox\b/gi, "game box")
-          .replace(/\bOrbie\b/g, "Orbee")
+        let out = String(raw || "")
+          .replace(/[\u2014\u2013]/g, ", ")
+          .replace(/\bkidsDesk\b/gi, "Kids Desk")
+          .replace(/\bplayRug\b/gi, "Play Rug")
+          .replace(/\bbackRoom\b/gi, "Back Room")
+          .replace(/\bgameBox\b/gi, "Game Box")
+          .replace(/\bOrbie['\u2019]s\b/gi, "Orby's")
+          .replace(/\bOrbie\b/gi, "Orby")
+          .replace(/\s+/g, " ")
           .trim();
+        if (out && !/[.!?]$/.test(out)) out += ".";
+        return out;
       }
 
       async function fetchVdOrbieMp3(text) {
@@ -10706,22 +10854,23 @@
         if (!clean) return null;
         if (vdMp3MemCache.has(clean)) return vdMp3MemCache.get(clean);
         const endpoints = IS_LIVE_CLOUDFLARE
-          ? ["/api/tts", "/api/free-tts", "https://kidsdesk.alongwithyou.app/api/tts", "https://kidsdesk.alongwithyou.app/api/free-tts"]
-          : ["https://kidsdesk.alongwithyou.app/api/tts", "https://kidsdesk.alongwithyou.app/api/free-tts"];
+          ? ["/api/free-tts", "/api/tts", "https://kidsdesk.alongwithyou.app/api/free-tts", "https://kidsdesk.alongwithyou.app/api/tts"]
+          : ["https://kidsdesk.alongwithyou.app/api/free-tts", "https://kidsdesk.alongwithyou.app/api/tts"];
         for (let i = 0; i < endpoints.length; i++) {
           try {
             const ctrl = typeof AbortController !== "undefined" ? new AbortController() : null;
-            const tid = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (_e) {} }, 5500) : 0;
+            const tid = ctrl ? setTimeout(function () { try { ctrl.abort(); } catch (_e) {} }, 4800) : 0;
             const r = await fetch(endpoints[i], {
               method: "POST",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ text: clean, voiceId: "KCQ1wApH6YWfIiTbVTjf" }),
+              body: JSON.stringify({ text: clean, speaker: "luna", voiceId: "KCQ1wApH6YWfIiTbVTjf", cachePhrase: true }),
               signal: ctrl ? ctrl.signal : undefined
             });
             if (tid) clearTimeout(tid);
-            if (r && r.ok) {
+            const cType = ((r && r.headers && r.headers.get("content-type")) || "").toLowerCase();
+            if (r && r.ok && (cType.indexOf("audio") !== -1 || cType.indexOf("octet-stream") !== -1)) {
               const ab = await r.arrayBuffer();
-              if (ab && ab.byteLength > 250) {
+              if (ab && ab.byteLength > 200) {
                 vdMp3MemCache.set(clean, ab);
                 return ab;
               }
@@ -10729,6 +10878,17 @@
           } catch (_e) {}
         }
         return null;
+      }
+
+      function prefetchVdVideoAudio(vid, startIdx) {
+        if (!vid || !Array.isArray(vid.beats) || usesVdIframeTourBridge(vid)) return;
+        const from = Math.max(0, startIdx || 0);
+        for (let k = from; k < Math.min(vid.beats.length, from + 2); k++) {
+          const b = vid.beats[k];
+          if (b && b.enabled !== false && b.voiceLine && !(vid.kind === "orbie-short" && b.isSilentCartoon)) {
+            fetchVdOrbieMp3(b.voiceLine).catch(function () {});
+          }
+        }
       }
 
       async function speakVdBeat(vid, beat) {
@@ -10743,39 +10903,87 @@
           vdState.visemeTrack = null;
           return;
         }
+        prefetchVdVideoAudio(vid, vdState.activeBeatIdx + 1);
         vdState.visemeTrack = buildSimpleVisemes(spoken, est);
         vdState.ttsFetching = true;
         const ab = await fetchVdOrbieMp3(spoken);
         if (myToken !== vdState.ttsRunToken || !vdState.playing) return;
         vdState.ttsFetching = false;
 
-        const ac = ensureVdAudio();
-        if (ab && ac) {
-          try {
-            const copyAb = ab.slice(0);
-            const audioBuf = await ac.decodeAudioData(copyAb);
-            if (myToken !== vdState.ttsRunToken || !vdState.playing) return;
-            const src = ac.createBufferSource();
-            src.buffer = audioBuf;
-            src.connect(vdMasterGain);
-            vdActiveSource = src;
-            vdState.ttsPlaying = true;
-            vdState.beatElapsedSec = 0;
-            vdState.voicePlayElapsedSec = 0;
-            vdState.beatDurSec = audioBuf.duration + Math.max(0.35, Number(beat.extraHoldSec) || 0.35);
+        if (ab) {
+          const decoded = await decodeVdAudioAndEnvelope(ab);
+          if (myToken !== vdState.ttsRunToken || !vdState.playing) return;
+          if (decoded && decoded.jaw) {
+            vdState.visemeTrack = { frames: decoded.frames, jaw: decoded.jaw };
+            vdState.beatDurSec = decoded.dur + Math.max(0.35, Number(beat.extraHoldSec) || 0.35);
             vdState.beatMaxGuardSec = vdState.beatDurSec + 2.5;
-            vdState.visemeTrack = buildSimpleVisemes(spoken, audioBuf.duration);
-            src.onended = function () {
-              if (myToken !== vdState.ttsRunToken) return;
+          }
+
+          const ac = ensureVdAudio();
+          if (ac && ac.state !== "running") {
+            try { await ac.resume(); } catch (_re) {}
+          }
+
+          if (ac && (ac.state === "running" || vdState.recording) && decoded && decoded.audioBuf) {
+            try {
+              let playBuf = decoded.audioBuf;
+              if (ac.sampleRate && playBuf.sampleRate !== ac.sampleRate) {
+                playBuf = await ac.decodeAudioData(ab.slice(0));
+                if (myToken !== vdState.ttsRunToken || !vdState.playing) return;
+              }
+              const src = ac.createBufferSource();
+              src.buffer = playBuf;
+              src.connect(vdMasterGain);
+              vdActiveSource = src;
+              vdState._usingHtmlAudio = false;
+              vdState.ttsPlaying = true;
+              vdState.beatElapsedSec = 0;
+              vdState.voicePlayElapsedSec = 0;
+              src.onended = function () {
+                if (myToken !== vdState.ttsRunToken) return;
+                vdState.ttsPlaying = false;
+                vdActiveSource = null;
+              };
+              src.start(0);
+              return;
+            } catch (_de) {}
+          }
+
+          if (vdHtmlAudio) {
+            try {
+              if (vdHtmlBlobUrl) {
+                try { URL.revokeObjectURL(vdHtmlBlobUrl); } catch (_r0) {}
+              }
+              vdHtmlBlobUrl = URL.createObjectURL(new Blob([ab], { type: "audio/mpeg" }));
+              vdHtmlAudio.src = vdHtmlBlobUrl;
+              vdHtmlAudio.volume = 1.0;
+              vdState._usingHtmlAudio = true;
+              vdState.ttsPlaying = true;
+              vdState.beatElapsedSec = 0;
+              vdState.voicePlayElapsedSec = 0;
+              vdHtmlAudio.onended = function () {
+                if (myToken !== vdState.ttsRunToken) return;
+                vdState.ttsPlaying = false;
+                vdState._usingHtmlAudio = false;
+              };
+              vdHtmlAudio.onerror = function () {
+                if (myToken !== vdState.ttsRunToken) return;
+                vdState.ttsPlaying = false;
+                vdState._usingHtmlAudio = false;
+              };
+              const playProm = vdHtmlAudio.play();
+              if (playProm && typeof playProm.then === "function") {
+                await playProm;
+                return;
+              }
+              return;
+            } catch (_he) {
+              vdState._usingHtmlAudio = false;
               vdState.ttsPlaying = false;
-              vdActiveSource = null;
-            };
-            src.start(0);
-            return;
-          } catch (_de) {}
+            }
+          }
         }
 
-        // Clean browser speechSynthesis fallback when offline / preview blocked
         if (typeof window.speechSynthesis !== "undefined") {
           try {
             const ut = new SpeechSynthesisUtterance(normalizeOrbieTtsText(spoken));
@@ -10797,6 +11005,7 @@
       }
 
       function getVdIframeBridge() {
+        if (vdState.iframeLoading) return null;
         const ifr = document.getElementById("vdLiveAppIframe");
         try {
           if (ifr && ifr.contentWindow && ifr.contentWindow.KidsDeskVideoBridge) {
@@ -10807,6 +11016,7 @@
       }
 
       function postVdIframe(payload) {
+        if (vdState.iframeLoading) return;
         const ifr = document.getElementById("vdLiveAppIframe");
         try {
           if (ifr && ifr.contentWindow) {
@@ -10815,15 +11025,83 @@
         } catch (_e) {}
       }
 
+      function syncVdIframeSceneForVideo(vid) {
+        if (!vid || vid.kind === "orbie-short" || vdState.iframeLoading) return;
+        const ifr = document.getElementById("vdLiveAppIframe");
+        if (!ifr) return;
+        try {
+          const cw = ifr.contentWindow;
+          const cd = ifr.contentDocument || (cw && cw.document);
+          if (!cw || !cd || !cd.body) return;
+          cw.__KD_VIDEO_STUDIO_EMBED__ = true;
+          cw.__KD_QUIET_OLDER_MODE__ = true;
+          const isBridgeTour = usesVdIframeTourBridge(vid);
+          cd.body.classList.toggle("kd-older-quiet-mode", !isBridgeTour);
+          if (!isBridgeTour && (vid.appId || "kidsdesk") === "kidsdesk") {
+            const q = String(vid.stageQuery || "");
+            if (q.indexOf("open=bookmaker") !== -1 && cw.kidsDesk) {
+              if (cw.kidsDesk.bookMakerApi && typeof cw.kidsDesk.bookMakerApi.openPagePickerQuietly === "function") {
+                if (!cw.kidsDesk.bookMakerApi.isOpen || !cw.kidsDesk.bookMakerApi.isOpen()) {
+                  cw.kidsDesk.bookMakerApi.openPagePickerQuietly("choose_tier");
+                }
+              } else if (typeof cw.kidsDesk.openBookMaker === "function") {
+                cw.kidsDesk.openBookMaker();
+              }
+            }
+          }
+        } catch (_se) {}
+      }
+
+      function bindVdIframeLoadHandlerOnce() {
+        const ifr = document.getElementById("vdLiveAppIframe");
+        if (!ifr || ifr.__vdLoadBound) return;
+        ifr.__vdLoadBound = true;
+        ifr.addEventListener("load", function () {
+          vdState.iframeLoading = false;
+          let tries = 0;
+          const finishReady = function () {
+            const vid = findVideoById(vdState.activeVideoId);
+            if (getVdIframeBridge()) vdState.bridgeReady = true;
+            syncVdIframeSceneForVideo(vid);
+            applyVdStageLayout();
+            if (vdState.pendingBridgeStart && vdState.playing && vid && vid.id === vdState.pendingBridgeStart.videoId) {
+              const fromIdx = vdState.pendingBridgeStart.fromIdx || 0;
+              vdState.pendingBridgeStart = null;
+              launchVdBridgeTourOrFallback(vid, fromIdx);
+            }
+          };
+          const pollBridge = function () {
+            tries++;
+            const vid = findVideoById(vdState.activeVideoId);
+            const wantsKd = vid && (vid.appId || "kidsdesk") === "kidsdesk";
+            if (!wantsKd || getVdIframeBridge() || tries >= 22) {
+              finishReady();
+            } else {
+              setTimeout(pollBridge, 90);
+            }
+          };
+          pollBridge();
+        });
+      }
+
       function ensureVdLiveStageLoaded(appId, customQuery) {
         const ifr = document.getElementById("vdLiveAppIframe");
         if (!ifr) return;
+        bindVdIframeLoadHandlerOnce();
         const want = appId || "kidsdesk";
-        const qStr = customQuery || "videostudio=1&notour=1";
+        const qStr = want === "kidsdesk"
+          ? "videostudio=1&notour=1"
+          : (customQuery || "videostudio=1&notour=1");
         const cacheKey = want + "?" + qStr;
-        if (vdState.bridgeAppLoaded === cacheKey && ifr.getAttribute("src")) return;
+        if (vdState.bridgeAppLoaded === cacheKey && ifr.getAttribute("src")) {
+          if (!vdState.iframeLoading) {
+            syncVdIframeSceneForVideo(findVideoById(vdState.activeVideoId));
+          }
+          return;
+        }
         vdState.bridgeAppLoaded = cacheKey;
         vdState.bridgeReady = false;
+        vdState.iframeLoading = true;
         const baseUrl = IS_LIVE_CLOUDFLARE
           ? (window.location.origin + "/live-room/" + want + "/")
           : ((state.apps[want] && state.apps[want].url) || APP_META[want].defaultUrl).replace(/\/+$/, "") + "/";
@@ -10867,7 +11145,8 @@
         const vid = findVideoById(vdState.activeVideoId);
         const isShort = Boolean(vid && vid.kind === "orbie-short");
         sCv.classList.toggle("hidden", !isShort);
-        const showOverlayOrb = Boolean(vid && !isShort && !vdState.bridgeReady && !getVdIframeBridge());
+        const isActiveBridgeTour = Boolean(usesVdIframeTourBridge(vid) && (vdState.bridgeRunningTour || vdState.iframeLoading || getVdIframeBridge()));
+        const showOverlayOrb = Boolean(vid && !isShort && !isActiveBridgeTour);
         pCv.classList.toggle("hidden", !showOverlayOrb);
 
         const aspBtn = document.getElementById("vdBtnAspect");
@@ -10885,11 +11164,60 @@
         return { xPct: 83, yPct: 78, scale: 1.0 };
       }
 
+      function launchVdBridgeTourOrFallback(vid, idx) {
+        const beat = (vid.beats && vid.beats[idx]) || (vid.beats && vid.beats[0]);
+        const direct = getVdIframeBridge();
+        if (usesVdIframeTourBridge(vid) && direct && typeof direct.playConfig === "function") {
+          syncVdIframeSceneForVideo(vid);
+          try {
+            if (typeof direct.unlockFromUserGesture === "function") direct.unlockFromUserGesture();
+          } catch (_ue) {}
+          const lineOverrides = {};
+          const posOverrides = {};
+          (vid.beats || []).forEach(function (b) {
+            if (b && b.enabled !== false && typeof b.lineIndex === "number" && b.lineIndex >= 0) {
+              lineOverrides[b.lineIndex] = b.voiceLine;
+              posOverrides[b.lineIndex] = b.orbiePos || vid.orbiePos || null;
+            }
+          });
+          const opts = {
+            chapters: vid.chapters.slice(),
+            lineOverrides: lineOverrides,
+            posOverrides: posOverrides,
+            orbColor: vid.orbColor || "ocean",
+            recording: Boolean(vdState.recording || vdState.cinemaFullscreen),
+            muted: !vdState.audioOn
+          };
+          vdState.bridgeRunningTour = true;
+          vdState.bridgePaused = false;
+          applyVdStageLayout();
+          direct.playConfig(opts);
+          return;
+        }
+        vdState.bridgeRunningTour = false;
+        syncVdIframeSceneForVideo(vid);
+        applyVdStageLayout();
+        if (beat) speakVdBeat(vid, beat);
+      }
+
       function startVdPlayback(fromBeatIdx) {
         const vid = findVideoById(vdState.activeVideoId);
         if (!vid) return;
-        ensureVdAudio();
+        unlockVdAudioFromGesture();
+        if (vdState.bridgePaused && usesVdIframeTourBridge(vid)) {
+          const direct = getVdIframeBridge();
+          if (direct && typeof direct.isRunning === "function" && direct.isRunning() && typeof direct.resume === "function") {
+            vdState.playing = true;
+            vdState.bridgeRunningTour = true;
+            vdState.bridgePaused = false;
+            direct.resume();
+            applyVdStageLayout();
+            return;
+          }
+        }
         stopVdAudio();
+        vdState.pendingBridgeStart = null;
+        vdState.bridgePaused = false;
         let idx = Math.max(0, fromBeatIdx || 0);
         while (idx < vid.beats.length && vid.beats[idx].enabled === false) idx++;
         if (idx >= vid.beats.length) idx = 0;
@@ -10910,45 +11238,37 @@
           speakVdBeat(vid, beat);
         } else {
           ensureVdLiveStageLoaded(vid.appId || "kidsdesk", vid.stageQuery || "");
-          const direct = getVdIframeBridge();
-          const hasTourLine = typeof beat.lineIndex === "number" && beat.lineIndex >= 0;
-          if ((direct || vdState.bridgeReady) && hasTourLine && (vid.appId || "kidsdesk") === "kidsdesk") {
-            const enabledBeats = vid.beats.slice(idx).filter(function (b) { return b && b.enabled !== false && typeof b.lineIndex === "number" && b.lineIndex >= 0; });
-            const lineOverrides = {};
-            const posOverrides = {};
-            enabledBeats.forEach(function (b) {
-              lineOverrides[b.lineIndex] = b.voiceLine;
-              posOverrides[b.lineIndex] = b.orbiePos || vid.orbiePos || null;
-            });
-            const opts = {
-              lineIndices: enabledBeats.map(function (b) { return b.lineIndex; }),
-              lineOverrides: lineOverrides,
-              posOverrides: posOverrides,
-              orbColor: vid.orbColor || "ocean",
-              muted: !vdState.audioOn
-            };
-            vdState.bridgeRunningTour = true;
-            if (direct && direct.playConfig) direct.playConfig(opts);
-            else postVdIframe({ type: "bridge_cmd", action: "playConfig", opts: opts });
+          if (usesVdIframeTourBridge(vid) && vdState.iframeLoading) {
+            vdState.pendingBridgeStart = { videoId: vid.id, fromIdx: idx };
+            const lbl = document.getElementById("vdActiveStageLabel");
+            if (lbl) lbl.textContent = (vid.numberLabel || "Video") + " · Starting live desk stage…";
           } else {
-            speakVdBeat(vid, beat);
+            launchVdBridgeTourOrFallback(vid, idx);
           }
         }
 
         applyVdStageLayout();
-        syncVdStageEditorUI();
+        if (!vdState.pendingBridgeStart) syncVdStageEditorUI();
       }
 
-      function pauseVdPlayback() {
+      function pauseVdPlayback(hardStop) {
+        const wasBridgeRunning = vdState.bridgeRunningTour;
         vdState.playing = false;
-        vdState.bridgeRunningTour = false;
+        vdState.pendingBridgeStart = null;
         stopVdAudio();
         const direct = getVdIframeBridge();
-        if (direct && direct.stop) {
-          try { direct.stop(); } catch (_e) {}
+        if (!hardStop && wasBridgeRunning && direct && typeof direct.isRunning === "function" && direct.isRunning() && typeof direct.pause === "function") {
+          try { direct.pause(); } catch (_pe) {}
+          vdState.bridgePaused = true;
+        } else {
+          vdState.bridgeRunningTour = false;
+          vdState.bridgePaused = false;
+          if (direct && direct.stop) {
+            try { direct.stop(); } catch (_e) {}
+          }
+          postVdIframe({ type: "bridge_cmd", action: "stop" });
+          postVdIframe({ type: "global_stop" });
         }
-        postVdIframe({ type: "bridge_cmd", action: "stop" });
-        postVdIframe({ type: "global_stop" });
         if (vdState.shortSfx) {
           try { vdState.shortSfx.setMode("muted"); } catch (_e) {}
         }
@@ -10967,6 +11287,8 @@
       function finishVdPlayback() {
         vdState.playing = false;
         vdState.bridgeRunningTour = false;
+        vdState.bridgePaused = false;
+        vdState.pendingBridgeStart = null;
         stopVdAudio();
         if (vdState.shortSfx) {
           try { vdState.shortSfx.setMode("muted"); } catch (_e) {}
@@ -11009,51 +11331,17 @@
           if (d.type === "bridge_ready") {
             vdState.bridgeReady = true;
             applyVdStageLayout();
-          } else if (d.type === "parent_speak" && vdState.playing && vdState.bridgeRunningTour) {
+          } else if (d.type === "beat" && vdState.bridgeRunningTour) {
             const vid = findVideoById(vdState.activeVideoId);
-            if (!vid) return;
-            const bIdx = vid.beats.findIndex(function (b) { return b.lineIndex === d.lineIndex; });
-            if (bIdx >= 0) {
-              vdState.activeBeatIdx = bIdx;
-              syncVdStageEditorUI();
+            if (vid && Array.isArray(vid.beats)) {
+              const bIdx = vid.beats.findIndex(function (b) { return b.lineIndex === d.lineIndex; });
+              if (bIdx >= 0) {
+                vdState.activeBeatIdx = bIdx;
+                syncVdStageEditorUI();
+              }
             }
-            const reqId = d.reqId;
-            const textToSpeak = (bIdx >= 0 && vid.beats[bIdx].voiceLine) ? vid.beats[bIdx].voiceLine : d.text;
-            (async function () {
-              if (!vdState.audioOn || !textToSpeak) {
-                setTimeout(function () { postVdIframe({ type: "parent_speak_done", reqId: reqId }); }, 1800);
-                return;
-              }
-              const myToken = ++vdState.ttsRunToken;
-              const ab = await fetchVdOrbieMp3(textToSpeak);
-              if (myToken !== vdState.ttsRunToken || !vdState.playing) return;
-              const ac = ensureVdAudio();
-              if (ab && ac) {
-                try {
-                  const buf = await ac.decodeAudioData(ab.slice(0));
-                  if (myToken !== vdState.ttsRunToken || !vdState.playing) return;
-                  const src = ac.createBufferSource();
-                  src.buffer = buf;
-                  src.connect(vdMasterGain);
-                  vdActiveSource = src;
-                  vdState.ttsPlaying = true;
-                  src.onended = function () {
-                    if (myToken === vdState.ttsRunToken) {
-                      vdActiveSource = null;
-                      vdState.ttsPlaying = false;
-                      postVdIframe({ type: "parent_speak_done", reqId: reqId });
-                    }
-                  };
-                  src.start(0);
-                  return;
-                } catch (_e) {}
-              }
-              setTimeout(function () {
-                if (myToken === vdState.ttsRunToken) postVdIframe({ type: "parent_speak_done", reqId: reqId });
-              }, 3200);
-            })();
-          } else if (d.type === "tour_finished" && vdState.bridgeRunningTour) {
-            finishVdPlayback();
+          } else if ((d.type === "ended" || d.type === "tour_finished") && vdState.bridgeRunningTour) {
+            if (d.completed !== false) finishVdPlayback();
           }
         }
       });
@@ -11072,7 +11360,10 @@
       }
       document.addEventListener("visibilitychange", function () {
         if (document.hidden) stopVdStageLoop();
-        else ensureVdStageLoop();
+        else {
+          if (vdState.open) unlockVdAudioFromGesture();
+          ensureVdStageLoop();
+        }
       });
 
       function tickVdStageFrame(nowMs) {
@@ -11094,7 +11385,7 @@
             if (vdState.activeBeatIdx >= beats.length) vdState.activeBeatIdx = 0;
             const beat = beats[vdState.activeBeatIdx] || beats[0];
 
-            if (vdState.playing && beat && !vdState.bridgeRunningTour) {
+            if (vdState.playing && beat && !vdState.bridgeRunningTour && !vdState.pendingBridgeStart) {
               vdState.beatElapsedSec += dt;
               const waitingVoice = (vdState.ttsFetching || vdState.ttsPlaying) && vdState.beatElapsedSec < vdState.beatMaxGuardSec;
               if (!waitingVoice && vdState.beatElapsedSec >= vdState.beatDurSec) {
@@ -11302,7 +11593,8 @@
       function openStageForVideo(videoId, autoPlay) {
         const vid = findVideoById(videoId);
         if (!vid) return;
-        pauseVdPlayback();
+        unlockVdAudioFromGesture();
+        pauseVdPlayback(true);
         vdState.activeVideoId = vid.id;
         vdState.activeBeatIdx = 0;
         vdState.stageOpen = true;
@@ -11311,7 +11603,9 @@
         card.classList.remove("hidden");
         if (vid.kind !== "orbie-short") {
           ensureVdLiveStageLoaded(vid.appId || "kidsdesk", vid.stageQuery || "");
+          syncVdIframeSceneForVideo(vid);
         }
+        prefetchVdVideoAudio(vid, 0);
         applyVdStageLayout();
         syncVdStageEditorUI();
         const sc = document.getElementById("vdScrollBody");
@@ -11356,13 +11650,23 @@
         vdState.appId = ["kidsdesk", "playrug", "backroom", "studio"].indexOf(appId) !== -1 ? appId : "kidsdesk";
         vdState.targetPostRef = targetPostRef || null;
         vdState.filter = "all";
-        document.getElementById("videoDrawerOverlay").classList.remove("hidden");
-        document.getElementById("videoDrawerOverlay").classList.add("flex");
+        const ov = document.getElementById("videoDrawerOverlay");
+        ov.classList.remove("hidden");
+        ov.classList.add("flex");
+        if (!ov.__vdTouchUnlockBound) {
+          ov.__vdTouchUnlockBound = true;
+          ["pointerdown", "touchend"].forEach(function (evName) {
+            ov.addEventListener(evName, function () { unlockVdAudioFromGesture(); }, true);
+          });
+        }
+        if (vdState.appId === "kidsdesk" || vdState.appId === "playrug" || vdState.appId === "backroom") {
+          ensureVdLiveStageLoaded(vdState.appId, "videostudio=1&notour=1");
+        }
         renderVideoDrawer();
       }
 
       function closeVideoDrawer() {
-        pauseVdPlayback();
+        pauseVdPlayback(true);
         vdState.open = false;
         vdState.stageOpen = false;
         stopVdStageLoop();
@@ -11548,7 +11852,7 @@
 
       document.querySelectorAll("[data-vd-app]").forEach(function (btn) {
         btn.addEventListener("click", function () {
-          pauseVdPlayback();
+          pauseVdPlayback(true);
           vdState.appId = btn.getAttribute("data-vd-app") || "kidsdesk";
           vdState.targetPostRef = null;
           vdState.stageOpen = false;
@@ -11595,6 +11899,7 @@
         else startVdPlayback(vdState.activeBeatIdx);
       });
       document.getElementById("vdBtnRestart").addEventListener("click", function () {
+        pauseVdPlayback(true);
         startVdPlayback(0);
       });
       document.getElementById("vdBtnPrevBeat").addEventListener("click", function () {
@@ -11621,7 +11926,7 @@
         applyVdStageLayout();
       });
       document.getElementById("vdBtnCloseStage").addEventListener("click", function () {
-        pauseVdPlayback();
+        pauseVdPlayback(true);
         vdState.stageOpen = false;
         stopVdStageLoop();
         document.getElementById("vdStageCard").classList.add("hidden");

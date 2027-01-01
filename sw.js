@@ -1,4 +1,4 @@
-const CACHE = "launch-hub-v5-7-5-orbie-lipsync";
+const CACHE = "launch-hub-v5-7-6-orbie-video-fix";
 const PRECACHE_ASSETS = [
   "./",
   "./index.html",
