@@ -2119,6 +2119,23 @@ export default {
       return jsonResp({ ok: true, trackingMode: st.trackingMode, mutedFamilyIps: st.mutedFamilyIps });
     }
 
+    // Transparent R2 media & TTS proxy for live kidsDesk assets inside /live-room/kidsdesk/
+    if (url.pathname.startsWith("/api/kids/") || url.pathname.startsWith("/api/book-art") || url.pathname.startsWith("/api/classic-book") || url.pathname === "/api/free-tts" || url.pathname === "/api/tts") {
+      const kdInit = {
+        method: request.method,
+        headers: new Headers(request.headers),
+        redirect: "follow"
+      };
+      kdInit.headers.delete("host");
+      if (request.method !== "GET" && request.method !== "HEAD") {
+        kdInit.body = request.body;
+      }
+      const kdRes = await fetch("https://kidsdesk.alongwithyou.app" + url.pathname + url.search, kdInit);
+      const kdHdrs = new Headers(kdRes.headers);
+      kdHdrs.set("access-control-allow-origin", "*");
+      return new Response(kdRes.body, { status: kdRes.status, headers: kdHdrs });
+    }
+
     if (url.pathname.startsWith("/live-room/")) {
       const parts = url.pathname.split("/").filter(Boolean);
       const appId = (parts[1] || "").toLowerCase();
@@ -2175,11 +2192,11 @@ export default {
       }
     } catch(_fe) {}
 
-    // Live Video Studio Director: Real v235/v63 Choreography + 60fps Real KidsDeskOrb Lip-Sync!
     var dirState = {
       speaking: false,
       jaw: 0,
-      pos: { xPct: 83, yPct: 74, scale: 1.0 },
+      round: 0,
+      pos: { xPct: 85, yPct: 82, scale: 0.88 },
       rafStarted: false,
       subTimers: []
     };
@@ -2213,10 +2230,10 @@ export default {
       host.classList.remove("hidden");
       var ctrls = host.querySelector(".orbie-tour-host-controls");
       if (ctrls) ctrls.style.display = "none";
-      var p = dirState.pos || { xPct: 83, yPct: 74, scale: 1.0 };
-      var sc = Math.max(0.65, Math.min(1.45, Number(p.scale) || 1.0));
-      var xp = (typeof p.xPct === "number") ? p.xPct : 83;
-      var yp = (typeof p.yPct === "number") ? p.yPct : 74;
+      var p = dirState.pos || { xPct: 85, yPct: 82, scale: 0.88 };
+      var sc = Math.max(0.60, Math.min(1.30, Number(p.scale) || 0.88));
+      var xp = (typeof p.xPct === "number") ? p.xPct : 85;
+      var yp = (typeof p.yPct === "number") ? p.yPct : 82;
       host.style.cssText = "position:fixed!important;left:" + xp + "%!important;top:" + yp + "%!important;right:auto!important;bottom:auto!important;transform:translate(-50%,-50%) scale(" + sc.toFixed(3) + ")!important;z-index:9999!important;pointer-events:none!important;background:transparent!important;border:none!important;box-shadow:none!important;display:flex!important;";
     }
     function ensureDirectorOrbLoop() {
@@ -2229,7 +2246,7 @@ export default {
             var cv = document.getElementById("orbieTourOrbCanvas");
             if (host && cv) {
               if (host.classList.contains("hidden")) applyHostPosition();
-              window.KidsDeskOrb.setExternalSpeaking(Boolean(dirState.speaking), Number(dirState.jaw) || 0);
+              window.KidsDeskOrb.setExternalSpeaking(Boolean(dirState.speaking), Number(dirState.jaw) || 0, Number(dirState.round) || 0);
               var ctx = cv.getContext("2d");
               if (ctx) {
                 ctx.clearRect(0, 0, cv.width, cv.height);
@@ -2283,11 +2300,19 @@ export default {
           resetKidsDeskToCleanDesk();
           return true;
         }
+        // Physically lifts and grabs the brass magnifying glass right when Orbie says "grab the brass magnifying glass"!
+        if (cue === "kd_grab_glass") {
+          if (desk.glideMagnifyingGlassTo) desk.glideMagnifyingGlassTo("glassRest", 260);
+          return true;
+        }
         if (cue === "kd_glide_prop") {
-          if (desk.glideMagnifyingGlassTo) desk.glideMagnifyingGlassTo(String(arg || "openBook"), 620);
+          var targetProp = String(arg || "openBook");
+          if (targetProp === "bookshelf") targetProp = "smallBook";
+          if (desk.glideMagnifyingGlassTo) desk.glideMagnifyingGlassTo(targetProp, 680);
           return true;
         }
         if (cue === "kd_bm_choose_tier") {
+          try { if (desk.releaseTourMagnifyingGlass) desk.releaseTourMagnifyingGlass(); } catch(_e) {}
           resetKidsDeskToCleanDesk();
           if (desk.bookMakerApi && desk.bookMakerApi.openPagePickerQuietly) desk.bookMakerApi.openPagePickerQuietly("choose_tier");
           else desk.launchStudio("bookmaker");
@@ -2325,6 +2350,7 @@ export default {
           return true;
         }
         if (cue === "kd_library_shelf") {
+          try { if (desk.releaseTourMagnifyingGlass) desk.releaseTourMagnifyingGlass(); } catch(_e) {}
           resetKidsDeskToCleanDesk();
           desk.launchStudio("bookshelf");
           silenceInternalAppSpeech();
@@ -2334,8 +2360,8 @@ export default {
             scheduleSub(function() {
               var sc = document.getElementById("bsZoomedBookcaseScroller");
               if (sc) sc.scrollTo({ top: 180, behavior: "smooth" });
-            }, 420);
-          }, 260);
+            }, 380);
+          }, 220);
           return true;
         }
         if (cue === "kd_library_open_book") {
@@ -2346,7 +2372,7 @@ export default {
           scheduleSub(function() {
             if (desk.libraryApi && desk.libraryApi.openPulledBookQuietly) desk.libraryApi.openPulledBookQuietly();
             silenceInternalAppSpeech();
-          }, 650);
+          }, 580);
           return true;
         }
         if (cue === "kd_library_next_page") {
@@ -2402,11 +2428,16 @@ export default {
           return true;
         }
         if (cue === "kd_math_machine") {
-          resetKidsDeskToCleanDesk();
-          if (window.KidsDeskOrbiesMath && typeof window.KidsDeskOrbiesMath.openQuietly === "function") {
-            window.KidsDeskOrbiesMath.openQuietly();
-            if (window.KidsDeskOrbiesMath.launchGame) window.KidsDeskOrbiesMath.launchGame(String(arg || "machine:addsub"));
-            if (window.KidsDeskOrbiesMath.dealMachineMission) window.KidsDeskOrbiesMath.dealMachineMission();
+          try { if (desk.releaseTourMagnifyingGlass) desk.releaseTourMagnifyingGlass(); } catch(_e) {}
+          if (!document.getElementById("orbiesMathModal") || document.getElementById("orbiesMathModal").classList.contains("hidden")) {
+            resetKidsDeskToCleanDesk();
+            if (window.KidsDeskOrbiesMath && typeof window.KidsDeskOrbiesMath.openQuietly === "function") {
+              window.KidsDeskOrbiesMath.openQuietly();
+            }
+          }
+          // Do NOT call dealMachineMission() so no giant white Mission toast covers the wooden Catapult or Fraction Balance Scale!
+          if (window.KidsDeskOrbiesMath && window.KidsDeskOrbiesMath.launchGame) {
+            window.KidsDeskOrbiesMath.launchGame(String(arg || "machine:addsub"));
           }
           silenceInternalAppSpeech();
           return true;
@@ -2424,12 +2455,12 @@ export default {
             if (window.KidsDeskOrbiesMath && window.KidsDeskOrbiesMath.demoSliceWholeQuietly) {
               window.KidsDeskOrbiesMath.demoSliceWholeQuietly();
             }
-          }, 650);
+          }, 550);
           scheduleSub(function() {
             if (window.KidsDeskOrbiesMath && window.KidsDeskOrbiesMath.launchGame) {
               window.KidsDeskOrbiesMath.launchGame("slice:equal_pie");
             }
-          }, 1650);
+          }, 1450);
           return true;
         }
         if (cue === "kd_sound_blending") {
@@ -2443,13 +2474,13 @@ export default {
           silenceInternalAppSpeech();
           if (window.KidsDeskOrbiesMath && window.KidsDeskOrbiesMath.demoSoundBlendingTourStep) {
             window.KidsDeskOrbiesMath.demoSoundBlendingTourStep("reset");
-            scheduleSub(function() { window.KidsDeskOrbiesMath.demoSoundBlendingTourStep("seat", 0); silenceInternalAppSpeech(); }, 300);
-            scheduleSub(function() { window.KidsDeskOrbiesMath.demoSoundBlendingTourStep("seat", 1); silenceInternalAppSpeech(); }, 700);
-            scheduleSub(function() { window.KidsDeskOrbiesMath.demoSoundBlendingTourStep("seat", 2); silenceInternalAppSpeech(); }, 1100);
-            scheduleSub(function() { window.KidsDeskOrbiesMath.demoSoundBlendingTourStep("light", 0); silenceInternalAppSpeech(); }, 1600);
-            scheduleSub(function() { window.KidsDeskOrbiesMath.demoSoundBlendingTourStep("light", 1); silenceInternalAppSpeech(); }, 1950);
-            scheduleSub(function() { window.KidsDeskOrbiesMath.demoSoundBlendingTourStep("light", 2); silenceInternalAppSpeech(); }, 2300);
-            scheduleSub(function() { window.KidsDeskOrbiesMath.demoSoundBlendingTourStep("roll"); silenceInternalAppSpeech(); }, 2700);
+            scheduleSub(function() { window.KidsDeskOrbiesMath.demoSoundBlendingTourStep("seat", 0); silenceInternalAppSpeech(); }, 260);
+            scheduleSub(function() { window.KidsDeskOrbiesMath.demoSoundBlendingTourStep("seat", 1); silenceInternalAppSpeech(); }, 620);
+            scheduleSub(function() { window.KidsDeskOrbiesMath.demoSoundBlendingTourStep("seat", 2); silenceInternalAppSpeech(); }, 980);
+            scheduleSub(function() { window.KidsDeskOrbiesMath.demoSoundBlendingTourStep("light", 0); silenceInternalAppSpeech(); }, 1420);
+            scheduleSub(function() { window.KidsDeskOrbiesMath.demoSoundBlendingTourStep("light", 1); silenceInternalAppSpeech(); }, 1740);
+            scheduleSub(function() { window.KidsDeskOrbiesMath.demoSoundBlendingTourStep("light", 2); silenceInternalAppSpeech(); }, 2060);
+            scheduleSub(function() { window.KidsDeskOrbiesMath.demoSoundBlendingTourStep("roll"); silenceInternalAppSpeech(); }, 2420);
           }
           return true;
         }
@@ -2460,7 +2491,7 @@ export default {
             scheduleSub(function() {
               if (window.KidsDeskSpellerCalc.demoSpellWordQuietly) window.KidsDeskSpellerCalc.demoSpellWordQuietly(String(arg || "SHIP"));
               silenceInternalAppSpeech();
-            }, 450);
+            }, 420);
           }
           return true;
         }
@@ -2474,29 +2505,43 @@ export default {
           silenceInternalAppSpeech();
           return true;
         }
-        if (cue === "kd_paint_zoom") {
+        if (cue === "kd_paint_open") {
+          try { if (desk.releaseTourMagnifyingGlass) desk.releaseTourMagnifyingGlass(); } catch(_e) {}
           resetKidsDeskToCleanDesk();
           desk.launchStudio("freedraw");
           var chOv = document.getElementById("fdOrientChooserOverlay");
           if (chOv) chOv.classList.add("hidden");
           silenceInternalAppSpeech();
+          if (desk.paintApi && desk.paintApi.drawShapeCenter) {
+            scheduleSub(function() {
+              desk.paintApi.drawShapeCenter("rocket", "#232323", { useLineLayer: true });
+            }, 180);
+          }
+          return true;
+        }
+        if (cue === "kd_paint_zoom_fill" || cue === "kd_paint_zoom") {
+          if (!document.querySelector("#freeDrawModal:not(.hidden)")) {
+            resetKidsDeskToCleanDesk();
+            desk.launchStudio("freedraw");
+            var chOv2 = document.getElementById("fdOrientChooserOverlay");
+            if (chOv2) chOv2.classList.add("hidden");
+            if (desk.paintApi && desk.paintApi.drawShapeCenter) {
+              desk.paintApi.drawShapeCenter("rocket", "#232323", { useLineLayer: true });
+            }
+          }
+          silenceInternalAppSpeech();
           if (desk.paintApi) {
-            scheduleSub(function() {
-              if (desk.paintApi.drawShapeCenter) desk.paintApi.drawShapeCenter("rocket", "#232323", { useLineLayer: true });
-            }, 220);
-            scheduleSub(function() {
-              if (desk.paintApi.zoomTowardCenterOffset) desk.paintApi.zoomTowardCenterOffset(0, 0);
-            }, 800);
+            if (desk.paintApi.zoomTowardCenterOffset) desk.paintApi.zoomTowardCenterOffset(0, 0);
             scheduleSub(function() {
               if (desk.paintApi.bucketFillCenterOffset) {
                 desk.paintApi.bucketFillCenterOffset(0, -0.56, "#e63946");
                 desk.paintApi.bucketFillCenterOffset(0, -0.10, "#fde047");
                 desk.paintApi.bucketFillCenterOffset(0, 0.24, "#38bdf8");
               }
-            }, 1350);
+            }, 480);
             scheduleSub(function() {
               if (desk.paintApi.resetZoom) desk.paintApi.resetZoom();
-            }, 2150);
+            }, 1350);
           }
           return true;
         }
@@ -2507,6 +2552,7 @@ export default {
           return true;
         }
         if (cue === "kd_nametag") {
+          try { if (desk.releaseTourMagnifyingGlass) desk.releaseTourMagnifyingGlass(); } catch(_e) {}
           resetKidsDeskToCleanDesk();
           if (desk.openNameTagModal) desk.openNameTagModal();
           return true;
@@ -2521,12 +2567,13 @@ export default {
           return true;
         }
         if (cue === "kd_gamebox") {
+          try { if (desk.releaseTourMagnifyingGlass) desk.releaseTourMagnifyingGlass(); } catch(_e) {}
           resetKidsDeskToCleanDesk();
           desk.launchStudio("gamebox");
           silenceInternalAppSpeech();
           scheduleSub(function() {
             if (desk.gameBoxApi && desk.gameBoxApi.switchShelf) desk.gameBoxApi.switchShelf(String(arg || "learning"));
-          }, 320);
+          }, 280);
           return true;
         }
         if (cue === "kd_homework_curiosity") {
@@ -2586,6 +2633,11 @@ export default {
           }
           return true;
         }
+        if (cue === "pr_teddy_home_photos_focus") {
+          var nm0 = document.getElementById("prHomePlushName");
+          if (nm0 && nm0.scrollIntoView) nm0.scrollIntoView({ behavior: "smooth", block: "center" });
+          return true;
+        }
         if (cue === "pr_teddy_home_photos") {
           var nm = document.getElementById("prHomePlushName");
           var nt = document.getElementById("prHomePlushNote");
@@ -2610,7 +2662,7 @@ export default {
             if (pr && pr.openFrBook) pr.openFrBook(Number(arg) || 0);
             scheduleSub(function() {
               if (pr && pr.stepFrPage) pr.stepFrPage(1);
-            }, 1450);
+            }, 1350);
           }, 180);
           return true;
         }
@@ -2624,13 +2676,15 @@ export default {
           if (pr && pr.openGameById) pr.openGameById(String(arg || "cookie_share"));
           return true;
         }
-        if (cue === "pr_moon_goodnight") {
+        if (cue === "pr_night_lamp") {
           closePrModals();
           var nb = document.getElementById("nightModeBtn");
           if (nb && !nb.classList.contains("is-active")) { try { nb.click(); } catch(_e) {} }
-          scheduleSub(function() {
-            if (pr && pr.openGameById) pr.openGameById("moon_spin_craters");
-          }, 750);
+          return true;
+        }
+        if (cue === "pr_moon_telescope" || cue === "pr_moon_goodnight") {
+          closePrModals();
+          if (pr && pr.openGameById) pr.openGameById("moon_spin_craters");
           return true;
         }
         if (cue === "pr_secret_xylophone" || cue === "pr_xylophone_demo_notes") {
@@ -2654,9 +2708,10 @@ export default {
         if (APP_ID === "playrug") return Boolean(window.__playRugApp);
         return true;
       },
-      setOrbieFrame: function(speaking, jawVal, posObj) {
+      setOrbieFrame: function(speaking, jawVal, roundVal, posObj) {
         dirState.speaking = Boolean(speaking);
         dirState.jaw = Number(jawVal) || 0;
+        dirState.round = Number(roundVal) || 0;
         if (posObj && typeof posObj.xPct === "number") {
           dirState.pos = posObj;
           applyHostPosition();
@@ -2668,6 +2723,7 @@ export default {
         clearSubTimers();
         dirState.speaking = false;
         dirState.jaw = 0;
+        dirState.round = 0;
         silenceInternalAppSpeech();
       }
     };
@@ -2676,7 +2732,7 @@ export default {
       var d = ev && ev.data;
       if (!d || d.source !== "kidsDeskParentAudio") return;
       if (d.type === "director_cue") runDirectorCue(d.cue, d.arg);
-      else if (d.type === "director_orbie") window.__HubLiveStudioDirector.setOrbieFrame(d.speaking, d.jaw, d.pos);
+      else if (d.type === "director_orbie") window.__HubLiveStudioDirector.setOrbieFrame(d.speaking, d.jaw, d.round, d.pos);
       else if (d.type === "global_stop") window.__HubLiveStudioDirector.stopAll();
     });
 
@@ -2684,7 +2740,7 @@ export default {
       try {
         if (document.body) document.body.classList.add("kd-older-quiet-mode");
         var st = document.createElement("style");
-        st.textContent = "html,body{pointer-events:none!important;user-select:none!important;-webkit-user-select:none!important;} #hub-on-item-pop,#hub-only-me-pins,#orbieVoicePermissionGate,#orbiePermGate,#orbieFollowupGate,.orbie-tour-host-controls,#kdFirstOpenAgePickerWrap,#prGlobalBackToKidsDeskPill,#kdBmTapSkipPromptArea{display:none!important;}";
+        st.textContent = "html,body{pointer-events:none!important;user-select:none!important;-webkit-user-select:none!important;} #hub-on-item-pop,#hub-only-me-pins,#orbieVoicePermissionGate,#orbiePermGate,#orbieFollowupGate,.orbie-tour-host-controls,#kdFirstOpenAgePickerWrap,#prGlobalBackToKidsDeskPill,#kdBmTapSkipPromptArea,.global-orbie-header-btn,#omTopOrbieBtn{display:none!important;}";
         (document.head || document.documentElement).appendChild(st);
       } catch(_se) {}
       setTimeout(function() {
@@ -2693,11 +2749,11 @@ export default {
         if (window.parent && window.parent !== window) {
           try { window.parent.postMessage({ source: "kidsDeskVideoBridge", type: "director_ready", appId: APP_ID }, "*"); } catch(_pe) {}
         }
-      }, 320);
+      }, 280);
     });
   }
   function isHubDirectApi(p) {
-    return p.indexOf("/live-room/") === 0 || p.indexOf("/api/config") === 0 || p.indexOf("/api/pulse") === 0 || p.indexOf("/api/tts") === 0 || p.indexOf("/api/free-tts") === 0 || p.indexOf("/api/inbox/ingest") === 0;
+    return p.indexOf("/live-room/") === 0 || p.indexOf("/api/kids/") === 0 || p.indexOf("/api/book-art") === 0 || p.indexOf("/api/classic-book") === 0 || p.indexOf("/api/config") === 0 || p.indexOf("/api/pulse") === 0 || p.indexOf("/api/tts") === 0 || p.indexOf("/api/free-tts") === 0 || p.indexOf("/api/inbox/ingest") === 0;
   }
   var origFetch = window.fetch;
   if (origFetch) {
@@ -2718,6 +2774,26 @@ export default {
 })();
 </script>`;
         html = html.replace("<head>", "<head>\n" + proxyBoot);
+
+        if (appId === "kidsdesk") {
+          // 1) Ensure all R2 WebP machine backgrounds, 34 Bookmaker style thumbs & 260+ book covers load directly from kidsdesk.alongwithyou.app!
+          html = html.replace(
+            'if (!h || h.indexOf("github.io") !== -1',
+            'if (!h || h.indexOf("workers.dev") !== -1 || h.indexOf("github.io") !== -1'
+          );
+          if (isVideoStudio) {
+            // 2) Fix external lip-sync physics so consonant closures (jaw <= 0.024) close Orbie's mouth cleanly to 0 instead of falling into the 16.5Hz sine-wave chomp, wire vowel rounding + brow life, and cap jaw at warm conversational 0.56!
+            html = html.replace(
+              'if (extSpeakingActive && typeof puppet.externalJawVal === "number" && puppet.externalJawVal > 0.03) {\n          rawJaw = Art.clamp(puppet.externalJawVal, 0, 0.96);\n          rawRound = Math.sin(now * 0.011) * 0.55;',
+              'if (extSpeakingActive && typeof puppet.externalJawVal === "number") {\n          rawJaw = puppet.externalJawVal > 0.024 ? Art.clamp(puppet.externalJawVal, 0, 0.56) : 0;\n          rawRound = typeof puppet.externalRoundVal === "number" ? Art.clamp(puppet.externalRoundVal, -0.65, 0.82) : 0;'
+            );
+            html = html.replace(
+              'setExternalSpeaking: function (active, optJaw) {\n      puppet.externalSpeakingUntil = active ? (performance.now() + 380) : 0;\n      puppet.externalJawVal = (active && typeof optJaw === "number") ? optJaw : 0;\n    },',
+              'setExternalSpeaking: function (active, optJaw, optRound) {\n      const on = Boolean(active);\n      puppet.speaking = on;\n      puppet.externalSpeakingUntil = on ? (performance.now() + 380) : 0;\n      puppet.externalJawVal = (on && typeof optJaw === "number") ? optJaw : 0;\n      puppet.externalRoundVal = (on && typeof optRound === "number") ? optRound : 0;\n    },'
+            );
+          }
+        }
+
         if (!isVideoStudio) {
           if (appId === "kidsdesk") html = injectKidsDeskLaunchRoomSync(html);
           else if (appId === "backroom") html = injectBackroomLaunchRoomSync(html);
