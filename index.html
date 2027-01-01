@@ -178,8 +178,43 @@
         min-height: 36px !important;
       }
       header.hub-topbar.in-app-subview #headerTitle {
-        font-size: 16.5px !important;
+        font-size: clamp(14px, 4.1vw, 16.5px) !important;
       }
+      header.hub-topbar #btnBackHome {
+        white-space: nowrap !important;
+        flex-shrink: 0 !important;
+        gap: 3px !important;
+        padding-left: 8px !important;
+        padding-right: 8px !important;
+        font-size: 12.5px !important;
+      }
+      header.hub-topbar.in-app-subview .flex.items-center.gap-1\.5 {
+        gap: 4px !important;
+      }
+      header.hub-topbar.in-app-subview .hub-top-btn {
+        padding-left: 6px !important;
+        padding-right: 6px !important;
+        min-height: 34px !important;
+        border-radius: 11px !important;
+      }
+    }
+    /* Fix 5-column bottom bar text overflow on iPhone & iOS Display Zoom (320px-430px) */
+    #bottomNav {
+      gap: 4px !important;
+      padding-left: 6px !important;
+      padding-right: 6px !important;
+    }
+    #bottomNav .nav-jump {
+      font-size: clamp(11px, 3.3vw, 14.5px) !important;
+      padding-left: 2px !important;
+      padding-right: 2px !important;
+      min-width: 0 !important;
+      width: 100% !important;
+      gap: 0 !important;
+      letter-spacing: -0.02em !important;
+      white-space: nowrap !important;
+      overflow: hidden !important;
+      text-overflow: ellipsis !important;
     }
   </style>
 </head>
@@ -6316,9 +6351,9 @@
           appLink: "https://kidsdesk.alongwithyou.app",
           ytKidsRule: "Choose 'Yes, set this channel as Made for Kids' (ages 4–12 COPPA safe).",
           tiktokBio: "Built so kids learn for 20 mins, put the tablet down & write their own book.",
-          igBio: "Built in rural Hawaiʻi by a dad & kindergarten-teacher mom for our 8-yr-old. 265+ real-art books, printable bookmaker, visual math & 20-min timer.",
-          fbIntro: "Built in rural Hawaiʻi so kids read, build & put the tablet down. 265+ real-art books & visual math.",
-          ytAbout: "If you hesitate before handing a screen to your child, you and I already agree on the part that matters most. My wife, Cherie, and I moved our family to rural Hawaiʻi for real dirt, paper books, and quiet mornings, not more digital noise. Cherie is a kindergarten teacher trained across play-based learning, Waldorf, Montessori, and art classrooms. When she looked for something digital to help educate our eight-year-old at home, nothing hit the mark—apps sounded robotic, needed a parent hovering over every step, or lacked the art a child deserves. So I built kidsDesk at our table in Mountain View, offering every bit for free that I can: 265+ read-aloud, phonics, science & moral-choice books with real artwork & Orbie; Printable Bookmaker, Fraction Balance Scales, Sound Blending Ramps & Parent Phone Link sleep timers. For home ed, a 20-min breather, or the teacher whose kid won't touch a worksheet: https://kidsdesk.alongwithyou.app"
+          igBio: "Built in rural Hawaiʻi by a dad & kindergarten-teacher mom. 340+ real-art books (50+ for every age 2–12), printable bookmaker & visual math.",
+          fbIntro: "Built in rural Hawaiʻi so kids read, build & put the tablet down. 50+ real-art books for every age 2–12.",
+          ytAbout: "If you hesitate before handing a screen to your child, you and I already agree on the part that matters most. My wife, Cherie, and I moved our family to rural Hawaiʻi for real dirt, paper books, and quiet mornings, not more digital noise. Cherie is a kindergarten teacher trained across play-based learning, Waldorf, Montessori, and art classrooms. When she looked for something digital to help educate our eight-year-old at home, nothing hit the mark—apps sounded robotic, needed a parent hovering over every step, or lacked the art a child deserves. So I built kidsDesk at our table in Mountain View, offering every bit for free that I can: 340+ read-aloud, phonics, science, moral-choice & chapter books (over 50 books for every age from 2 to 12) with real artwork & Orbie; Printable Bookmaker, Fraction Balance Scales, Sound Blending Ramps & Parent Phone Link sleep timers. For home ed, a 20-min breather, or the teacher whose kid won't touch a worksheet: https://kidsdesk.alongwithyou.app"
         },
         playrug: {
           pageName: "playRug",
@@ -9613,7 +9648,7 @@
           const doneCount = SETUP_STEPS.filter(function (s) { return isStepDoneForApp(appId, s.id); }).length;
           const kvLine = IS_LIVE_CLOUDFLARE
             ? (state.kvBound === false
-                ? '<div class="px-3 py-2 rounded-xl bg-[#FEF2F2] border border-[#FCA5A5] text-[13.5px] font-semibold text-[#991B1B]">Cloud Storage: Needs HUB_KV binding in Cloudflare Settings → Bindings so keys survive restarts.</div>'
+                ? '<div class="px-3 py-2 rounded-xl bg-[#FFFBEB] border border-[#FCD34D] text-[13px] font-semibold text-[#78350F] flex items-center justify-between gap-2"><span>Edge Cache active (checklists saved). For permanent Autopilot key storage, bind <strong>HUB_KV</strong> on Worker <strong>launch</strong> in Cloudflare → Settings → Bindings.</span><a href="https://dash.cloudflare.com/" target="_blank" rel="noopener" class="px-2.5 py-1 rounded-lg bg-[#111827] text-white text-[12px] font-bold whitespace-nowrap no-underline flex-shrink-0">Cloudflare ↗</a></div>'
                 : (state.kvBound === true
                     ? '<div class="px-3 py-1.5 rounded-xl bg-[#F0FDF4] border border-[#86EFAC] text-[13px] font-bold text-[#14532D]">✓ Cloud Storage (HUB_KV) Active · Tap any step below for exact iPhone walkthrough</div>'
                     : '<div class="px-2.5 py-1 text-[13px] font-semibold text-[#4B5563]">Tap any step title below for exact iPhone tap-by-tap instructions & 1-tap bio copy.</div>'))
