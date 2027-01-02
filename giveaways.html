@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover" />
-  <title>The Boss — kidsDesk, playRug, backRoom &amp; Dr. Dirt</title>
+  <title>The Boss — kidsDesk, playRug &amp; Dr. Dirt</title>
   <meta name="robots" content="noindex, nofollow, noarchive" />
   <meta name="theme-color" content="#14110c" />
   <meta name="apple-mobile-web-app-capable" content="yes" />
@@ -1003,7 +1003,7 @@
           </div>
           <span id="syncBadge" class="sync-dot">Local</span>
         </div>
-        <span id="brandSub" class="brand-sub">kidsDesk · playRug · backRoom</span>
+        <span id="brandSub" class="brand-sub">kidsDesk · playRug</span>
       </div>
     </div>
     <div class="top-actions">
@@ -2198,9 +2198,9 @@ Object.assign(window.BOSS_GUIDES, {
   (function () {
     "use strict";
 
-    var STORAGE_KEY = "josh_master_boss_v570";
-    var LEGACY_GIVEAWAYS_KEY = "orbie_giveaways_reads_pwa_v1";
-    var LEGACY_SOIL_KEY = "drdirt-boss-v1";
+    var BOSS_RESET_EPOCH = 2027010201;
+    var STORAGE_KEY = "josh_master_boss_v605";
+    var RESET_MARKER_KEY = "josh_master_boss_reset_epoch_v1";
 
     var IS_LIVE_HUB = false;
     try {
@@ -2253,7 +2253,7 @@ Object.assign(window.BOSS_GUIDES, {
     requiresExactVideo: true,
     label: "Bookmaker Magic — Speak an Idea Into a Real Illustrated Book",
     defaultUrl: "https://kidsdesk.alongwithyou.app",
-    text: "Watch what happens when a child speaks their own story idea out loud into the open book on kidsDesk.\n\nInside Bookmaker, families turn their own characters and bedtime ideas into illustrated storybooks across 34 hand-crafted art styles—and print them out on real paper to read and color at the kitchen table.\n\nOpens straight to Bookmaker in your browser (zero ads): {{LINK}}"
+    text: "Watch what happens when a child speaks their own story idea out loud into the open book on kidsDesk.\n\nInside Bookmaker, families turn their own characters and bedtime ideas into illustrated storybooks across 34 hand-crafted art styles—and print them out on real paper to read and color at the kitchen table.\n\nOpens straight to Bookmaker in your browser (no sign-up, zero ads, plus 40+ free games & 260+ free books): {{LINK}}"
   },
   {
     armId: "kidsdesk:reel-orbies-show",
@@ -2305,7 +2305,7 @@ Object.assign(window.BOSS_GUIDES, {
     requiresExactVideo: false,
     label: "Our Calm Zero-Ad Spaces — 20 Minutes, Then Go Outside",
     defaultUrl: "https://kidsdesk.alongwithyou.app",
-    text: "I'll be honest—even I hesitate before handing a screen to a kid. We moved to rural Hawaiʻi for real dirt, real books, and quiet, and most apps feel like the exact opposite of that.\n\nSo I built calm, zero-ad browser spaces meant to be used for 20 minutes and put away:\n\n1. playRug (ages 2–5): Quiet watercolors, finger-tracing letters in sand, Create-a-Teddy, and 120 decodable phonics books for first-time readers (https://playrug.alongwithyou.app/?ref=fb-family-3apps)\n2. kidsDesk (ages 4–12): A sunny wooden desk with 250+ illustrated stories through middle-grade chapter books, hands-on catapult math and fraction scales, a built-in shutoff timer, and a printable book maker ({{LINK}})\n\nNo downloads, no logins required to explore, and zero ads."
+    text: "I'll be honest—even I hesitate before handing a screen to a kid. We moved to rural Hawaiʻi for real dirt, real books, and quiet, and most apps feel like the exact opposite of that.\n\nSo I built calm, zero-ad browser spaces meant to be used for 20 minutes and put away:\n\n1. playRug (ages 2–5): Quiet watercolors, finger-tracing letters in sand, Create-a-Teddy, and 120 decodable phonics books for first-time readers (https://playrug.alongwithyou.app/?ref=fb-family-3apps)\n2. kidsDesk (ages 4–12): A sunny wooden desk with 260+ free illustrated stories through middle-grade chapter books, 40+ free hands-on games, hands-on catapult math and fraction scales, a built-in shutoff timer, and a printable book maker ({{LINK}})\n\nNo downloads, no logins required to explore, and zero ads."
   },
   {
     armId: "kidsdesk:reel-dinner",
@@ -2315,7 +2315,7 @@ Object.assign(window.BOSS_GUIDES, {
     requiresExactVideo: false,
     label: "20-Minute Dinner Prep — Productive Quiet Time",
     defaultUrl: "https://kidsdesk.alongwithyou.app",
-    text: "I don't love tablets either. That's why I built kidsDesk with a gentle shutoff timer and books you can print out on paper—so when you genuinely need 20 or 30 quiet minutes to get dinner on the table, they're reading real illustrated stories or balancing fraction scales instead of zoning out on endless feeds.\n\nOpens free in Safari or Chrome, zero ads: {{LINK}}"
+    text: "I don't love tablets either. That's why I built kidsDesk with a gentle shutoff timer and books you can print out on paper—so when you genuinely need 20 or 30 quiet minutes to get dinner on the table, they're reading real illustrated stories or balancing fraction scales instead of zoning out on endless feeds.\n\nOpens free in Safari or Chrome with no sign-up, zero ads, 40+ free games & 260+ free books: {{LINK}}"
   },
   {
     armId: "kidsdesk:teacher-share",
@@ -2355,37 +2355,7 @@ Object.assign(window.BOSS_GUIDES, {
     requiresExactVideo: true,
     label: "Quiet Bedtime & Moon Telescope",
     defaultUrl: "https://playrug.alongwithyou.app",
-    text: "Most toddler apps wind kids up right when they need to slow down. On playRug, there are no flashing points or buzzers—just quiet watercolors, a brass window telescope looking out at the moon, and a silk Goodnight Curtain when playtime is over.\n\nOpens free in Safari or Chrome, zero ads: {{LINK}}"
-  },
-  {
-    armId: "backroom:fb-teen-preview",
-    appId: "backroom",
-    appName: "backRoom",
-    ref: "fb-teen-preview",
-    requiresExactVideo: false,
-    label: "Pulling Teens Back Into Real Life",
-    defaultUrl: "https://backroom.alongwithyou.app",
-    text: "I moved to rural Hawaiʻi to get away from endless noise, and watching what scrolling feeds do to teenagers made me want to build the exact opposite.\n\nbackRoom hands teens tools that send them back out into the real world: 30 step-by-step guides for fixing their own bike chain, skateboard bearings, flat car tire, or tripped breaker, plus posable comic studios.\n\nEarly preview free in your browser (zero ads, no login): {{LINK}}"
-  },
-  {
-    armId: "backroom:reel-diy",
-    appId: "backroom",
-    appName: "backRoom",
-    ref: "reel-diy",
-    requiresExactVideo: true,
-    label: "30 Real-Life Car, Bike & Home Fixes",
-    defaultUrl: "https://backroom.alongwithyou.app",
-    text: "A phone should help a teenager fix a dropped bike chain, check their own car oil, or reset a tripped breaker—not trap them scrolling for three hours.\n\nAll 30 illustrated skate, bike, car, and home fix-it walkthroughs are open free in your browser: {{LINK}}"
-  },
-  {
-    armId: "backroom:reel-comics",
-    appId: "backroom",
-    appName: "backRoom",
-    ref: "reel-comics",
-    requiresExactVideo: true,
-    label: "Make Comics Instead of Scrolling",
-    defaultUrl: "https://backroom.alongwithyou.app",
-    text: "Twenty minutes building your own posable manga or 1930s ink comic beats two hours of passive scrolling every time. No account, no ads, no download—open free in your browser: {{LINK}}"
+    text: "Most toddler apps wind kids up right when they need to slow down. On playRug, there are no flashing points or buzzers—just quiet watercolors, a brass window telescope looking out at the moon, and a silk Goodnight Curtain when playtime is over.\n\nOpens free in Safari or Chrome with no sign-up, zero ads, 40+ free games & 260+ free books: {{LINK}}"
   }
 ];
 
@@ -2564,49 +2534,32 @@ Object.assign(window.BOSS_GUIDES, {
 
       "app-triage-inbox": {
         proc: "orders",
-        title: "Orders, Custom Surprises, Reading Rack & Inbox Triage",
-        time: "15–20 minutes",
-        why: "Keeping custom quotes, paid Room Teddy / Book Pass orders, backRoom Reading Rack moderation holds, and parent notes answered within 24 hours builds word-of-mouth trust.",
+        title: "Orders, Custom Surprises & Parent Inbox Triage",
+        time: "15 minutes",
+        why: "Keeping custom quotes, paid Room Teddy / Book Pass orders, and parent notes answered within 24 hours builds word-of-mouth trust.",
         need: ["Launch Hub Inbox & Members drawer (https://launch.cryptobotman.workers.dev)"],
         steps: [
-          "Check any orange/red Live Signal cards at the top of Today first — The Boss pulls unreplied Custom Tickets, Reading Rack holds, mistakes, and new member orders straight from Launch Hub.",
+          "Check any orange/red Live Signal cards at the top of Today first — The Boss pulls unreplied Custom Tickets, reported app mistakes, and new member orders straight from Launch Hub.",
           "For Custom Surprises quotes, consult your private Custom Surprises Price Sheet PDF in Launch Hub before replying.",
-          "For backRoom Reading Rack holds, skim for teen safety/kindness and approve or return with a helpful note.",
           "Tap '✓ Mark Handled' on each live Boss card once answered so your workload meter stays accurate."
         ],
-        good: ["Zero unanswered orders or holds older than 24 hours."],
+        good: ["Zero unanswered orders or parent notes older than 24 hours."],
         stop: []
       },
 
       "app-smoke-check": {
         proc: "playrug",
         title: "Cross-App iPhone Safari Smoke & Sensor Check",
-        time: "15 minutes",
-        why: "iOS Safari updates and device permissions can subtly shift mic/motion behavior. A 15-minute weekly check keeps playRug, kidsDesk, and backRoom rock-solid.",
+        time: "10 minutes",
+        why: "iOS Safari updates and device permissions can subtly shift mic/motion behavior. A 10-minute weekly check keeps playRug and kidsDesk rock-solid.",
         need: ["Your iPhone in Safari (not just desktop preview)"],
         steps: [
           "Open playRug -> Activity Room: hold Calibration for 3 seconds, solve the multiplication gate, and verify Mic/Blow bar, Tilt rolling ball, and Step sensitivity + Call Permission buttons.",
           "Test 1 Fireflies stillness attraction + 1 age-matched Popcorn count + 1 Mirror emotion voice timing on playRug.",
-          "Open kidsDesk (?open=bookmaker): verify quiet cold boot, 3:4 full-head portrait framing, and Orbie voice playback.",
-          "Open backRoom: tap the 3D microscope & driving simulator (Westminster DMV) to confirm zero console crashes."
+          "Open kidsDesk (?open=bookmaker): verify quiet cold boot, 3:4 full-head portrait framing, and Orbie voice playback."
         ],
-        good: ["Zero crashes in Launch Hub's crash counter across all 3 apps."],
-        stop: ["If any app logs a crash in Launch Hub, The Boss will auto-pin a red Crash Alert card to Today."]
-      },
-
-      "app-backroom-post": {
-        proc: "backroom",
-        title: "Thursday backRoom Teen Real-Life DIY & Comics Visibility Post",
-        time: "15 minutes",
-        why: "Parents of teens actively share tools that get teenagers off doom-scrolling and fixing real bike chains, skate bearings, flat tires, or drawing comics.",
-        need: ["backRoom Ad Arm (Pulling Teens Back Into Real Life, 30 DIY Fixes, or Make Comics)"],
-        steps: [
-          "Tap '🚀 Post from here' — choose between the 30 Real-Life Car/Bike/Home Fixes post or the 1930s/Manga Comic Studio post.",
-          "Publish via Direct Post (or share into homeschool / parenting-teens Facebook groups).",
-          "Keep the honest 'Still being built — feel free to try what's live free' tone so teens and parents feel invited in early."
-        ],
-        good: ["Dads, shop teachers, and homeschool parents sharing the 30 fix-it guides."],
-        stop: []
+        good: ["Zero crashes in Launch Hub's crash counter across kidsDesk & playRug."],
+        stop: ["If kidsDesk or playRug logs a crash in Launch Hub, The Boss will auto-pin a red Crash Alert card to Today."]
       },
 
       "app-sun-review": {
@@ -2616,7 +2569,7 @@ Object.assign(window.BOSS_GUIDES, {
         why: "Like Day 7 in your original soil Boss, Sunday stays light: check real non-family traffic, glance at API health, and save a 1-tap JSON backup.",
         need: ["Launch Hub dashboard + The Boss Hours & Settings tabs"],
         steps: [
-          "Open The Boss 'Hours' tab to see how many real hours you put in across kidsDesk, playRug, backRoom, and soil this week.",
+          "Open The Boss 'Hours' tab to see how many real hours you put in across kidsDesk, playRug, and soil this week.",
           "Glance at Launch Hub's People & Activity to see which Facebook Giveaway or Reel arm brought the longest real visitor dwell time.",
           "Check Cloudflare Workers, Gemini API, and ElevenLabs usage so no quota surprises sneak up.",
           "In Settings -> Backup, tap 'Export Full Boss Backup (.json)' once a week."
@@ -2631,7 +2584,6 @@ Object.assign(window.BOSS_GUIDES, {
       giveaways: { name: "Giveaways & Live Reads", color: "#f6ad55" },
       kidsdesk:  { name: "kidsDesk", color: "#f7cf6a" },
       playrug:   { name: "playRug", color: "#6fbf7a" },
-      backroom:  { name: "backRoom", color: "#63b3ed" },
       orders:    { name: "Orders & Triage", color: "#b794f4" },
       custom:    { name: "Custom Job", color: "#4fd1c5" }
     };
@@ -2682,7 +2634,8 @@ Object.assign(window.BOSS_GUIDES, {
     function defaultState() {
       var td = iso(todayDate());
       return {
-        version: "5.7.3",
+        version: "6.0.6",
+        resetEpoch: BOSS_RESET_EPOCH,
         hubPin: "1234",
         settings: {
           appsTrackOn: true,
@@ -2711,7 +2664,7 @@ Object.assign(window.BOSS_GUIDES, {
         postingDraftCache: {
           apiKeySaved: false,
           profileUser: "",
-          profileUsers: { kidsdesk: "", playrug: "", backroom: "" },
+          profileUsers: { kidsdesk: "", playrug: "" },
           webhookUrl: "",
           fb: true,
           ig: false,
@@ -2743,30 +2696,19 @@ Object.assign(window.BOSS_GUIDES, {
     function loadLocalState() {
       var base = defaultState();
       try {
+        // One-time clean Day-1 reset purge of pre-launch localStorage state while preserving Creator PIN
+        if (localStorage.getItem(RESET_MARKER_KEY) !== String(BOSS_RESET_EPOCH)) {
+          localStorage.removeItem("josh_master_boss_v570");
+          localStorage.removeItem("orbie_giveaways_reads_pwa_v1");
+          localStorage.removeItem("drdirt-boss-v1");
+          localStorage.removeItem(STORAGE_KEY);
+          localStorage.setItem(RESET_MARKER_KEY, String(BOSS_RESET_EPOCH));
+        }
         var raw = localStorage.getItem(STORAGE_KEY);
         if (raw) {
           var parsed = JSON.parse(raw);
-          if (parsed && typeof parsed === "object") {
+          if (parsed && typeof parsed === "object" && Number(parsed.resetEpoch || 0) >= BOSS_RESET_EPOCH) {
             base = mergeState(base, parsed);
-          }
-        } else {
-          // Migrate any existing local giveaways or soil ticks seamlessly!
-          var oldG = localStorage.getItem(LEGACY_GIVEAWAYS_KEY);
-          if (oldG) {
-            var pg = JSON.parse(oldG);
-            if (pg && typeof pg === "object") {
-              if (Array.isArray(pg.entries)) base.entries = pg.entries;
-              if (pg.usedSongs) base.usedSongs = pg.usedSongs;
-              if (pg.readChecked) base.readChecked = pg.readChecked;
-            }
-          }
-          var oldS = localStorage.getItem(LEGACY_SOIL_KEY);
-          if (oldS) {
-            var ps = JSON.parse(oldS);
-            if (ps && typeof ps === "object") {
-              if (ps.needs) base.needs = Object.assign(base.needs, ps.needs);
-              if (ps.start) base.settings.soilStart = ps.start;
-            }
           }
         }
         // Always adopt active Launch Hub Creator PIN on same origin if unlocked in Launch Hub
@@ -2794,7 +2736,7 @@ Object.assign(window.BOSS_GUIDES, {
       out.seenCrashCounts = Object.assign({}, base.seenCrashCounts, (incoming && incoming.seenCrashCounts) || {});
       out.postingDraftCache = Object.assign({}, base.postingDraftCache, (incoming && incoming.postingDraftCache) || {});
       out.postingDraftCache.profileUsers = Object.assign(
-        { kidsdesk: "", playrug: "", backroom: "" },
+        { kidsdesk: "", playrug: "" },
         (base.postingDraftCache && base.postingDraftCache.profileUsers) || {},
         (incoming && incoming.postingDraftCache && incoming.postingDraftCache.profileUsers) || {}
       );
@@ -2928,12 +2870,15 @@ Object.assign(window.BOSS_GUIDES, {
           return;
         }
         if (res.ok) {
-          if (res.bossState && typeof res.bossState === "object") {
+          if (res.bossState && typeof res.bossState === "object" && Number(res.bossState.resetEpoch || 0) >= Number(state.resetEpoch || BOSS_RESET_EPOCH)) {
             var remoteTs = Number(res.bossState.updatedAt) || 0;
             if (remoteTs >= (Number(state.updatedAt) || 0)) {
               state = mergeState(state, res.bossState);
               saveState(true);
             }
+          } else {
+            // Cloud bossState was wiped or from an older pre-reset epoch — push fresh Day-1 state to HUB_KV
+            pushBossStateToHub();
           }
           if (res.liveSignals) {
             ui.liveSignals = res.liveSignals;
@@ -2942,7 +2887,7 @@ Object.assign(window.BOSS_GUIDES, {
               state.postingDraftCache.apiKeySaved = Boolean(ap.hasApiKey);
               state.postingDraftCache.profileUser = ap.profileUser || state.postingDraftCache.profileUser || "";
               state.postingDraftCache.profileUsers = Object.assign(
-                { kidsdesk: "", playrug: "", backroom: "" },
+                { kidsdesk: "", playrug: "" },
                 state.postingDraftCache.profileUsers,
                 ap.profileUsers || {}
               );
@@ -2964,9 +2909,11 @@ Object.assign(window.BOSS_GUIDES, {
 
     function pushBossStateToHub(extraAction) {
       if (!IS_LIVE_HUB) return Promise.resolve(null);
+      if (!state.updatedAt) state.updatedAt = Date.now();
       var cleanPayload = {
         bossState: {
           version: state.version,
+          resetEpoch: Number(state.resetEpoch) || BOSS_RESET_EPOCH,
           settings: state.settings,
           done: state.done,
           skipped: state.skipped,
@@ -3025,35 +2972,23 @@ Object.assign(window.BOSS_GUIDES, {
             guide: "app-triage-inbox"
           });
         }
-        if (!state.handledInboxIds["SIM-RACK-1"]) {
+        if (!state.handledInboxIds["SIM-AD-PLAYRUG"]) {
           simItems.push({
-            sigId: "inbox:SIM-RACK-1",
-            kind: "moderation",
-            inboxId: "SIM-RACK-1",
-            proc: "backroom",
-            title: "backRoom Reading Rack Hold: 'The Lava Tube Skateboard'",
-            line: "Teen chapter submission waiting for quick safety & kindness approval.",
-            minutes: 10,
-            guide: "app-triage-inbox"
-          });
-        }
-        if (!state.handledInboxIds["SIM-AD-BACKROOM"]) {
-          simItems.push({
-            sigId: "ad:backroom",
+            sigId: "ad:playrug",
             kind: "ad_drought",
-            inboxId: "SIM-AD-BACKROOM",
-            appId: "backroom",
-            armId: "backroom:fb-teen-preview",
-            proc: "backroom",
-            title: "Lacking Ad Activity: backRoom (4 days since last post)",
-            line: "Auto-queued top teen DIY & comics post — tap '🚀 Post from here' to publish in 1 tap.",
+            inboxId: "SIM-AD-PLAYRUG",
+            appId: "playrug",
+            armId: "playrug:reel-teddy",
+            proc: "playrug",
+            title: "Lacking Ad Activity: playRug (3 days since last post)",
+            line: "Auto-queued Create-a-Teddy video post — tap '🚀 Post from here' to publish in 1 tap.",
             minutes: 15,
-            guide: "app-backroom-post"
+            guide: "app-wed-bear"
           });
         }
         return {
           urgentJobs: simItems,
-          adFreshnessSummary: simItems.some(function (x) { return x.kind === "ad_drought"; }) ? "backRoom: 4d ago" : "All 3 fresh",
+          adFreshnessSummary: simItems.some(function (x) { return x.kind === "ad_drought"; }) ? "playRug: 3d ago" : "Both apps fresh",
           ordersCount: simItems.filter(function (x) { return x.kind !== "ad_drought"; }).length,
           mediaVault: []
         };
@@ -3073,12 +3008,12 @@ Object.assign(window.BOSS_GUIDES, {
 
       (ls.unhandledInbox || []).forEach(function (it) {
         if (state.handledInboxIds[it.id]) return;
+        if (it.kind === "book_review" || (it.app && it.app !== "kidsdesk" && it.app !== "playrug")) return;
         var titlePrefix = "Parent / Kid Note";
         var proc = "orders";
         var mins = 10;
         if (it.kind === "custom_ticket") { titlePrefix = "Custom Surprise / Build Request"; mins = 20; }
-        else if (it.kind === "book_review") { titlePrefix = "backRoom Reading Rack Hold"; proc = "backroom"; mins = 10; }
-        else if (it.kind === "mistake") { titlePrefix = "Reported App Mistake / Sensor Note"; proc = it.app || "playrug"; mins = 15; }
+        else if (it.kind === "mistake") { titlePrefix = "Reported App Mistake / Sensor Note"; proc = (it.app === "kidsdesk" ? "kidsdesk" : "playrug"); mins = 15; }
         jobs.push({
           sigId: "inbox:" + it.id,
           kind: it.kind === "custom_ticket" ? "order" : "inbox",
@@ -3108,6 +3043,7 @@ Object.assign(window.BOSS_GUIDES, {
       });
 
       (ls.crashAlerts || []).forEach(function (ca) {
+        if (ca.appId !== "kidsdesk" && ca.appId !== "playrug") return;
         var seenCnt = Number(state.seenCrashCounts[ca.appId]) || 0;
         if (ca.count <= seenCnt) return;
         jobs.push({
@@ -3124,6 +3060,7 @@ Object.assign(window.BOSS_GUIDES, {
       });
 
       (ls.adDroughts || []).forEach(function (ad) {
+        if (ad.appId !== "kidsdesk" && ad.appId !== "playrug") return;
         var droughtDoneKey = "drought:" + ad.appId + ":" + iso(todayDate());
         if (state.done[droughtDoneKey]) return;
         jobs.push({
@@ -3135,20 +3072,20 @@ Object.assign(window.BOSS_GUIDES, {
           title: "Lacking Ad Activity: " + ad.appName + " (" + ad.labelAgo + ")",
           line: "Recommended post ready: " + ad.recommendedLabel + " — post right from this card.",
           minutes: 15,
-          guide: ad.appId === "backroom" ? "app-backroom-post" : (ad.appId === "playrug" ? "app-wed-bear" : "app-mon-story")
+          guide: ad.appId === "playrug" ? "app-wed-bear" : "app-mon-story"
         });
       });
 
       return {
         urgentJobs: jobs,
-        adFreshnessSummary: ls.adFreshnessSummary || "All 3 fresh",
+        adFreshnessSummary: ls.adFreshnessSummary || "Both apps fresh",
         ordersCount: jobs.filter(function (j) { return j.kind !== "ad_drought"; }).length,
         mediaVault: ls.mediaVault || []
       };
     }
 
     // ------------------------------------------------------------------ Scheduled Tasks Generator
-    // Track 1: kidsDesk, playRug & backRoom daily guided rhythm (by day-of-week + start date)
+    // Track 1: kidsDesk & playRug daily guided rhythm (by day-of-week + start date)
     function appTrackTasksForDate(d) {
       if (!state.settings.appsTrackOn) return [];
       var startD = parseIso(state.settings.appsStart);
@@ -3183,7 +3120,7 @@ Object.assign(window.BOSS_GUIDES, {
             ]
           });
         pushApp("mon-triage", "orders", "Weekend Inbox, Member Signups & Orders Check", 15,
-          "Check weekend parent notes, gift passes, and new member logins across kidsDesk, playRug & backRoom.", {
+          "Check weekend parent notes, gift passes, and new member logins across kidsDesk & playRug.", {
             guide: "app-triage-inbox"
           });
       } else if (dow === 2) {
@@ -3191,13 +3128,12 @@ Object.assign(window.BOSS_GUIDES, {
           "Read every child's story comment from Monday and save top contenders in Guides -> Entries.", {
             guide: "app-mon-story"
           });
-        pushApp("tue-smoke-test", "playrug", "15-Min Cross-App iPhone Safari & Sensor Check", 15,
-          "Verify playRug 3-sec Calibration gate + permissions, kidsDesk Bookmaker, and backRoom 3D props.", {
+        pushApp("tue-smoke-test", "playrug", "10-Min Cross-App iPhone Safari & Sensor Check", 10,
+          "Verify playRug 3-sec Calibration gate + permissions and kidsDesk Bookmaker + Orbie voice.", {
             guide: "app-smoke-check",
             subs: [
               "playRug: Activity Room 3s hold Calibration + Fireflies stillness + age Popcorn count",
-              "kidsDesk: quiet ?open=bookmaker load + Orbie voice check",
-              "backRoom: 3D room microscope & Westminster DMV driving sim quick tap"
+              "kidsDesk: quiet ?open=bookmaker load + Orbie voice check"
             ]
           });
       } else if (dow === 3) {
@@ -3215,13 +3151,13 @@ Object.assign(window.BOSS_GUIDES, {
             guide: "app-sat-liveread"
           });
       } else if (dow === 4) {
-        pushApp("thu-backroom-ad", "backroom", "Post Thursday backRoom Teen DIY / Comics Preview", 15,
-          "Share the 30 real-life bike/skate/car/home fix-it walkthroughs or comic studio for parents of teens.", {
-            guide: "app-backroom-post",
-            postArmId: "backroom:fb-teen-preview"
+        pushApp("thu-spotlight-reel", "kidsdesk", "Post Thursday kidsDesk Bookmaker or Orbie's Show Reel", 15,
+          "Share a 20–50s Bookmaker or Orbie's Show clip to keep mid-week parent discovery rolling.", {
+            guide: "app-mon-story",
+            postArmId: "kidsdesk:reel-bookmaker"
           });
-        pushApp("thu-orders-check", "orders", "Mid-Week Custom Surprises, Bear Entries & Reading Rack Check", 20,
-          "Save standout Wednesday bear stories, answer custom room/book inquiries, and clear any Reading Rack holds.", {
+        pushApp("thu-orders-check", "orders", "Mid-Week Custom Surprises, Bear Entries & Parent Notes Check", 15,
+          "Save standout Wednesday bear stories and answer any custom room, book, or parent inquiries.", {
             guide: "app-triage-inbox"
           });
       } else if (dow === 5) {
@@ -3518,11 +3454,11 @@ Object.assign(window.BOSS_GUIDES, {
       var bsub = document.getElementById("brandSub");
       if (bsub) {
         if (state.settings.appsTrackOn && state.settings.soilTrackOn) {
-          bsub.textContent = "kidsDesk · playRug · backRoom + Dr. Dirt Soil";
+          bsub.textContent = "kidsDesk · playRug + Dr. Dirt Soil";
         } else if (state.settings.soilTrackOn) {
           bsub.textContent = "Dr. Dirt's Soil & Cultures Schedule";
         } else {
-          bsub.textContent = "kidsDesk · playRug · backRoom";
+          bsub.textContent = "kidsDesk · playRug";
         }
       }
       var tBtn = document.getElementById("btnTopTimer");
@@ -3720,7 +3656,7 @@ Object.assign(window.BOSS_GUIDES, {
               ? '<button type="button" class="tbtn" id="btnRefreshSignals">↻ Refresh</button>'
               : '<button type="button" class="tbtn" id="btnToggleSimOff">Hide Demo Signals</button>') +
           '</div>' +
-          '<p>Automatically added from orders, inbox holds, and ad activity across kidsDesk, playRug &amp; backRoom.</p>' +
+          '<p>Automatically added from orders, parent notes, and ad activity across kidsDesk &amp; playRug.</p>' +
           urgentJobs.map(renderLiveSignalCard).join("") +
         '</section>';
       }
@@ -3736,7 +3672,7 @@ Object.assign(window.BOSS_GUIDES, {
 
       if (appAndCustom.length > 0) {
         if (soilOnly.length > 0) {
-          html += '<div class="section-divider"><span>kidsDesk · playRug · backRoom</span><span>' + appAndCustom.length + ' jobs</span></div>';
+          html += '<div class="section-divider"><span>kidsDesk · playRug</span><span>' + appAndCustom.length + ' jobs</span></div>';
         }
         html += appAndCustom.map(function (t) { return renderTaskCard(t, vIso, false); }).join("");
       }
@@ -3756,7 +3692,7 @@ Object.assign(window.BOSS_GUIDES, {
       // Preview Simulator quick helper bar when offline/in preview and no signals active yet
       if (!IS_LIVE_HUB && !state.settings.simSignalsOn && isToday) {
         html += '<div class="panel" style="display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:8px;">' +
-          '<p style="margin:0;flex:1;min-width:210px;font-size:0.82rem;">Want to see how The Boss auto-adjusts when a Custom Bear order arrives or backRoom lacks ads?</p>' +
+          '<p style="margin:0;flex:1;min-width:210px;font-size:0.82rem;">Want to see how The Boss auto-adjusts when a Custom Bear order arrives or playRug needs an ad?</p>' +
           '<button type="button" class="pill-btn" id="btnToggleSimOn">⚡ Test Live Order &amp; Ad Alert</button>' +
         '</div>';
       }
@@ -3894,7 +3830,6 @@ Object.assign(window.BOSS_GUIDES, {
             '<select id="quickHoursProc">' +
               '<option value="kidsdesk">kidsDesk</option>' +
               '<option value="playrug">playRug</option>' +
-              '<option value="backroom">backRoom</option>' +
               '<option value="giveaways">Giveaways &amp; Live Reads</option>' +
               '<option value="orders">Orders &amp; Parent Support</option>' +
               '<option value="nuruk">Dr. Dirt Soil &amp; Cultures</option>' +
@@ -4115,7 +4050,7 @@ Object.assign(window.BOSS_GUIDES, {
       html += '<div class="panel">' +
         '<h2>1. Active Schedules &amp; Daily Target</h2>' +
         '<div class="switch-row">' +
-          '<div><b>kidsDesk, playRug &amp; backRoom Schedule</b><div style="font-size:0.8rem;color:#b6a98c;">Weekly Story/Bear/Xylophone Giveaways, Live Reads, Orders &amp; Smoke Checks</div></div>' +
+          '<div><b>kidsDesk &amp; playRug Schedule</b><div style="font-size:0.8rem;color:#b6a98c;">Weekly Story/Bear/Xylophone Giveaways, Live Reads, Orders &amp; Smoke Checks</div></div>' +
           '<button type="button" class="toggle-pill' + (s.appsTrackOn ? ' on' : '') + '" id="btnToggleAppsTrack">' + (s.appsTrackOn ? 'ON' : 'OFF') + '</button>' +
         '</div>' +
         '<div class="switch-row">' +
@@ -4164,7 +4099,7 @@ Object.assign(window.BOSS_GUIDES, {
         '</div>' +
         '<div class="row-2">' +
           '<label class="field">kidsDesk Profile Override (optional)<input type="text" id="setUpProfKd" value="' + esc(pUsers.kidsdesk || '') + '" placeholder="Leave blank to use default" /></label>' +
-          '<label class="field">playRug / backRoom Profile Override<input type="text" id="setUpProfPr" value="' + esc(pUsers.playrug || '') + '" placeholder="Leave blank to use default" /></label>' +
+          '<label class="field">playRug Profile Override (optional)<input type="text" id="setUpProfPr" value="' + esc(pUsers.playrug || '') + '" placeholder="Leave blank to use default" /></label>' +
         '</div>' +
         '<button type="button" class="btn" id="btnSavePostingSettings">Save Direct Posting Setup</button>' +
       '</div>';
@@ -4196,6 +4131,7 @@ Object.assign(window.BOSS_GUIDES, {
         '</div>' +
         '<div style="margin-top:14px;padding-top:12px;border-top:1px dashed #3a3020;display:flex;flex-wrap:wrap;gap:8px;">' +
           '<button type="button" class="btn ghost" id="btnResetTicks">' + (ui.confirmKey === "resetTicks" ? "Tap again to confirm clearing ticks" : "Clear All Checkmarks") + '</button>' +
+          '<button type="button" class="btn ghost" id="btnFullResetBoss" style="border-color:#d97706;color:#fde68a;">' + (ui.confirmKey === "fullResetBoss" ? "⚠️ Tap again to reset Boss to Day 1 (Today)" : "🔄 Reset Boss App to Day 1 (Today)") + '</button>' +
         '</div>' +
       '</div>';
 
@@ -4392,7 +4328,7 @@ Object.assign(window.BOSS_GUIDES, {
           state.handledInboxIds[cs.linkedSigId.slice(6)] = Date.now();
         } else {
           state.done[cs.linkedSigId] = Date.now();
-          state.handledInboxIds["SIM-AD-BACKROOM"] = Date.now();
+          state.handledInboxIds["SIM-AD-PLAYRUG"] = Date.now();
         }
       }
       saveState(true);
@@ -4507,7 +4443,7 @@ Object.assign(window.BOSS_GUIDES, {
       var dow = todayDate().getDay();
       var defaultArm = "kidsdesk:fb-story-giveaway";
       if (dow === 3) defaultArm = "playrug:fb-bear-giveaway";
-      else if (dow === 4) defaultArm = "backroom:fb-teen-preview";
+      else if (dow === 4) defaultArm = "kidsdesk:reel-bookmaker";
       else if (dow === 5) defaultArm = "playrug:fb-xylophone-quiz";
       else if (dow === 6) defaultArm = "kidsdesk:fb-live-reading";
       openPostComposerSheet(defaultArm, "", "");
@@ -5115,8 +5051,7 @@ Object.assign(window.BOSS_GUIDES, {
         state.postingDraftCache.webhookUrl = wh;
         state.postingDraftCache.profileUsers = {
           kidsdesk: profKd,
-          playrug: profPr,
-          backroom: profPr
+          playrug: profPr
         };
         if (rawKey) state.postingDraftCache.apiKeySaved = true;
         saveState(true);
@@ -5194,6 +5129,39 @@ Object.assign(window.BOSS_GUIDES, {
         showToast("Cleared all checkmarks");
         return;
       }
+
+      if (ev.target.closest("#btnFullResetBoss")) {
+        if (ui.confirmKey !== "fullResetBoss") {
+          ui.confirmKey = "fullResetBoss";
+          renderSettings();
+          return;
+        }
+        ui.confirmKey = "";
+        if (ui.timerInterval) {
+          clearInterval(ui.timerInterval);
+          ui.timerInterval = 0;
+        }
+        ui.activeTimer = null;
+        var savedPin = state.hubPin || "1234";
+        var savedPosting = Object.assign({}, state.postingDraftCache || {});
+        var freshEpoch = Date.now();
+        state = defaultState();
+        state.resetEpoch = freshEpoch;
+        state.hubPin = savedPin;
+        state.postingDraftCache = savedPosting;
+        ui.viewIso = null;
+        try {
+          localStorage.setItem(RESET_MARKER_KEY, String(BOSS_RESET_EPOCH));
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        } catch (_re) {}
+        if (IS_LIVE_HUB) {
+          pushBossStateToHub({ action: "full_reset_boss" });
+        }
+        ui.tab = "today";
+        render();
+        showToast("Boss reset fresh to Day 1 (Today)!");
+        return;
+      }
     });
 
     mainEl.addEventListener("change", function (ev) {
@@ -5233,6 +5201,11 @@ Object.assign(window.BOSS_GUIDES, {
     render();
     if (IS_LIVE_HUB) {
       pullBossFromHub(false);
+      if ("serviceWorker" in navigator) {
+        navigator.serviceWorker.register("/sw.js?v=606", { updateViaCache: "none" }).then(function (reg) {
+          try { reg.update(); } catch (_u) {}
+        }).catch(function () {});
+      }
     }
   })();
   </script>

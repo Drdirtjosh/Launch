@@ -1,4 +1,4 @@
-const CACHE = "launch-hub-v6-0-4-zero-glitch-compositor-and-reels-safe-frame";
+const CACHE = "launch-hub-v6-0-6-boss-day1-reset-and-no-backroom";
 const PRECACHE_ASSETS = [
   "./manifest.json",
   "./boss-manifest.json",
