@@ -1,4 +1,4 @@
-const CACHE = "launch-hub-v5-9-9-clean-cinema-stage";
+const CACHE = "launch-hub-v6-0-0-full-auto-cloud-recorder";
 const PRECACHE_ASSETS = [
   "./manifest.json",
   "./boss-manifest.json",

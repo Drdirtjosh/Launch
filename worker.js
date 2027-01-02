@@ -2384,6 +2384,38 @@ export default {
   var APP_ID = ${JSON.stringify(appId)};
   window.__HUB_EMBEDDED_LIVE_ROOM__ = true;
   try { Object.defineProperty(navigator, "serviceWorker", { value: undefined }); } catch(_e) {}
+  // v6.0.0 Auto-Recorder Guarantee: preserve WebGL buffers & keep every Image 100% same-origin/CORS-clean so live canvas capture never taints!
+  try {
+    var _origGetCtx = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function(type, opts) {
+      if (type === "webgl" || type === "webgl2" || type === "experimental-webgl") {
+        opts = Object.assign({}, opts || {}, { preserveDrawingBuffer: true });
+      }
+      return _origGetCtx.call(this, type, opts);
+    };
+    var _rewriteCleanImgUrl = function(u) {
+      if (typeof u !== "string") return u;
+      if (u.indexOf("https://kidsdesk.alongwithyou.app/api/") === 0) {
+        return u.slice("https://kidsdesk.alongwithyou.app".length);
+      }
+      return u;
+    };
+    var _imgSrcDesc = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, "src");
+    if (_imgSrcDesc && _imgSrcDesc.set) {
+      Object.defineProperty(HTMLImageElement.prototype, "src", {
+        configurable: true,
+        enumerable: true,
+        get: _imgSrcDesc.get,
+        set: function(v) {
+          var cleanV = _rewriteCleanImgUrl(v);
+          if (typeof cleanV === "string" && /^https?:\/\//i.test(cleanV) && cleanV.indexOf(location.origin) !== 0) {
+            try { if (!this.crossOrigin) this.crossOrigin = "anonymous"; } catch(_ce) {}
+          }
+          return _imgSrcDesc.set.call(this, cleanV);
+        }
+      });
+    }
+  } catch(_cleanHookErr) {}
   if (location.search && location.search.indexOf("videostudio=1") !== -1) {
     window.__KD_VIDEO_STUDIO_EMBED__ = true;
     window.__KD_QUIET_OLDER_MODE__ = true;
