@@ -1,9 +1,15 @@
 {
-  "name": "launch-hub",
+  "name": "launch",
   "main": "./worker.js",
   "compatibility_date": "2026-12-15",
   "workers_dev": true,
   "keep_vars": true,
+  "kv_namespaces": [
+    {
+      "binding": "HUB_KV",
+      "id": "147ca9e7218e42a290c8b90c2d1f8fd1"
+    }
+  ],
   "triggers": {
     "crons": ["0 18 * * *"]
   },

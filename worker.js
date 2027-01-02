@@ -845,6 +845,134 @@ function mapPlatformNamesForApp(ap, appId) {
   return out;
 }
 
+
+function cleanUploadPostProfile(rawUser) {
+  return String(rawUser || "").trim().replace(/^@+/, "").trim();
+}
+
+function buildShortUploadPostTitle(caption, fallbackLabel) {
+  const cleanFallback = String(fallbackLabel || "").replace(/https?:\/\/\S+/g, "").replace(/\s+/g, " ").trim();
+  const firstLine = String(caption || "").split(/\r?\n/).map(s => s.replace(/https?:\/\/\S+/g, "").trim()).find(Boolean) || "";
+  const candidate = (cleanFallback && cleanFallback.length <= 95) ? cleanFallback : (firstLine || cleanFallback || "AlongWithYou");
+  if (candidate.length <= 95) return candidate;
+  return candidate.slice(0, 92).trim() + "...";
+}
+
+function appendUploadPostTextFields(outFd, profileUser, caption, fallbackLabel, platforms) {
+  const cleanUser = cleanUploadPostProfile(profileUser);
+  const fullText = String(caption || "").trim();
+  const shortTitle = buildShortUploadPostTitle(fullText, fallbackLabel);
+  outFd.append("user", cleanUser);
+  outFd.append("title", shortTitle);
+  outFd.append("youtube_title", shortTitle);
+  if (fullText) {
+    outFd.append("description", fullText);
+    outFd.append("instagram_description", fullText);
+    outFd.append("facebook_description", fullText);
+    outFd.append("tiktok_title", fullText.slice(0, 2100));
+  }
+  platforms.forEach(p => outFd.append("platform[]", p));
+  outFd.append("async_upload", "true");
+}
+
+async function formatUploadPostError(resp, profileUser, platforms) {
+  const cleanUser = cleanUploadPostProfile(profileUser);
+  let msg = "";
+  try {
+    const raw = await resp.text();
+    if (raw) {
+      try {
+        const parsed = JSON.parse(raw);
+        msg = String(parsed.message || parsed.error || "").trim();
+      } catch (_e) {
+        msg = raw.slice(0, 140).trim();
+      }
+    }
+  } catch (_e) {}
+  if (resp.status === 403 && platforms && platforms.includes("tiktok") && !msg) {
+    return "Upload-Post 403: Re-authorize TikTok inside your Upload-Post Basic profile";
+  }
+  if (resp.status === 401 && !msg) return "Upload-Post 401: Check pasted API Key in Step 8";
+  if (msg) return "Upload-Post (" + resp.status + " @" + cleanUser + "): " + msg.slice(0, 140);
+  return "Upload-Post error " + resp.status + " for @" + cleanUser;
+}
+
+function extractLocalMediaClipId(urlOrId) {
+  const s = String(urlOrId || "").trim();
+  if (!s) return "";
+  if (s.includes("/api/media/")) {
+    return s.replace(/^.*\/api\/media\//, "").replace(/\.[a-z0-9]+$/i, "").split("?")[0].trim();
+  }
+  if (!/^https?:\/\//i.test(s)) {
+    return s.replace(/\.[a-z0-9]+$/i, "").trim();
+  }
+  return "";
+}
+
+async function resolveVaultVideoBlobAndBackfillKv(env, chosenOrUrl) {
+  const rawUrl = typeof chosenOrUrl === "string" ? chosenOrUrl : String((chosenOrUrl && chosenOrUrl.url) || "");
+  const clipId = (chosenOrUrl && typeof chosenOrUrl === "object" && chosenOrUrl.id && (!rawUrl || rawUrl.includes("/api/media/")))
+    ? String(chosenOrUrl.id).trim()
+    : extractLocalMediaClipId(rawUrl);
+  if (!clipId) {
+    return { isExternalUrl: /^https?:\/\//i.test(rawUrl), externalUrl: rawUrl, blob: null, fileName: "clip.mp4" };
+  }
+  let buf = null;
+  let mime = "video/mp4";
+  if (env && env.HUB_KV) {
+    try {
+      const kvRes = await env.HUB_KV.getWithMetadata("media_blob_" + clipId, "arrayBuffer");
+      if (kvRes && kvRes.value && kvRes.value.byteLength > 256) {
+        buf = kvRes.value;
+        if (kvRes.metadata && kvRes.metadata.mime) mime = kvRes.metadata.mime;
+      }
+    } catch (_e) {}
+  }
+  if (!buf) {
+    try {
+      const cHit = await caches.default.match("https://launch-hub.internal/media/" + clipId);
+      if (cHit) {
+        mime = cHit.headers.get("Content-Type") || "video/mp4";
+        const cBuf = await cHit.arrayBuffer();
+        if (cBuf && cBuf.byteLength > 256) {
+          buf = cBuf;
+          if (env && env.HUB_KV) {
+            try {
+              await env.HUB_KV.put("media_blob_" + clipId, buf, { metadata: { mime } });
+            } catch (_e2) {}
+          }
+        }
+      }
+    } catch (_e) {}
+  }
+  const ext = mime.toLowerCase().includes("webm") ? "webm" : "mp4";
+  if (buf) {
+    return { isExternalUrl: false, externalUrl: "", blob: new Blob([buf], { type: mime }), fileName: clipId + "." + ext };
+  }
+  return { isExternalUrl: false, externalUrl: "", blob: null, missingLocalClip: true, clipId, fileName: clipId + "." + ext };
+}
+
+async function backfillAllMediaVaultToKv(env, st) {
+  if (!env || !env.HUB_KV || !st || !Array.isArray(st.mediaVault)) return;
+  for (const item of st.mediaVault) {
+    if (!item) continue;
+    const cid = item.id || extractLocalMediaClipId(item.url);
+    if (!cid) continue;
+    try {
+      const existing = await env.HUB_KV.getWithMetadata("media_blob_" + cid, "stream");
+      if (existing && existing.value) continue;
+      const cHit = await caches.default.match("https://launch-hub.internal/media/" + cid);
+      if (cHit) {
+        const mime = cHit.headers.get("Content-Type") || "video/mp4";
+        const buf = await cHit.arrayBuffer();
+        if (buf && buf.byteLength > 256) {
+          await env.HUB_KV.put("media_blob_" + cid, buf, { metadata: { mime } });
+        }
+      }
+    } catch (_e) {}
+  }
+}
+
 async function executeAutopilotPublish(env, st, forcedArmId, originBase) {
   const ap = st.autopilot || {};
   const arm = pickBanditWinner(st, forcedArmId);
@@ -858,34 +986,43 @@ async function executeAutopilotPublish(env, st, forcedArmId, originBase) {
   let publishedOk = false;
   let detail = "";
   let errorHint = "";
-  const targetProfileUser = String(((ap.profileUsers && ap.profileUsers[arm.appId]) || ap.profileUser || "")).trim();
+  const targetProfileUser = cleanUploadPostProfile(((ap.profileUsers && ap.profileUsers[arm.appId]) || ap.profileUser || ""));
 
   if (!targetProfileUser && !ap.webhookUrl) {
-    errorHint = "Add Upload-Post Profile Username for " + arm.appName + " in Connect Key first";
+    errorHint = "Add Upload-Post Profile Username for " + arm.appName + " in Step 8 first";
   }
 
   if (ap.apiKey && targetProfileUser && platforms.length) {
     if (chosenVideo) {
-      const videoPublicUrl = chosenVideo.url.startsWith("http")
-        ? chosenVideo.url
-        : (originBase || "https://launch.cryptobotman.workers.dev").replace(/\/+$/, "") + chosenVideo.url;
-      const outFd = new FormData();
-      outFd.append("user", targetProfileUser);
-      outFd.append("title", caption);
-      platforms.forEach(p => outFd.append("platform[]", p));
-      outFd.append("video", videoPublicUrl);
-      const resp = await fetch("https://api.upload-post.com/api/upload", {
-        method: "POST",
-        headers: { "Authorization": "Apikey " + ap.apiKey },
-        body: outFd
-      });
-      publishedOk = resp.ok;
-      detail = "upload-post-video:" + resp.status + ":@" + targetProfileUser + ":" + chosenVideo.id;
-      if (!resp.ok) {
-        if (resp.status === 403 && platforms.includes("tiktok")) errorHint = "Upload-Post 403: Re-authorize TikTok inside your Upload-Post Basic profile";
-        else if (resp.status === 429) errorHint = "Upload-Post 429: Free 10/month upload cap reached";
-        else if (resp.status === 401) errorHint = "Upload-Post 401: Check pasted API Key";
-        else errorHint = "Upload-Post error " + resp.status + " for @" + targetProfileUser;
+      const resolvedVid = await resolveVaultVideoBlobAndBackfillKv(env, chosenVideo);
+      if (resolvedVid.missingLocalClip) {
+        errorHint = "Re-drop MP4 clip for '" + arm.label + "' once via Drop Clip so it saves inside HUB_KV";
+        detail = "missing-kv-blob:" + resolvedVid.clipId;
+      } else {
+        const outFd = new FormData();
+        appendUploadPostTextFields(outFd, targetProfileUser, caption, arm.appName + " — " + arm.label, platforms);
+        if (resolvedVid.blob) {
+          outFd.append("video", resolvedVid.blob, resolvedVid.fileName);
+        } else {
+          const videoPublicUrl = chosenVideo.url.startsWith("http")
+            ? chosenVideo.url
+            : (originBase || "https://launch.cryptobotman.workers.dev").replace(/\/+$/, "") + chosenVideo.url;
+          outFd.append("video", videoPublicUrl);
+        }
+        const resp = await fetch("https://api.upload-post.com/api/upload", {
+          method: "POST",
+          headers: { "Authorization": "Apikey " + ap.apiKey },
+          body: outFd
+        });
+        let respJson = null;
+        if (resp.ok) {
+          respJson = await resp.clone().json().catch(() => null);
+        }
+        publishedOk = resp.ok && !(respJson && respJson.success === false);
+        detail = "upload-post-video:" + resp.status + ":@" + targetProfileUser + ":" + chosenVideo.id;
+        if (!publishedOk) {
+          errorHint = await formatUploadPostError(resp, targetProfileUser, platforms);
+        }
       }
     } else if (!forcedArmId) {
       errorHint = "Host 1 matched MP4 video clip for " + arm.appName + " first so Autopilot posts real video";
@@ -906,7 +1043,7 @@ async function executeAutopilotPublish(env, st, forcedArmId, originBase) {
         });
         publishedOk = resp.ok;
         detail = "upload-post-text:" + resp.status + ":@" + targetProfileUser;
-        if (!resp.ok) errorHint = "Upload-Post text error " + resp.status + " (drop 1 MP4 clip for IG/YT)";
+        if (!resp.ok) errorHint = await formatUploadPostError(resp, targetProfileUser, textPlats);
       } else {
         errorHint = "Attach or record an MP4 clip for '" + arm.label + "' before posting";
       }
@@ -971,7 +1108,7 @@ export default {
     await executeAutopilotPublish(env, st, null, "https://launch.cryptobotman.workers.dev");
   },
 
-  async fetch(request, env) {
+  async fetch(request, env, ctx) {
     if (request.method === "OPTIONS") {
       return new Response(null, { status: 204, headers: CORS_HEADERS });
     }
@@ -1142,7 +1279,7 @@ export default {
           : (url.origin.replace(/\/+$/, "") + vaultMediaUrl);
       }
 
-      const targetProfileUser = String(((ap.profileUsers && ap.profileUsers[appId]) || ap.profileUser || "")).trim();
+      const targetProfileUser = cleanUploadPostProfile(((ap.profileUsers && ap.profileUsers[appId]) || ap.profileUser || ""));
       let publishedOk = false;
       let detail = "";
       let errorHint = "";
@@ -1155,20 +1292,36 @@ export default {
 
       if (ap.apiKey && targetProfileUser && platforms.length) {
         if (uploadedFile || publicVideoUrl) {
-          const outFd = new FormData();
-          outFd.append("user", targetProfileUser);
-          outFd.append("title", caption);
-          platforms.forEach(p => outFd.append("platform[]", p));
-          if (uploadedFile) outFd.append("video", uploadedFile, "boss-clip.mp4");
-          else outFd.append("video", publicVideoUrl);
-          const resp = await fetch("https://api.upload-post.com/api/upload", {
-            method: "POST",
-            headers: { "Authorization": "Apikey " + ap.apiKey },
-            body: outFd
-          });
-          publishedOk = resp.ok;
-          detail = "upload-post-video:" + resp.status + ":@" + targetProfileUser;
-          if (!resp.ok) errorHint = "Upload-Post returned HTTP " + resp.status + " for @" + targetProfileUser;
+          let finalBlob = uploadedFile;
+          let finalName = "boss-clip.mp4";
+          let missingVaultBlob = false;
+          if (!finalBlob && vaultMediaUrl) {
+            const resolvedVault = await resolveVaultVideoBlobAndBackfillKv(env, vaultMediaUrl);
+            if (resolvedVault.blob) {
+              finalBlob = resolvedVault.blob;
+              finalName = resolvedVault.fileName;
+            } else if (resolvedVault.missingLocalClip) {
+              missingVaultBlob = true;
+            }
+          }
+          if (missingVaultBlob) {
+            errorHint = "Re-attach this MP4 clip once so it saves permanently inside HUB_KV";
+          } else {
+            const outFd = new FormData();
+            appendUploadPostTextFields(outFd, targetProfileUser, caption, appId, platforms);
+            if (finalBlob) outFd.append("video", finalBlob, finalName);
+            else outFd.append("video", publicVideoUrl);
+            const resp = await fetch("https://api.upload-post.com/api/upload", {
+              method: "POST",
+              headers: { "Authorization": "Apikey " + ap.apiKey },
+              body: outFd
+            });
+            let respJson = null;
+            if (resp.ok) respJson = await resp.clone().json().catch(() => null);
+            publishedOk = resp.ok && !(respJson && respJson.success === false);
+            detail = "upload-post-video:" + resp.status + ":@" + targetProfileUser;
+            if (!publishedOk) errorHint = await formatUploadPostError(resp, targetProfileUser, platforms);
+          }
         } else {
           const textPlats = platforms.filter(p => p === "facebook");
           if (textPlats.length) {
@@ -1826,6 +1979,11 @@ export default {
       const ipHash = await hashCallerIp(request, env);
       await muteIpForever(env, st, ipHash);
       await saveHubState(env, st);
+      if (ctx && typeof ctx.waitUntil === "function") {
+        ctx.waitUntil(backfillAllMediaVaultToKv(env, st));
+      } else {
+        backfillAllMediaVaultToKv(env, st).catch(() => {});
+      }
       const safeAutopilot = Object.assign({}, st.autopilot, {
         apiKey: st.autopilot && st.autopilot.apiKey ? "saved" : ""
       });
@@ -2099,6 +2257,7 @@ export default {
           return new Response(value, {
             headers: {
               "Content-Type": (metadata && metadata.mime) || "video/mp4",
+            "Content-Length": String(value.byteLength),
               "Cache-Control": "public, max-age=31536000"
             }
           });
@@ -2177,6 +2336,7 @@ export default {
     window.__KD_TOUR_ACTIVE__ = true;
     window.__kdIsBookmakerStylePausedByLaunch = function() { return false; };
     window.__kdIsAllComicsPausedByLaunch = function() { return false; };
+    window.__prHubIsHidden = window.__prHubIsHidden || function() { return false; };
 
     // Seed clean demo state + vibrant Talk-About keepsake cards so Parent Tools never shows "No moments yet today."!
     try {
@@ -2188,6 +2348,8 @@ export default {
       localStorage.setItem("kd_guided_tour_seen_v1", "1");
       localStorage.setItem("pr_first_tour_seen_v1", "1");
       localStorage.setItem("pr_startup_perm_asked_v1", "1");
+      localStorage.setItem("pr_mic_perm_granted_v1", "1");
+      localStorage.setItem("pr_cam_perm_granted_v1", "1");
 
       if (APP_ID === "kidsdesk") {
         var makeDemoCardUri = function(kind) {
@@ -2388,8 +2550,32 @@ export default {
       paintRocketDrawn: false
     };
     function clearSubTimers() {
-      while (dirState.subTimers.length) clearTimeout(dirState.subTimers.pop());
+      while (dirState.subTimers.length) {
+        var tid = dirState.subTimers.pop();
+        clearTimeout(tid);
+        clearInterval(tid);
+      }
       if (dirState.brPanRaf) { cancelAnimationFrame(dirState.brPanRaf); dirState.brPanRaf = 0; }
+      if (dirState.motionRaf) { cancelAnimationFrame(dirState.motionRaf); dirState.motionRaf = 0; }
+    }
+    function scheduleIntervalSub(fn, ms) {
+      var iid = setInterval(function() { try { fn(); } catch(_e) {} }, ms);
+      dirState.subTimers.push(iid);
+      return iid;
+    }
+    function startMotionRaf(stepFn) {
+      if (dirState.motionRaf) { cancelAnimationFrame(dirState.motionRaf); dirState.motionRaf = 0; }
+      var lastTs = performance.now();
+      var startTs = lastTs;
+      var loop = function(now) {
+        var dt = Math.min(0.05, Math.max(0.004, (now - lastTs) / 1000));
+        lastTs = now;
+        var elapsed = (now - startTs) / 1000;
+        var keepGoing = true;
+        try { keepGoing = stepFn(dt, elapsed, now) !== false; } catch(_me) {}
+        if (keepGoing) dirState.motionRaf = requestAnimationFrame(loop);
+      };
+      dirState.motionRaf = requestAnimationFrame(loop);
     }
     function scheduleSub(fn, ms) {
       dirState.subTimers.push(setTimeout(function() { try { fn(); } catch(_e) {} }, ms));
@@ -2564,8 +2750,8 @@ export default {
               else finishWarm();
               return;
             }
-            // Trigger playrug-books.bin & playrug-assets.bin background unpack quietly so First Readers book art is 100% ready!
-            try {
+            // Trigger playrug-books.bin & playrug-assets.bin background unpack quietly (only when no cue is already active)!
+            if (!dirState.hasRunCue) try {
               var frM = document.getElementById("firstReadersModal");
               var prevD = frM ? frM.style.visibility : "";
               if (frM) frM.style.visibility = "hidden";
@@ -2593,6 +2779,7 @@ export default {
     }
 
     function runDirectorCue(cue, arg) {
+      dirState.hasRunCue = true;
       clearSubTimers();
       if (APP_ID === "kidsdesk") {
         var desk = window.kidsDesk;
@@ -2604,6 +2791,17 @@ export default {
 
         if (cue === "kd_reset_desk") {
           resetKidsDeskToCleanDesk();
+          var deskPropsCycle = ["openBook", "crayons", "hackySack", "smallBook", "nameTag"];
+          var dpIdx = 0;
+          scheduleSub(function() {
+            if (desk.glideMagnifyingGlassTo) desk.glideMagnifyingGlassTo(deskPropsCycle[0], 950);
+          }, 420);
+          scheduleIntervalSub(function() {
+            dpIdx = (dpIdx + 1) % deskPropsCycle.length;
+            if (desk.glideMagnifyingGlassTo && !document.body.classList.contains("kd-studio-modal-open")) {
+              desk.glideMagnifyingGlassTo(deskPropsCycle[dpIdx], 1100);
+            }
+          }, 1450);
           return true;
         }
         if (cue === "kd_grab_glass") {
@@ -2636,6 +2834,12 @@ export default {
             if (backSec) backSec.click();
           }
           silenceInternalAppSpeech();
+          startMotionRaf(function(dt, el) {
+            var sc = document.querySelector("#bookMakerModal .hd-prose-scroll, #bookMakerModal [style*='overflow']");
+            if (sc && sc.scrollHeight > sc.clientHeight + 20) {
+              sc.scrollTop = (Math.sin(el * 0.85 - 1.2) * 0.5 + 0.5) * Math.min(220, sc.scrollHeight - sc.clientHeight);
+            }
+          });
           return true;
         }
         if (cue === "kd_bm_style_section") {
@@ -2774,10 +2978,21 @@ export default {
         }
         if (cue === "kd_lesson_packs") {
           resetKidsDeskToCleanDesk();
+          if (String(arg || "") === "free-clock") {
+            desk.launchStudio("clockmachine");
+            silenceInternalAppSpeech();
+            return true;
+          }
           if (window.KidsDeskPacks && typeof window.KidsDeskPacks.open === "function") {
             window.KidsDeskPacks.open(String(arg || "free"));
           }
           silenceInternalAppSpeech();
+          startMotionRaf(function(dt, el) {
+            var sc = document.querySelector("#kdPacksStudioModal [style*='overflow'], #kdPacksStudioModal .pmd-cards-grid");
+            if (sc && sc.scrollHeight > sc.clientHeight + 16) {
+              sc.scrollTop = (0.5 - 0.5 * Math.cos(el * 0.9)) * Math.min(200, sc.scrollHeight - sc.clientHeight);
+            }
+          });
           return true;
         }
         if (cue === "kd_math_machine") {
@@ -2793,22 +3008,28 @@ export default {
             window.KidsDeskOrbiesMath.launchGame(mKey);
           }
           silenceInternalAppSpeech();
-          // Trigger real live physics on the wooden machine so parents watch actual fractions balance or Orbies catapult!
+          // Trigger continuous real live physics on the wooden machine so parents watch actual fractions rock into balance & Orbies catapult!
           if (mKey === "machine:fractions" && window.KidsDeskOrbiesMath && window.KidsDeskOrbiesMath.demoFractionScaleQuietly) {
             scheduleSub(function() {
               window.KidsDeskOrbiesMath.demoFractionScaleQuietly();
               silenceInternalAppSpeech();
-            }, 140);
+            }, 100);
+            scheduleIntervalSub(function() {
+              window.KidsDeskOrbiesMath.demoFractionScaleQuietly();
+              silenceInternalAppSpeech();
+            }, 3400);
           } else if ((mKey === "machine:addsub" || mKey === "machine:muldiv") && window.KidsDeskOrbiesMath && window.KidsDeskOrbiesMath.demoCatapultLaunchQuietly) {
             var cKind = (mKey === "machine:muldiv") ? "muldiv" : "addsub";
-            scheduleSub(function() {
+            var runCatCycle = function() {
               window.KidsDeskOrbiesMath.demoCatapultLaunchQuietly(cKind, false);
               silenceInternalAppSpeech();
-            }, 120);
-            scheduleSub(function() {
-              window.KidsDeskOrbiesMath.demoCatapultLaunchQuietly(cKind, true);
-              silenceInternalAppSpeech();
-            }, 720);
+              scheduleSub(function() {
+                window.KidsDeskOrbiesMath.demoCatapultLaunchQuietly(cKind, true);
+                silenceInternalAppSpeech();
+              }, 580);
+            };
+            scheduleSub(runCatCycle, 100);
+            scheduleIntervalSub(runCatCycle, 2500);
           }
           return true;
         }
@@ -2862,6 +3083,8 @@ export default {
         }
         if (cue === "kd_solar_calc") {
           resetKidsDeskToCleanDesk();
+          var eqPairs = [[124, "+", 132], [213, "+", 142], [152, "+", 134]];
+          var eqIdx = 0;
           if (window.KidsDeskSpellerCalc && window.KidsDeskSpellerCalc.openDemoQuietly) {
             window.KidsDeskSpellerCalc.openDemoQuietly(124, "+", 132);
             scheduleSub(function() {
@@ -2869,7 +3092,15 @@ export default {
                 window.KidsDeskSpellerCalc.openDemoQuietly(124, "+", 132);
               }
               silenceInternalAppSpeech();
-            }, 340);
+            }, 320);
+            scheduleIntervalSub(function() {
+              eqIdx = (eqIdx + 1) % eqPairs.length;
+              var ep = eqPairs[eqIdx];
+              if (window.KidsDeskSpellerCalc && window.KidsDeskSpellerCalc.openDemoQuietly) {
+                window.KidsDeskSpellerCalc.openDemoQuietly(ep[0], ep[1], ep[2]);
+              }
+              silenceInternalAppSpeech();
+            }, 2600);
           } else if (desk.homeworkApi && desk.homeworkApi.demoCalculatorEquationQuietly) {
             desk.homeworkApi.demoCalculatorEquationQuietly(124, "+", 132);
           }
@@ -3034,9 +3265,26 @@ export default {
             ensureButterflyOutlineDrawn(false);
             drawWaxAndBrushStrokes(false);
             ensurePaintDemoBanner("\uD83D\uDD8D\uFE0F Wax Crayons + \uD83D\uDD8C\uFE0F Watercolor Paintbrush");
-            if (desk.paintApi && desk.paintApi.setTool) desk.paintApi.setTool("brush");
-            if (desk.paintApi && desk.paintApi.setColor) desk.paintApi.setColor("#a855f7");
+            if (desk.paintApi && desk.paintApi.setTool) desk.paintApi.setTool("crayon");
+            if (desk.paintApi && desk.paintApi.setColor) desk.paintApi.setColor("#e63946");
             placeMagnifierCentered(0.80, 0.14, false);
+            var toolFlip = false;
+            scheduleIntervalSub(function() {
+              toolFlip = !toolFlip;
+              if (desk.paintApi && desk.paintApi.setTool) desk.paintApi.setTool(toolFlip ? "brush" : "crayon");
+              if (desk.paintApi && desk.paintApi.setColor) desk.paintApi.setColor(toolFlip ? "#a855f7" : "#e63946");
+            }, 650);
+            startMotionRaf(function(dt, el) {
+              var pCv = document.getElementById("fdPaintCanvas");
+              if (!pCv) return false;
+              var c = pCv.getContext("2d"), W = pCv.width, H = pCv.height;
+              var px = W * (0.22 + 0.56 * (0.5 + 0.5 * Math.sin(el * 2.1)));
+              var py = H * (0.22 + 0.04 * Math.cos(el * 3.4));
+              var rg = c.createRadialGradient(px, py, 3, px, py, 22);
+              rg.addColorStop(0, "rgba(56,189,248,0.08)");
+              rg.addColorStop(1, "rgba(56,189,248,0)");
+              c.fillStyle = rg; c.beginPath(); c.arc(px, py, 22, 0, Math.PI * 2); c.fill();
+            });
             return true;
           }
 
@@ -3047,8 +3295,12 @@ export default {
             if (desk.paintApi && desk.paintApi.setTool) desk.paintApi.setTool("crayon");
             if (desk.paintApi && desk.paintApi.setColor) desk.paintApi.setColor("#eab308");
             ensurePaintDemoBanner("\uD83D\uDD0D Drag Brass Magnifying Glass Over Tiny Details");
-            // Upper-right wing spot center: nx = 0.65, ny = 0.43 -> lens center magnifies red wax grain + golden spot + outline!
             placeMagnifierCentered(0.64, 0.43, true);
+            startMotionRaf(function(dt, el) {
+              var nx = 0.52 + Math.cos(el * 1.65) * 0.14;
+              var ny = 0.44 + Math.sin(el * 2.2) * 0.08;
+              placeMagnifierCentered(nx, ny, true);
+            });
             return true;
           }
 
@@ -3059,7 +3311,6 @@ export default {
             ensurePaintDemoBanner("\uD83D\uDD0D 2x Magnified Close-Up Coloring");
             if (desk.paintApi && desk.paintApi.setTool) desk.paintApi.setTool("crayon");
             if (desk.paintApi && desk.paintApi.setColor) desk.paintApi.setColor("#eab308");
-            // Step 0 -> 1 -> 2 triggers real 1.9x canvasStack zoom & reveals '<- Full Page' button!
             placeMagnifierCentered(0.62, 0.44, true);
             if (desk.paintApi && desk.paintApi.zoomStepIn) {
               desk.paintApi.zoomStepIn(0.62, 0.44);
@@ -3067,7 +3318,11 @@ export default {
                 desk.paintApi.zoomStepIn(0.62, 0.44);
               }
             }
-            placeMagnifierCentered(0.58, 0.46, true);
+            startMotionRaf(function(dt, el) {
+              var nx = 0.56 + Math.cos(el * 1.5) * 0.08;
+              var ny = 0.46 + Math.sin(el * 1.9) * 0.06;
+              placeMagnifierCentered(nx, ny, true);
+            });
             return true;
           }
           return true;
@@ -3091,6 +3346,12 @@ export default {
         if (cue === "kd_draw_orbie") {
           resetKidsDeskToCleanDesk();
           if (window.KidsDeskOrb && window.KidsDeskOrb.openEditor) window.KidsDeskOrb.openEditor("mouth");
+          var tabs = ["eyes", "mouth", "color", "extras"];
+          var tIdx = 0;
+          scheduleIntervalSub(function() {
+            tIdx = (tIdx + 1) % tabs.length;
+            if (window.KidsDeskOrb && window.KidsDeskOrb.openEditor) window.KidsDeskOrb.openEditor(tabs[tIdx]);
+          }, 950);
           return true;
         }
         if (cue === "kd_gamebox") {
@@ -3116,7 +3377,36 @@ export default {
 
       if (APP_ID === "playrug") {
         var pr = window.__playRugApp;
-        var closePrModals = function() {
+        var quietPlayRugAudio = function() {
+          try {
+            if (pr && pr.state) {
+              pr.state.soundOn = false;
+              pr.state.playInputMode = "touch";
+            }
+            if (window.speechSynthesis) window.speechSynthesis.cancel();
+          } catch(_qe) {}
+        };
+        quietPlayRugAudio();
+
+        var computePrBoardRect = function() {
+          var W = window.innerWidth || 390, H = window.innerHeight || 690;
+          var isP = H > W * 1.05;
+          var topPad = (W <= 560) ? 82 : (isP ? 64 : Math.max(56, Math.min(96, H * 0.12)));
+          var padX = isP ? Math.max(10, Math.min(22, W * 0.032)) : Math.max(84, Math.min(152, W * 0.115));
+          var padBot = isP ? 96 : Math.max(34, Math.min(84, H * 0.105));
+          return {
+            x: padX,
+            y: topPad,
+            w: W - padX * 2,
+            h: H - topPad - padBot,
+            cx: W * 0.5,
+            cy: topPad + (H - topPad - padBot) * 0.5,
+            isPortrait: isP
+          };
+        };
+
+        var closePrModals = function(keepActiveGame) {
+          quietPlayRugAudio();
           try { if (window.__PR_SECRET_SONG__ && window.__PR_SECRET_SONG__.active) window.__PR_SECRET_SONG__.closeAndPretendNeverHappened(true); } catch(_e) {}
           ["firstReadersModal", "allToysModal", "talkAboutModal", "wallArtZoomModal", "nameModal", "drawOrbieModal", "gameModal"].forEach(function(mid) {
             var el = document.getElementById(mid);
@@ -3124,24 +3414,385 @@ export default {
           });
           var pModal = document.getElementById("prOneTimePermModal");
           if (pModal) pModal.style.display = "none";
-          var backRug = document.getElementById("closeGameBtn") || document.getElementById("returnToRugBtn");
-          if (backRug && backRug.offsetParent !== null) { try { backRug.click(); } catch(_be) {} }
+          if (!keepActiveGame) {
+            var backRug = document.getElementById("closeGameBtn") || document.getElementById("returnToRugBtn");
+            if (backRug && backRug.offsetParent !== null) { try { backRug.click(); } catch(_be) {} }
+          }
+        };
+
+        var startLivePlayRugGameAction = function(gid) {
+          if (!pr || !pr.GAME_HANDLERS || !pr.G) return;
+          quietPlayRugAudio();
+          var G = pr.G;
+          var h = pr.GAME_HANDLERS[gid];
+          if (!h) return;
+
+          if (gid === "firefly_jar") {
+            // Hold a calm glowing finger over the twilight pond so fireflies gather in a golden aura & swoop ONE-BY-ONE into the glass jar!
+            var b0 = computePrBoardRect();
+            G.fingerDown = true;
+            G.fingerX = b0.cx;
+            G.fingerY = b0.y + b0.h * 0.36;
+            G.prevFingerX = G.fingerX;
+            G.prevFingerY = G.fingerY;
+            G.stillTime = 0.72;
+            // Launch immediate mid-flight fireflies arcing into the jar right away while several already glow inside!
+            if (Array.isArray(G.bugs)) {
+              for (var fi = 0; fi < G.bugs.length; fi++) {
+                var fb = G.bugs[fi];
+                if (fi < 4) {
+                  fb.state = "in_jar";
+                  fb.glow = 0.92;
+                } else if (fi < 7) {
+                  fb.state = "returning";
+                  fb.emergeU = (fi - 4) * 0.28 + 0.14;
+                  fb.startX = b0.x + (0.20 + (fi - 4) * 0.28) * b0.w;
+                  fb.startY = b0.y + (0.26 + (fi - 4) * 0.08) * b0.h;
+                  fb.glow = 1.0;
+                } else {
+                  fb.state = "flying";
+                  fb.glow = 0.95;
+                }
+              }
+              G.jarBounce = 0.95;
+            }
+            startMotionRaf(function(dt, el) {
+              if (pr.state.activeGameId !== "firefly_jar") return false;
+              var b = computePrBoardRect();
+              G.fingerDown = true;
+              G.fingerX = b.cx + Math.sin(el * 0.75) * 16;
+              G.fingerY = b.y + b.h * 0.36 + Math.cos(el * 0.95) * 9;
+              G.prevFingerX = G.fingerX;
+              G.prevFingerY = G.fingerY;
+              G.fingerVel = 0;
+              G.stillTime = Math.max(0.65, G.stillTime + dt);
+            });
+            scheduleIntervalSub(function() {
+              if (pr.state.activeGameId !== "firefly_jar" || !Array.isArray(G.bugs)) return;
+              var b = computePrBoardRect();
+              var flying = G.bugs.filter(function(f) { return f.state === "flying"; });
+              if (flying.length > 0) {
+                var pick = flying[0];
+                pick.state = "returning";
+                pick.emergeU = 0;
+                pick.startX = b.x + pick.u * b.w;
+                pick.startY = b.y + pick.v * b.h;
+                G.jarBounce = 0.92;
+              } else if (h.releaseFromJar) {
+                h.releaseFromJar(b);
+              }
+            }, 460);
+            return;
+          }
+
+          if (gid === "orbie_mixing_pot") {
+            // Hop two primary color Orbies into the copper pot -> Venn overlap & taffy swirl -> POP into Orange, Green, Purple!
+            var colorPairs = [["red", "yellow"], ["blue", "yellow"], ["red", "blue"]];
+            var pairIdx = 0;
+            var runMixPair = function(firstBoot) {
+              if (pr.state.activeGameId !== "orbie_mixing_pot") return;
+              var pair = colorPairs[pairIdx % colorPairs.length];
+              pairIdx++;
+              h.init();
+              var b = computePrBoardRect();
+              var L = h.getPrimaryPositions(b);
+              var c1 = pair[0], c2 = pair[1];
+              if (firstBoot) {
+                if (L && L.coords && L.coords[c1]) h.putOrbieInPot(c1, L.coords[c1].x, L.coords[c1].y, false);
+                if (L && L.coords && L.coords[c2]) h.putOrbieInPot(c2, L.coords[c2].x, L.coords[c2].y, true);
+              } else {
+                if (L && L.coords && L.coords[c1]) h.putOrbieInPot(c1, L.coords[c1].x, L.coords[c1].y, true);
+                scheduleSub(function() {
+                  if (pr.state.activeGameId !== "orbie_mixing_pot") return;
+                  var b2 = computePrBoardRect();
+                  var L2 = h.getPrimaryPositions(b2);
+                  if (L2 && L2.coords && L2.coords[c2]) h.putOrbieInPot(c2, L2.coords[c2].x, L2.coords[c2].y, true);
+                }, 360);
+              }
+            };
+            runMixPair(true);
+            scheduleIntervalSub(function() { runMixPair(false); }, 3350);
+            return;
+          }
+
+          if (gid === "sand_draw") {
+            // Live finger tracing sunlit letter grooves & seashells in warm golden beach sand with flying sand grains!
+            var bInit = computePrBoardRect();
+            var bxInit = h.getBox ? h.getBox(bInit) : bInit;
+            if (h.ensureBuffer) h.ensureBuffer(bxInit);
+            G.traceOn = true;
+            G.tool = 0;
+            if (h.prepareTraceGlyph) h.prepareTraceGlyph();
+            if (h.resetSand) h.resetSand();
+            var flatPts = [];
+            (G.traceSmoothStrokes || []).forEach(function(st) {
+              st.forEach(function(uv, idx) {
+                flatPts.push({ u: uv[0], v: uv[1], penDown: idx > 0 });
+              });
+            });
+            if (!flatPts.length) {
+              for (var a = 0; a <= 60; a++) {
+                var th = (a / 60) * Math.PI * 2.5;
+                var rr = 0.10 + (a / 60) * 0.26;
+                flatPts.push({ u: 0.5 + Math.cos(th) * rr, v: 0.5 + Math.sin(th) * rr, penDown: a > 0 });
+              }
+            }
+            // Stamp 1 ribbed seashell in upper corner & pre-carve initial stroke segment so sand grooves + grains show immediately!
+            G.tool = 2;
+            if (h.carveAt) h.carveAt(bxInit.x + bxInit.w * 0.20, bxInit.y + bxInit.h * 0.22, bxInit.x + bxInit.w * 0.20 + 1, bxInit.y + bxInit.h * 0.22 + 1, bxInit);
+            G.tool = 0;
+            var preCount = Math.min(Math.floor(flatPts.length * 0.45), flatPts.length - 2);
+            for (var pi = 0; pi < preCount; pi++) {
+              var q0 = flatPts[pi], q1 = flatPts[pi + 1];
+              if (q1 && q1.penDown && h.carveAt) {
+                h.carveAt(bxInit.x + q0.u * bxInit.w, bxInit.y + q0.v * bxInit.h, bxInit.x + q1.u * bxInit.w, bxInit.y + q1.v * bxInit.h, bxInit);
+              }
+            }
+            var cursor = Math.max(0, preCount);
+            var acc = 0;
+            startMotionRaf(function(dt) {
+              if (pr.state.activeGameId !== "sand_draw") return false;
+              acc += dt * 32;
+              var bNow = computePrBoardRect();
+              var bxNow = h.getBox ? h.getBox(bNow) : bNow;
+              while (acc >= 1) {
+                acc -= 1;
+                if (cursor >= flatPts.length - 1) {
+                  G.tool = 2;
+                  if (h.carveAt) h.carveAt(bxNow.x + bxNow.w * 0.78, bxNow.y + bxNow.h * 0.76, bxNow.x + bxNow.w * 0.78 + 1, bxNow.y + bxNow.h * 0.76 + 1, bxNow);
+                  G.tool = 0;
+                  G.traceIdx = ((G.traceIdx || 0) + 1) % 8;
+                  if (h.prepareTraceGlyph) h.prepareTraceGlyph();
+                  if (h.resetSand) h.resetSand();
+                  flatPts = [];
+                  (G.traceSmoothStrokes || []).forEach(function(st) {
+                    st.forEach(function(uv, idx) { flatPts.push({ u: uv[0], v: uv[1], penDown: idx > 0 }); });
+                  });
+                  cursor = 0;
+                  break;
+                }
+                var p0 = flatPts[cursor];
+                var p1 = flatPts[cursor + 1];
+                cursor++;
+                if (p1 && p1.penDown && h.carveAt) {
+                  h.carveAt(
+                    bxNow.x + p0.u * bxNow.w, bxNow.y + p0.v * bxNow.h,
+                    bxNow.x + p1.u * bxNow.w, bxNow.y + p1.v * bxNow.h,
+                    bxNow
+                  );
+                }
+              }
+            });
+            return;
+          }
+
+          if (gid === "cookie_share") {
+            // Toss warm cookies in spinning arcs onto every friend's plate fair and square!
+            var pTurn = 0;
+            var tossNextCookie = function() {
+              if (pr.state.activeGameId !== "cookie_share") return;
+              var b = computePrBoardRect();
+              if (h.canSliceLastCookies && h.canSliceLastCookies() && (G.halfTray || 0) === 0) {
+                h.sliceWholeCookieOnBoard(b);
+                return;
+              }
+              var n = G.friendCount || 3;
+              var allFull = true;
+              for (var k = 0; k < n; k++) {
+                if ((G.plates && G.plates[k] < (G.fairShare || 2) - 0.01) && (G.tray > 0 || (G.halfTray || 0) > 0)) allFull = false;
+              }
+              if (allFull) h.init();
+              n = G.friendCount || 3;
+              for (var tries = 0; tries < n; tries++) {
+                var idx = (pTurn + tries) % n;
+                var pt = h.getPlatePos(idx, b);
+                var target = G.fairShare || 2;
+                if ((G.plates && G.plates[idx] < target - 0.01) && (G.tray > 0 || (G.halfTray || 0) > 0)) {
+                  pTurn = (idx + 1) % n;
+                  h.tap(pt.x, pt.y, b);
+                  break;
+                }
+              }
+            };
+            tossNextCookie();
+            scheduleSub(tossNextCookie, 210);
+            scheduleIntervalSub(tossNextCookie, 480);
+            return;
+          }
+
+          if (gid === "accordion_blend") {
+            // Pump the musical accordion bellows open & shut continuously, puffing air clouds to lift & pop the top hat!
+            var bAcc = computePrBoardRect();
+            h.down();
+            h.move(bAcc.cx + bAcc.w * 0.28, bAcc.cy, bAcc);
+            startMotionRaf(function(dt, el) {
+              if (pr.state.activeGameId !== "accordion_blend") return false;
+              var b = computePrBoardRect();
+              if (!G.dragging && performance.now() >= (G.revealedUntil || 0)) h.down();
+              var swingX = b.cx + (0.25 + 0.75 * Math.abs(Math.sin(el * 4.2 + 0.8))) * b.w * 0.32;
+              h.move(swingX, b.cy, b);
+            });
+            return;
+          }
+
+          if (gid === "creaking_seesaw") {
+            // Add expressive Orbie riders to left & right plank seats -> tilt, 360 somersault pop, and balance!
+            h.init(true);
+            h.addRiderToSeat("leftOuter", 1, "blue");
+            scheduleSub(function() {
+              if (pr.state.activeGameId === "creaking_seesaw") h.addRiderToSeat("rightOuter", 2, "orange");
+            }, 140);
+            var moves = [
+              { seat: "leftOuter", w: 1, th: "purple" },
+              { seat: "leftInner", w: 1, th: "green" },
+              { seat: "rightInner", w: 1, th: "yellow" },
+              { seat: "leftOuter", w: 1, th: "blue" },
+              { seat: "rightOuter", w: 2, th: "orange" }
+            ];
+            var mStep = 0;
+            scheduleIntervalSub(function() {
+              if (pr.state.activeGameId !== "creaking_seesaw") return;
+              if (mStep >= moves.length) {
+                h.init(true);
+                mStep = 0;
+              }
+              var mv = moves[mStep++];
+              h.addRiderToSeat(mv.seat, mv.w, mv.th);
+            }, 780);
+            return;
+          }
+
+          if (gid === "flip_log") {
+            // Roll the mossy woodland log over & hop scattering roly-poly bugs into the woven explorer basket!
+            h.startLogRoll(computePrBoardRect());
+            scheduleSub(function() {
+              if (pr.state.activeGameId !== "flip_log") return;
+              var b = computePrBoardRect();
+              if (G.flipped && Array.isArray(G.bugs) && G.bugs[0]) h.tap(G.bugs[0].x, G.bugs[0].y, b);
+            }, 340);
+            scheduleIntervalSub(function() {
+              if (pr.state.activeGameId !== "flip_log") return;
+              var b = computePrBoardRect();
+              if (!G.flipped && !G.rolling) {
+                h.startLogRoll(b);
+                return;
+              }
+              if (G.flipped && Array.isArray(G.bugs)) {
+                var targetBug = G.bugs.find(function(bg) { return !bg.caught && !bg.flying; });
+                if (targetBug) h.tap(targetBug.x, targetBug.y, b);
+              }
+            }, 340);
+            return;
+          }
+
+          if (gid === "gear_pegs") {
+            // Snap 8-tooth fast rabbit gear onto the brass peg, spin clockwork music box, then swap to 16-tooth turtle gear!
+            var gearPickIdx = 0;
+            var mountNextGear = function() {
+              if (pr.state.activeGameId !== "gear_pegs") return;
+              var b = computePrBoardRect();
+              var L = h.getLayout(b);
+              if (G.driverTeeth > 0) h.removeGear();
+              var choice = (gearPickIdx % 2 === 0) ? -1 : 1;
+              gearPickIdx++;
+              h.tap(b.cx + choice * L.trayStep, L.trayY, b);
+            };
+            mountNextGear();
+            scheduleIntervalSub(mountNextGear, 2700);
+            startMotionRaf(function() {
+              if (pr.state.activeGameId !== "gear_pegs") return false;
+              if (G.driverTeeth > 0) G.motorVel = 3.8;
+            });
+            return;
+          }
+
+          if (gid === "zipper_mirror") {
+            // Pop open brass buttons & smoothly slide the raincoat zipper down to reveal bouncing Baby-Orbies!
+            G.btns = [true, true, false];
+            G.zip = 0.42;
+            startMotionRaf(function(dt, el) {
+              if (pr.state.activeGameId !== "zipper_mirror") return false;
+              if (performance.now() < (G.openUntil || 0)) return true;
+              var cyc = ((el + 0.95) % 2.8) / 2.8;
+              G.btns[0] = cyc > 0.12;
+              G.btns[1] = cyc > 0.24;
+              G.btns[2] = cyc > 0.38;
+              G.zip = Math.min(0.96, 0.12 + cyc * 1.12);
+              if (G.zip >= 0.93 && G.btns[2] && h.checkWin) h.checkWin();
+            });
+            return;
+          }
+
+          if (gid === "tumbling_blow_windmill") {
+            // Spin the 4-blade wooden windmill briskly & inflate shimmering giant iridescent bubbles wrapping Orbie!
+            G.bubbleProg = 0.68;
+            startMotionRaf(function(dt) {
+              if (pr.state.activeGameId !== "tumbling_blow_windmill") return false;
+              G.spin = (G.spin || 0) + dt * 12.5;
+              if (performance.now() >= (G.winUntil || 0)) {
+                G.bubbleProg = Math.min(1, (G.bubbleProg || 0.15) + dt * 0.56);
+                if (h.checkBubbleLaunch) h.checkBubbleLaunch();
+              }
+            });
+            return;
+          }
+
+          if (gid === "moon_spin_craters") {
+            // Continuously spin the 3D cratered Moon, sweep luminous Moon phases, and chime glowing craters!
+            G.spinVel = 0.68;
+            G.phase = 0.86;
+            var chimeCrater = function(dx, dy) {
+              if (pr.state.activeGameId !== "moon_spin_craters") return;
+              var b = computePrBoardRect();
+              var L = h.getLayout ? h.getLayout(b) : null;
+              if (L && h.tap) h.tap(L.mcx + dx * L.mr, L.mcy + dy * L.mr, b);
+            };
+            scheduleSub(function() { chimeCrater(-0.22, -0.14); }, 90);
+            scheduleSub(function() { chimeCrater(0.24, 0.18); }, 260);
+            startMotionRaf(function(dt, el) {
+              if (pr.state.activeGameId !== "moon_spin_craters") return false;
+              G.spinVel = 0.65;
+              G.phase = 0.66 + 0.32 * (0.5 + 0.5 * Math.cos(el * 0.9));
+            });
+            scheduleIntervalSub(function() {
+              chimeCrater((Math.random() - 0.5) * 0.72, (Math.random() - 0.5) * 0.56);
+            }, 680);
+            return;
+          }
         };
 
         if (cue === "pr_reset_rug") {
-          closePrModals();
+          closePrModals(false);
+          var stageCvEl = document.getElementById("stageCanvas");
+          var hopIdx = 0;
+          var sampleSpots = [[0.24, 0.42], [0.76, 0.44], [0.30, 0.72], [0.72, 0.70], [0.50, 0.28]];
+          scheduleIntervalSub(function() {
+            if (!pr || pr.state.mode !== "rug" || !stageCvEl) return;
+            var sp = sampleSpots[hopIdx % sampleSpots.length];
+            hopIdx++;
+            var W = window.innerWidth || 390, H = window.innerHeight || 690;
+            if (pr.HopFX && pr.HopFX.spawnSplash) {
+              pr.HopFX.spawnSplash(W * sp[0], H * sp[1], "#fde047", 7);
+            }
+          }, 820);
           return true;
         }
         if (cue === "pr_open_talk_about") {
-          closePrModals();
+          closePrModals(false);
           var taBtn = document.getElementById("drawerTalkAboutBtn") || document.getElementById("openTalkAboutBtn");
           if (taBtn) { try { taBtn.click(); } catch(_te) {} }
           var taM = document.getElementById("talkAboutModal");
           if (taM) taM.classList.remove("hidden");
+          startMotionRaf(function(dt, el) {
+            var sc = taM && taM.querySelector("[style*='overflow'], .overflow-y-auto");
+            if (sc && sc.scrollHeight > sc.clientHeight + 16) {
+              sc.scrollTop = (0.5 - 0.5 * Math.cos(el * 0.85)) * Math.min(180, sc.scrollHeight - sc.clientHeight);
+            }
+          });
           return true;
         }
         if (cue === "pr_teddy_open" || cue === "pr_parent_controls") {
-          closePrModals();
+          closePrModals(false);
           var mModal = document.getElementById("allToysModal");
           if (mModal) mModal.classList.remove("hidden");
           var paneToys = document.getElementById("prDrawerToysPane");
@@ -3151,6 +3802,11 @@ export default {
           scheduleSub(function() {
             if (cue === "pr_parent_controls") {
               if (paneGrown) paneGrown.scrollTop = 0;
+              startMotionRaf(function(dt, el) {
+                if (paneGrown && paneGrown.scrollHeight > paneGrown.clientHeight + 20) {
+                  paneGrown.scrollTop = (0.5 - 0.5 * Math.cos(el * 0.7)) * Math.min(220, paneGrown.scrollHeight - paneGrown.clientHeight);
+                }
+              });
             } else {
               var tCard = document.getElementById("prTeddyMakerCard");
               if (tCard && tCard.scrollIntoView) {
@@ -3189,8 +3845,14 @@ export default {
           return true;
         }
         if (cue === "pr_first_readers_shelf") {
-          closePrModals();
+          closePrModals(false);
           if (pr && pr.openFirstReadersModal) pr.openFirstReadersModal();
+          startMotionRaf(function(dt, el) {
+            var sc = document.querySelector("#firstReadersModal [style*='overflow'], #frShelfGrid, #frBooksGrid");
+            if (sc && sc.scrollHeight > sc.clientHeight + 24) {
+              sc.scrollTop = (0.5 - 0.5 * Math.cos(el * 0.8)) * Math.min(260, sc.scrollHeight - sc.clientHeight);
+            }
+          });
           return true;
         }
         if (cue === "pr_first_readers_book") {
@@ -3200,45 +3862,67 @@ export default {
           if (bk0 && pr && pr.openFrBook) {
             pr.openFrBook(bk0);
           }
-          scheduleSub(function() {
-            var books = (pr && pr.FR_BOOKS) || [];
-            var bk = books[Number(arg) || 0] || books[0];
-            if (bk && pr && pr.openFrBook && (!pr.frState || !pr.frState.activeBook)) {
-              pr.openFrBook(bk);
+          var wordStep = 0;
+          scheduleIntervalSub(function() {
+            quietPlayRugAudio();
+            var wordEls = document.querySelectorAll("#firstReadersModal [data-fr-word], #firstReadersModal .fr-word-chip, #firstReadersModal .fr-tap-word");
+            if (wordEls && wordEls.length > 0 && wordStep < wordEls.length) {
+              var wEl = wordEls[wordStep];
+              wordStep++;
+              try { wEl.click(); } catch(_we) {}
+              quietPlayRugAudio();
+            } else {
+              wordStep = 0;
+              if (pr && pr.stepFrPage) pr.stepFrPage(1);
+              quietPlayRugAudio();
             }
-            if (pr && pr.stepFrPage) pr.stepFrPage(1);
-          }, 950);
+          }, 680);
           return true;
         }
         if (cue === "pr_outdoor_sand") {
-          closePrModals();
+          closePrModals(true);
           if (pr && pr.openGameById) pr.openGameById("sand_draw");
+          startLivePlayRugGameAction("sand_draw");
           return true;
         }
         if (cue === "pr_tactile_game") {
-          closePrModals();
-          if (pr && pr.openGameById) pr.openGameById(String(arg || "cookie_share"));
+          closePrModals(true);
+          var targetGid = String(arg || "cookie_share");
+          if (pr && pr.openGameById) pr.openGameById(targetGid);
+          startLivePlayRugGameAction(targetGid);
           return true;
         }
         if (cue === "pr_night_lamp") {
-          closePrModals();
+          closePrModals(false);
           var nb = document.getElementById("nightModeBtn");
           if (nb && !nb.classList.contains("is-active")) { try { nb.click(); } catch(_e) {} }
           return true;
         }
         if (cue === "pr_moon_telescope" || cue === "pr_moon_goodnight") {
-          closePrModals();
+          closePrModals(true);
           if (pr && pr.openGameById) pr.openGameById("moon_spin_craters");
+          startLivePlayRugGameAction("moon_spin_craters");
           return true;
         }
         if (cue === "pr_secret_xylophone") {
-          closePrModals();
+          closePrModals(true);
           if (pr && pr.openGameById) pr.openGameById("music_xylophone");
+          if (window.__PR_SECRET_SONG__ && typeof window.__PR_SECRET_SONG__.openSecretSongTeacher === "function") {
+            window.__PR_SECRET_SONG__.openSecretSongTeacher("Twinkle Twinkle");
+          }
+          var barStep = 0;
+          var notes = [0, 0, 4, 4, 5, 5, 4, 3, 3, 2, 2, 1, 1, 0];
           scheduleSub(function() {
-            if (window.__PR_SECRET_SONG__ && typeof window.__PR_SECRET_SONG__.openSecretSongTeacher === "function") {
-              window.__PR_SECRET_SONG__.openSecretSongTeacher("Twinkle Twinkle");
+            if (window.__PR_SECRET_SONG__ && typeof window.__PR_SECRET_SONG__.onUserHitBar === "function") {
+              window.__PR_SECRET_SONG__.onUserHitBar(notes[0]);
             }
-          }, 260);
+          }, 140);
+          scheduleIntervalSub(function() {
+            if (window.__PR_SECRET_SONG__ && typeof window.__PR_SECRET_SONG__.onUserHitBar === "function") {
+              window.__PR_SECRET_SONG__.onUserHitBar(notes[barStep % notes.length]);
+              barStep++;
+            }
+          }, 380);
           return true;
         }
         if (cue === "pr_xylophone_demo_notes") {
@@ -3246,14 +3930,14 @@ export default {
           if (window.__PR_SECRET_SONG__ && !window.__PR_SECRET_SONG__.active && typeof window.__PR_SECRET_SONG__.openSecretSongTeacher === "function") {
             window.__PR_SECRET_SONG__.openSecretSongTeacher("Twinkle Twinkle");
           }
-          var melody = [0, 0, 4, 4, 5, 5, 4];
-          melody.forEach(function(barIdx, step) {
-            scheduleSub(function() {
-              if (window.__PR_SECRET_SONG__ && typeof window.__PR_SECRET_SONG__.onUserHitBar === "function") {
-                window.__PR_SECRET_SONG__.onUserHitBar(barIdx);
-              }
-            }, 220 + step * 420);
-          });
+          var melody = [0, 0, 4, 4, 5, 5, 4, 3, 3, 2, 2, 1, 1, 0];
+          var mIdx = 0;
+          scheduleIntervalSub(function() {
+            if (window.__PR_SECRET_SONG__ && typeof window.__PR_SECRET_SONG__.onUserHitBar === "function") {
+              window.__PR_SECRET_SONG__.onUserHitBar(melody[mIdx % melody.length]);
+              mIdx++;
+            }
+          }, 380);
           return true;
         }
       }
@@ -3358,7 +4042,7 @@ export default {
       try {
         if (document.body) document.body.classList.add("kd-older-quiet-mode");
         var st = document.createElement("style");
-        st.textContent = "html,body{pointer-events:none!important;user-select:none!important;-webkit-user-select:none!important;} #hub-on-item-pop,#hub-only-me-pins,#orbieVoicePermissionGate,#orbiePermGate,#orbieFollowupGate,.orbie-tour-host-controls,#kdFirstOpenAgePickerWrap,#prGlobalBackToKidsDeskPill,#kdBmTapSkipPromptArea,.global-orbie-header-btn,.pure-floating-orbie-btn,#kdBmMiniHeaderOrb,#deskGlobalOrbieBtn,.kd-wof-orbie-trigger-btn,#kdToggleSearchDrawerBtn,#fdOpenOrbieDrawBtn,#fdQuickOrbieDrawBtn,#calcOrbieBtn,#orbieMicBtn,canvas.global-orbie-mini-cv,#bmOrbieCanvas,#bsOrbieCanvas,#kdPackOrbCanvas,#omTopOrbieBtn,#omBtnAskOrbie,#fdOrbieHelperBtn,#kdBmAskOrbieSlotBtn,#kdBmOrbieCenterWrap,#bsOrbieTapListenCard,#bsReaderOrbieBubble,#bsReaderOrbieCanvas,.workshop-subtitle,#omWorkshopSubtitle,#omCatapultSubtitle,#omMuldivSubtitle,#omSoundsSubtitle,#kdSmartMicPromptModal,#prOneTimePermModal,#bookMakerModal [data-bm-pick-kind='comic'],#br-build-together-btn,.br-app-tile[data-openapp='the_boss'],#br-app-loader{display:none!important;} #orbieTourPresenterBar{z-index:2147483640!important;}";
+        st.textContent = "html,body{pointer-events:none!important;user-select:none!important;-webkit-user-select:none!important;} #hub-on-item-pop,#hub-only-me-pins,#orbieVoicePermissionGate,#orbiePermGate,#orbieFollowupGate,.orbie-tour-host-controls,#kdFirstOpenAgePickerWrap,#prGlobalBackToKidsDeskPill,#kdBmTapSkipPromptArea,.global-orbie-header-btn,.pure-floating-orbie-btn,#kdBmMiniHeaderOrb,#deskGlobalOrbieBtn,.kd-wof-orbie-trigger-btn,#kdToggleSearchDrawerBtn,#fdOpenOrbieDrawBtn,#fdQuickOrbieDrawBtn,#calcOrbieBtn,#orbieMicBtn,canvas.global-orbie-mini-cv,#bmOrbieCanvas,#bsOrbieCanvas,#kdPackOrbCanvas,#omTopOrbieBtn,#omBtnAskOrbie,#fdOrbieHelperBtn,#kdBmAskOrbieSlotBtn,#kdBmOrbieCenterWrap,#bsOrbieTapListenCard,#bsReaderOrbieBubble,#bsReaderOrbieCanvas,.workshop-subtitle,#omWorkshopSubtitle,#omCatapultSubtitle,#omMuldivSubtitle,#omSoundsSubtitle,#kdSmartMicPromptModal,#prOneTimePermModal,#tumblingSensorDomBtn,#miniOrbieCanvas,#miniOrbieBtn,#gameMiniOrbieBtn,#frOrbieCanvas,#frOrbieBtn,#bookMakerModal [data-bm-pick-kind='comic'],#br-build-together-btn,.br-app-tile[data-openapp='the_boss'],#br-app-loader{display:none!important;} #orbieTourPresenterBar{z-index:2147483640!important;}";
         (document.head || document.documentElement).appendChild(st);
       } catch(_se) {}
 
@@ -3723,8 +4407,8 @@ export default {
         );
         calcHtml = calcHtml.replace("Number(d.a != null ? d.a : 3)", "Number(d.a != null ? d.a : 124)");
         calcHtml = calcHtml.replace("Number(d.b != null ? d.b : 3)", "Number(d.b != null ? d.b : 132)");
-        calcHtml = calcHtml.replace('calcState.animKind = dop === "-" ? "sub_fly" : "add_merge";', 'calcState.animKind = "none";');
-        calcHtml = calcHtml.replace("calcState.animT = 0;", "calcState.animT = 1;");
+        calcHtml = calcHtml.replace('calcState.animKind = dop === "-" ? "sub_fly" : "add_merge";', 'calcState.animKind = d.instant ? "none" : (dop === "-" ? "sub_fly" : "add_merge");');
+        calcHtml = calcHtml.replace("calcState.animT = 0;", "calcState.animT = d.instant ? 1 : 0;");
         const cHdrs = new Headers(upRes.headers);
         cHdrs.delete("content-length");
         cHdrs.delete("x-frame-options");
@@ -3848,10 +4532,9 @@ export default {
         return jsonResp({ ok: false, error: "Missing Upload-Post key, profile, platforms, or video file" }, 400);
       }
       const platMap = { fb: "facebook", ig: "instagram", yt: "youtube", tt: "tiktok" };
+      const mappedPlats = platforms.map(p => platMap[p] || p);
       const outFd = new FormData();
-      outFd.append("user", profileUser);
-      outFd.append("title", title);
-      platforms.forEach(p => outFd.append("platform[]", platMap[p] || p));
+      appendUploadPostTextFields(outFd, profileUser, title, reqAppId || "AlongWithYou", mappedPlats);
       outFd.append("video", video);
       const upResp = await fetch("https://api.upload-post.com/api/upload", {
         method: "POST",
