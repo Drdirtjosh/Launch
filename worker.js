@@ -2406,8 +2406,26 @@ export default {
       if (u.indexOf("https://kidsdesk.alongwithyou.app/api/") === 0) {
         return u.slice("https://kidsdesk.alongwithyou.app".length);
       }
+      if (u.indexOf("https://alongwithyou.app/api/") === 0) {
+        return u.slice("https://alongwithyou.app".length);
+      }
+      if (u.indexOf("https://thekidsdesk.cryptobotman.workers.dev/api/") === 0) {
+        return u.slice("https://thekidsdesk.cryptobotman.workers.dev".length);
+      }
       return u;
     };
+    if (typeof Element !== "undefined" && Element.prototype && Element.prototype.setAttribute) {
+      var _origSetAttr = Element.prototype.setAttribute;
+      Element.prototype.setAttribute = function(name, val) {
+        if (this && this.tagName === "IMG" && typeof name === "string" && name.toLowerCase() === "src" && typeof val === "string") {
+          val = _rewriteCleanImgUrl(val);
+          if ((val.indexOf("http://") === 0 || val.indexOf("https://") === 0) && val.indexOf(location.origin) !== 0) {
+            try { _origSetAttr.call(this, "crossorigin", "anonymous"); } catch(_ca) {}
+          }
+        }
+        return _origSetAttr.call(this, name, val);
+      };
+    }
     var _imgSrcDesc = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, "src");
     if (_imgSrcDesc && _imgSrcDesc.set) {
       Object.defineProperty(HTMLImageElement.prototype, "src", {
@@ -2633,20 +2651,27 @@ export default {
 
     // Force every dynamically inserted <img> inside CSS-scaled HD stage to decode eagerly!
     try {
+      var sanitizeSingleImgNode = function(im) {
+        if (!im || im.tagName !== "IMG") return;
+        im.loading = "eager";
+        im.decoding = "sync";
+        if (im.getAttribute("loading") === "lazy") im.setAttribute("loading", "eager");
+        var rawAttr = im.getAttribute("src") || "";
+        if (rawAttr) {
+          var cleanAttr = _rewriteCleanImgUrl(rawAttr);
+          if (cleanAttr !== rawAttr) {
+            im.setAttribute("src", cleanAttr);
+          } else if ((cleanAttr.indexOf("http://") === 0 || cleanAttr.indexOf("https://") === 0) && cleanAttr.indexOf(location.origin) !== 0 && !im.crossOrigin) {
+            try { im.crossOrigin = "anonymous"; } catch(_ce2) {}
+          }
+        }
+      };
       var forceEagerImg = function(node) {
         if (!node) return;
-        if (node.tagName === "IMG") {
-          node.loading = "eager";
-          node.decoding = "sync";
-          if (node.getAttribute("loading") === "lazy") node.setAttribute("loading", "eager");
-        }
+        if (node.tagName === "IMG") sanitizeSingleImgNode(node);
         if (node.querySelectorAll) {
           var imgs = node.querySelectorAll("img");
-          for (var ii = 0; ii < imgs.length; ii++) {
-            imgs[ii].loading = "eager";
-            imgs[ii].decoding = "sync";
-            if (imgs[ii].getAttribute("loading") === "lazy") imgs[ii].setAttribute("loading", "eager");
-          }
+          for (var ii = 0; ii < imgs.length; ii++) sanitizeSingleImgNode(imgs[ii]);
         }
       };
       var imgMo = new MutationObserver(function(muts) {
@@ -2730,8 +2755,10 @@ export default {
       }, 2200);
     }
     function applyHostPosition() {
+      // Top-layer Launch Studio Presenter Orbie (#vdPresenterOrbieCanvas) renders Orbie above all modals with direct audio lip-sync!
       var host = document.getElementById("orbieTourPresenterBar");
-      if (!host) return;
+      if (host) { host.classList.add("hidden"); host.style.display = "none"; }
+      return;
       if (document.body && host.parentNode !== document.body) {
         try { document.body.appendChild(host); } catch(_ap) {}
       }
@@ -4191,9 +4218,9 @@ export default {
 
     window.addEventListener("DOMContentLoaded", function() {
       try {
-        if (document.body) document.body.classList.add("kd-older-quiet-mode");
+        if (document.body) { document.body.classList.add("kd-older-quiet-mode"); try { forceEagerImg(document.body); } catch(_f0) {} }
         var st = document.createElement("style");
-        st.textContent = "html,body{pointer-events:none!important;user-select:none!important;-webkit-user-select:none!important;} #hub-on-item-pop,#hub-only-me-pins,#orbieVoicePermissionGate,#orbiePermGate,#orbieFollowupGate,.orbie-tour-host-controls,#kdFirstOpenAgePickerWrap,#prGlobalBackToKidsDeskPill,#kdBmTapSkipPromptArea,.global-orbie-header-btn,.pure-floating-orbie-btn,#kdBmMiniHeaderOrb,#deskGlobalOrbieBtn,.kd-wof-orbie-trigger-btn,#kdToggleSearchDrawerBtn,#fdOpenOrbieDrawBtn,#fdQuickOrbieDrawBtn,#calcOrbieBtn,#orbieMicBtn,canvas.global-orbie-mini-cv,#bmOrbieCanvas,#bsOrbieCanvas,#kdPackOrbCanvas,#omTopOrbieBtn,#omBtnAskOrbie,#fdOrbieHelperBtn,#kdBmAskOrbieSlotBtn,#kdBmOrbieCenterWrap,#bsOrbieTapListenCard,#bsReaderOrbieBubble,#bsReaderOrbieCanvas,.workshop-subtitle,#omWorkshopSubtitle,#omCatapultSubtitle,#omMuldivSubtitle,#omSoundsSubtitle,#kdSmartMicPromptModal,#prOneTimePermModal,#tumblingSensorDomBtn,#miniOrbieCanvas,#miniOrbieBtn,#gameMiniOrbieBtn,#frOrbieCanvas,#frOrbieBtn,#bookMakerModal [data-bm-pick-kind='comic'],#br-build-together-btn,.br-app-tile[data-openapp='the_boss'],#br-app-loader{display:none!important;} #orbieTourPresenterBar{z-index:2147483640!important;}";
+        st.textContent = "html,body{pointer-events:none!important;user-select:none!important;-webkit-user-select:none!important;} #hub-on-item-pop,#hub-only-me-pins,#orbieTourPresenterBar,#orbieTourOrbCanvas,#orbieVoicePermissionGate,#orbiePermGate,#orbieFollowupGate,.orbie-tour-host-controls,#kdFirstOpenAgePickerWrap,#prGlobalBackToKidsDeskPill,#kdBmTapSkipPromptArea,.global-orbie-header-btn,.pure-floating-orbie-btn,#kdBmMiniHeaderOrb,#deskGlobalOrbieBtn,.kd-wof-orbie-trigger-btn,#kdToggleSearchDrawerBtn,#fdOpenOrbieDrawBtn,#fdQuickOrbieDrawBtn,#calcOrbieBtn,#orbieMicBtn,canvas.global-orbie-mini-cv,#bmOrbieCanvas,#bsOrbieCanvas,#kdPackOrbCanvas,#omTopOrbieBtn,#omBtnAskOrbie,#fdOrbieHelperBtn,#kdBmAskOrbieSlotBtn,#kdBmOrbieCenterWrap,#bsOrbieTapListenCard,#bsReaderOrbieBubble,#bsReaderOrbieCanvas,.workshop-subtitle,#omWorkshopSubtitle,#omCatapultSubtitle,#omMuldivSubtitle,#omSoundsSubtitle,#kdSmartMicPromptModal,#prOneTimePermModal,#tumblingSensorDomBtn,#miniOrbieCanvas,#miniOrbieBtn,#gameMiniOrbieBtn,#frOrbieCanvas,#frOrbieBtn,#bookMakerModal [data-bm-pick-kind='comic'],#br-build-together-btn,.br-app-tile[data-openapp='the_boss'],#br-app-loader{display:none!important;} #orbieTourPresenterBar{z-index:2147483640!important;}";
         (document.head || document.documentElement).appendChild(st);
       } catch(_se) {}
 
@@ -4291,11 +4318,7 @@ export default {
             );
           }
 
-          // 1) Universal remote R2 media origin whenever served off any Launch Hub hostname (workers.dev OR custom domain)!
-          html = html.replace(
-            'if (!h || h.indexOf("github.io") !== -1',
-            'if (!h || h !== "kidsdesk.alongwithyou.app" || h.indexOf("github.io") !== -1'
-          );
+// 1) Keep __kdNeedsRemoteApiOrigin() false on Launch Hub so /api/kids/* loads 100% same-origin via Launch Worker R2 proxy (zero CORS canvas tainting)!
           // 2) Edge hotfix for Bookmaker's opening choose_tier Custom Illustrated Book preview thumb (works on both v235 and v236!)
           html = html.replace(
             'const paidThumb = STYLE_PREVIEW_THUMBS.watercolor || "";',
