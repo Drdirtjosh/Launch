@@ -737,12 +737,12 @@ function findMatchedVideoForArm(st, arm) {
   const exactPlaced = vpList.filter(p => p.postRef === arm.ref);
   if (exactPlaced.length) {
     const p = exactPlaced[runIdx % exactPlaced.length];
-    return { id: p.videoId, appId: p.appId, name: p.title || p.videoId, url: p.mediaUrl, exact: true };
+    return { id: p.videoId, mediaId: p.mediaId || extractLocalMediaClipId(p.mediaUrl) || "", appId: p.appId, name: p.title || p.videoId, url: p.mediaUrl, exact: true };
   }
   const exactVault = vaultList.filter(m => m.postRef === arm.ref);
   if (exactVault.length) {
     const m = exactVault[runIdx % exactVault.length];
-    return { id: m.videoId || m.id, appId: m.appId, name: m.name || m.id, url: m.url, exact: true };
+    return { id: m.videoId || m.id, mediaId: extractLocalMediaClipId(m.url) || m.id || "", appId: m.appId, name: m.name || m.id, url: m.url, exact: true };
   }
 
   // 2. NEVER steal an unrelated video for a specific quiz/feature caption (e.g. Xylophone quiz, Bear giveaway, Bookmaker, Orbie's Show)!
@@ -754,12 +754,12 @@ function findMatchedVideoForArm(st, arm) {
   const safeGeneralPlaced = vpList.filter(p => !p.postRef || p.postRef === "fb-group-story" || p.postRef === "reel-dinner" || p.postRef === "fb-family-3apps" || p.postRef === "fb-preschool" || p.postRef === "fb-teen-preview");
   if (safeGeneralPlaced.length) {
     const p = safeGeneralPlaced[runIdx % safeGeneralPlaced.length];
-    return { id: p.videoId, appId: p.appId, name: p.title || p.videoId, url: p.mediaUrl, exact: false };
+    return { id: p.videoId, mediaId: p.mediaId || extractLocalMediaClipId(p.mediaUrl) || "", appId: p.appId, name: p.title || p.videoId, url: p.mediaUrl, exact: false };
   }
   const safeGeneralVault = vaultList.filter(m => !m.postRef || m.postRef === "fb-group-story" || m.postRef === "reel-dinner" || m.postRef === "fb-family-3apps" || m.postRef === "fb-preschool" || m.postRef === "fb-teen-preview");
   if (safeGeneralVault.length) {
     const m = safeGeneralVault[runIdx % safeGeneralVault.length];
-    return { id: m.videoId || m.id, appId: m.appId, name: m.name || m.id, url: m.url, exact: false };
+    return { id: m.videoId || m.id, mediaId: extractLocalMediaClipId(m.url) || m.id || "", appId: m.appId, name: m.name || m.id, url: m.url, exact: false };
   }
   return null;
 }
@@ -911,53 +911,80 @@ function extractLocalMediaClipId(urlOrId) {
 
 async function resolveVaultVideoBlobAndBackfillKv(env, chosenOrUrl) {
   const rawUrl = typeof chosenOrUrl === "string" ? chosenOrUrl : String((chosenOrUrl && chosenOrUrl.url) || "");
-  const clipId = (chosenOrUrl && typeof chosenOrUrl === "object" && chosenOrUrl.id && (!rawUrl || rawUrl.includes("/api/media/")))
+  const urlClipId = extractLocalMediaClipId(rawUrl);
+  const mediaId = (chosenOrUrl && typeof chosenOrUrl === "object" && chosenOrUrl.mediaId)
+    ? String(chosenOrUrl.mediaId).trim()
+    : "";
+  const objId = (chosenOrUrl && typeof chosenOrUrl === "object" && chosenOrUrl.id && (!rawUrl || rawUrl.includes("/api/media/")))
     ? String(chosenOrUrl.id).trim()
-    : extractLocalMediaClipId(rawUrl);
-  if (!clipId) {
+    : "";
+  const candidates = Array.from(new Set([urlClipId, mediaId, objId].filter(Boolean)));
+  if (!candidates.length) {
     return { isExternalUrl: /^https?:\/\//i.test(rawUrl), externalUrl: rawUrl, blob: null, fileName: "clip.mp4" };
   }
   let buf = null;
   let mime = "video/mp4";
+  let matchedCid = "";
   if (env && env.HUB_KV) {
-    try {
-      const kvRes = await env.HUB_KV.getWithMetadata("media_blob_" + clipId, "arrayBuffer");
-      if (kvRes && kvRes.value && kvRes.value.byteLength > 256) {
-        buf = kvRes.value;
-        if (kvRes.metadata && kvRes.metadata.mime) mime = kvRes.metadata.mime;
-      }
-    } catch (_e) {}
+    for (const cid of candidates) {
+      try {
+        const kvRes = await env.HUB_KV.getWithMetadata("media_blob_" + cid, "arrayBuffer");
+        if (kvRes && kvRes.value && kvRes.value.byteLength > 256) {
+          buf = kvRes.value;
+          matchedCid = cid;
+          if (kvRes.metadata && kvRes.metadata.mime) mime = kvRes.metadata.mime;
+          break;
+        }
+      } catch (_e) {}
+    }
   }
   if (!buf) {
-    try {
-      const cHit = await caches.default.match("https://launch-hub.internal/media/" + clipId);
-      if (cHit) {
-        mime = cHit.headers.get("Content-Type") || "video/mp4";
-        const cBuf = await cHit.arrayBuffer();
-        if (cBuf && cBuf.byteLength > 256) {
-          buf = cBuf;
-          if (env && env.HUB_KV) {
-            try {
-              await env.HUB_KV.put("media_blob_" + clipId, buf, { metadata: { mime } });
-            } catch (_e2) {}
+    for (const cid of candidates) {
+      try {
+        const cHit = await caches.default.match("https://launch-hub.internal/media/" + cid);
+        if (cHit) {
+          mime = cHit.headers.get("Content-Type") || "video/mp4";
+          const cBuf = await cHit.arrayBuffer();
+          if (cBuf && cBuf.byteLength > 256) {
+            buf = cBuf;
+            matchedCid = urlClipId || mediaId || cid;
+            if (env && env.HUB_KV) {
+              try {
+                await env.HUB_KV.put("media_blob_" + matchedCid, buf, { metadata: { mime } });
+              } catch (_e2) {}
+            }
+            break;
           }
         }
-      }
-    } catch (_e) {}
+      } catch (_e) {}
+    }
   }
+  const finalClipId = matchedCid || urlClipId || mediaId || candidates[0];
   const ext = mime.toLowerCase().includes("webm") ? "webm" : "mp4";
   if (buf) {
-    return { isExternalUrl: false, externalUrl: "", blob: new Blob([buf], { type: mime }), fileName: clipId + "." + ext };
+    return { isExternalUrl: false, externalUrl: "", blob: new Blob([buf], { type: mime }), clipId: finalClipId, fileName: finalClipId + "." + ext };
   }
-  return { isExternalUrl: false, externalUrl: "", blob: null, missingLocalClip: true, clipId, fileName: clipId + "." + ext };
+  return { isExternalUrl: false, externalUrl: "", blob: null, missingLocalClip: true, clipId: finalClipId, fileName: finalClipId + "." + ext };
 }
 
 async function backfillAllMediaVaultToKv(env, st) {
-  if (!env || !env.HUB_KV || !st || !Array.isArray(st.mediaVault)) return;
-  for (const item of st.mediaVault) {
-    if (!item) continue;
-    const cid = item.id || extractLocalMediaClipId(item.url);
-    if (!cid) continue;
+  if (!env || !env.HUB_KV || !st) return;
+  const seen = new Set();
+  const entries = [];
+  if (Array.isArray(st.mediaVault)) {
+    for (const item of st.mediaVault) {
+      if (item) entries.push(extractLocalMediaClipId(item.url) || item.id);
+    }
+  }
+  if (st.videoPlacements && typeof st.videoPlacements === "object") {
+    for (const p of Object.values(st.videoPlacements)) {
+      if (p) entries.push(extractLocalMediaClipId(p.mediaUrl) || p.mediaId);
+    }
+  }
+  for (const rawCid of entries) {
+    const cid = String(rawCid || "").trim();
+    if (!cid || seen.has(cid)) continue;
+    seen.add(cid);
     try {
       const existing = await env.HUB_KV.getWithMetadata("media_blob_" + cid, "stream");
       if (existing && existing.value) continue;
