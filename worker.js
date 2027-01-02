@@ -2830,17 +2830,20 @@ export default {
       try { window.dispatchEvent(new Event("resize")); } catch(_rz) {}
     }
 
+    window.__hubPrewarmBitmaps = window.__hubPrewarmBitmaps || [];
     function preloadImgPromise(src) {
       return new Promise(function(resolve) {
         if (!src) { resolve(); return; }
         var im = new Image();
+        im.decoding = "sync";
+        window.__hubPrewarmBitmaps.push(im);
         var done = false;
         var finish = function() {
           if (done) return;
           done = true;
           resolve();
         };
-        setTimeout(finish, 2200);
+        setTimeout(finish, 2400);
         im.onload = function() {
           if (im.decode) im.decode().then(finish).catch(finish);
           else finish();
@@ -2877,13 +2880,22 @@ export default {
               "https://kidsdesk.alongwithyou.app/api/kids/r2-media/core-art/math-muldivLand.webp",
               "https://kidsdesk.alongwithyou.app/api/kids/r2-media/core-art/math-soundsPort.webp",
               "https://kidsdesk.alongwithyou.app/api/kids/r2-media/core-art/math-soundsLand.webp",
-              "https://kidsdesk.alongwithyou.app/api/kids/r2-media/core-art/style-free_cutout.webp",
-              "https://kidsdesk.alongwithyou.app/api/kids/r2-media/core-art/dd-08.webp",
-              "https://kidsdesk.alongwithyou.app/api/kids/r2-media/core-art/dd-00.webp",
-              "https://kidsdesk.alongwithyou.app/api/kids/r2-media/core-art/dd-01.webp",
-              "https://kidsdesk.alongwithyou.app/api/kids/r2-media/core-art/dd-02.webp",
-              "https://kidsdesk.alongwithyou.app/api/kids/r2-media/core-art/sleepy-strawberries-cover.webp",
-              "https://kidsdesk.alongwithyou.app/api/kids/r2-media/core-art/living-soil-seed-cover.webp"
+              "/api/kids/r2-media/core-art/style-free_cutout.webp",
+              "/api/kids/r2-media/core-art/fv-world-treehouse.webp",
+              "/api/kids/r2-media/core-art/fv-world-volcano.webp",
+              "/api/kids/r2-media/core-art/fv-world-ocean.webp",
+              "/api/kids/r2-media/core-art/fv-world-space.webp",
+              "/api/kids/r2-media/core-art/fv-world-forest.webp",
+              "/api/kids/r2-media/core-art/fv-world-bakery.webp",
+              "/api/kids/r2-media/core-art/fv-world-castle.webp",
+              "/api/kids/r2-media/core-art/fv-world-skatepark.webp",
+              "/api/kids/r2-media/core-art/dd-08.webp",
+              "/api/kids/r2-media/core-art/dd-00.webp",
+              "/api/kids/r2-media/core-art/dd-01.webp",
+              "/api/kids/r2-media/core-art/dd-02.webp",
+              "/api/kids/r2-media/core-art/sleepy-strawberries-cover.webp",
+              "/api/kids/r2-media/core-art/living-soil-seed-cover.webp",
+              "/api/kids/r2-media/core-art/living-soil-seed-01.webp"
             ];
             if (window.ORBIE_MATH_BGS) {
               Object.keys(window.ORBIE_MATH_BGS).forEach(function(k) {
@@ -2947,29 +2959,28 @@ export default {
         ensureDirectorOrbLoop();
         applyHostPosition();
 
+        // Permanently suppress any re-mounted internal mini-Orbie buttons or reader Orbie Read pills
+        try {
+          var strayOrbs = document.querySelectorAll(".global-orbie-header-btn, #kdBmMiniHeaderOrb, #bsReaderOrbieActions, .bs-reader-orbie-dock, #bsOrbieTapTarget");
+          for (var soi = 0; soi < strayOrbs.length; soi++) {
+            strayOrbs[soi].style.setProperty("display", "none", "important");
+          }
+        } catch(_soe) {}
+
         if (cue === "kd_reset_desk") {
           resetKidsDeskToCleanDesk();
-          var deskPropsCycle = ["openBook", "crayons", "hackySack", "smallBook", "nameTag"];
-          var dpIdx = 0;
-          scheduleSub(function() {
-            if (desk.glideMagnifyingGlassTo) desk.glideMagnifyingGlassTo(deskPropsCycle[0], 950);
-          }, 420);
-          scheduleIntervalSub(function() {
-            dpIdx = (dpIdx + 1) % deskPropsCycle.length;
-            if (desk.glideMagnifyingGlassTo && !document.body.classList.contains("kd-studio-modal-open")) {
-              desk.glideMagnifyingGlassTo(deskPropsCycle[dpIdx], 1100);
-            }
-          }, 1450);
+          // Keep the brass magnifying glass parked calmly at its natural desk rest spot until kd_grab_glass / kd_glide_prop fires!
+          try { if (desk.releaseTourMagnifyingGlass) desk.releaseTourMagnifyingGlass(); } catch(_rg) {}
           return true;
         }
         if (cue === "kd_grab_glass") {
-          if (desk.glideMagnifyingGlassTo) desk.glideMagnifyingGlassTo("glassRest", 260);
+          if (desk.glideMagnifyingGlassTo) desk.glideMagnifyingGlassTo("glassRest", 180);
           return true;
         }
         if (cue === "kd_glide_prop") {
           var targetProp = String(arg || "openBook");
           if (targetProp === "bookshelf") targetProp = "smallBook";
-          if (desk.glideMagnifyingGlassTo) desk.glideMagnifyingGlassTo(targetProp, 680);
+          if (desk.glideMagnifyingGlassTo) desk.glideMagnifyingGlassTo(targetProp, 620);
           return true;
         }
         if (cue === "kd_bm_choose_tier") {
@@ -3072,15 +3083,20 @@ export default {
           try { if (desk.releaseTourMagnifyingGlass) desk.releaseTourMagnifyingGlass(); } catch(_e) {}
           resetKidsDeskToCleanDesk();
           desk.launchStudio("bookshelf");
+          var po0 = document.getElementById("bsPulloutOverlay");
+          if (po0) po0.classList.add("hidden");
           silenceInternalAppSpeech();
           scheduleSub(function() {
             var cab = document.getElementById("bsCabinetHitbox");
             if (cab) cab.click();
-            scheduleSub(function() {
-              var sc = document.getElementById("bsZoomedBookcaseScroller");
-              if (sc) sc.scrollTo({ top: 180, behavior: "smooth" });
-            }, 380);
-          }, 220);
+            var po1 = document.getElementById("bsPulloutOverlay");
+            if (po1) po1.classList.add("hidden");
+            var sc = document.getElementById("bsZoomedBookcaseScroller");
+            if (sc) {
+              sc.classList.remove("is-bookcase-zoom-enter");
+              sc.scrollTop = 148;
+            }
+          }, 620);
           return true;
         }
         if (cue === "kd_library_open_book") {
@@ -3088,10 +3104,15 @@ export default {
           if (desk.libraryApi && desk.libraryApi.pullBookById) {
             desk.libraryApi.pullBookById(String(arg || "bird-of-paradise"));
           }
-          scheduleSub(function() {
-            if (desk.libraryApi && desk.libraryApi.openPulledBookQuietly) { desk.libraryApi.openPulledBookQuietly(); setTimeout(function(){ if (desk.libraryApi.nextPage) desk.libraryApi.nextPage(); }, 120); }
-            silenceInternalAppSpeech();
-          }, 520);
+          if (desk.libraryApi && desk.libraryApi.openPulledBookQuietly) {
+            desk.libraryApi.openPulledBookQuietly();
+          }
+          var poHide = document.getElementById("bsPulloutOverlay");
+          if (poHide) poHide.classList.add("hidden");
+          if (desk.libraryApi && desk.libraryApi.nextPage) {
+            desk.libraryApi.nextPage();
+          }
+          silenceInternalAppSpeech();
           return true;
         }
         if (cue === "kd_library_next_page") {
@@ -4220,8 +4241,16 @@ export default {
       try {
         if (document.body) { document.body.classList.add("kd-older-quiet-mode"); try { forceEagerImg(document.body); } catch(_f0) {} }
         var st = document.createElement("style");
-        st.textContent = "html,body{pointer-events:none!important;user-select:none!important;-webkit-user-select:none!important;} #hub-on-item-pop,#hub-only-me-pins,#orbieTourPresenterBar,#orbieTourOrbCanvas,#orbieVoicePermissionGate,#orbiePermGate,#orbieFollowupGate,.orbie-tour-host-controls,#kdFirstOpenAgePickerWrap,#prGlobalBackToKidsDeskPill,#kdBmTapSkipPromptArea,.global-orbie-header-btn,.pure-floating-orbie-btn,#kdBmMiniHeaderOrb,#deskGlobalOrbieBtn,.kd-wof-orbie-trigger-btn,#kdToggleSearchDrawerBtn,#fdOpenOrbieDrawBtn,#fdQuickOrbieDrawBtn,#calcOrbieBtn,#orbieMicBtn,canvas.global-orbie-mini-cv,#bmOrbieCanvas,#bsOrbieCanvas,#kdPackOrbCanvas,#omTopOrbieBtn,#omBtnAskOrbie,#fdOrbieHelperBtn,#kdBmAskOrbieSlotBtn,#kdBmOrbieCenterWrap,#bsOrbieTapListenCard,#bsReaderOrbieBubble,#bsReaderOrbieCanvas,.workshop-subtitle,#omWorkshopSubtitle,#omCatapultSubtitle,#omMuldivSubtitle,#omSoundsSubtitle,#kdSmartMicPromptModal,#prOneTimePermModal,#tumblingSensorDomBtn,#miniOrbieCanvas,#miniOrbieBtn,#gameMiniOrbieBtn,#frOrbieCanvas,#frOrbieBtn,#bookMakerModal [data-bm-pick-kind='comic'],#br-build-together-btn,.br-app-tile[data-openapp='the_boss'],#br-app-loader{display:none!important;} #orbieTourPresenterBar{z-index:2147483640!important;}";
-        (document.head || document.documentElement).appendChild(st);
+        st.id = "hubVideoStudioMasterCleanOverrides";
+        st.textContent = "html,body{pointer-events:none!important;user-select:none!important;-webkit-user-select:none!important;} " +
+          "html body #appLandscapeRoot #bookshelfModal .studio-topbar .global-orbie-header-btn," +
+          "html body.is-native-portrait #appLandscapeRoot #bookshelfModal .studio-topbar .global-orbie-header-btn," +
+          "html body #appLandscapeRoot .studio-topbar .global-orbie-header-btn," +
+          "html body .global-orbie-header-btn," +
+          "#bsPulloutOverlay,#bsReaderOrbieActions,.bs-reader-orbie-dock,#bsOrbieTapTarget," +
+          "#hub-on-item-pop,#hub-only-me-pins,#orbieTourPresenterBar,#orbieTourOrbCanvas,#orbieVoicePermissionGate,#orbiePermGate,#orbieFollowupGate,.orbie-tour-host-controls,#kdFirstOpenAgePickerWrap,#prGlobalBackToKidsDeskPill,#kdBmTapSkipPromptArea,.pure-floating-orbie-btn,#kdBmMiniHeaderOrb,#deskGlobalOrbieBtn,.kd-wof-orbie-trigger-btn,#kdToggleSearchDrawerBtn,#fdOpenOrbieDrawBtn,#fdQuickOrbieDrawBtn,#calcOrbieBtn,#orbieMicBtn,canvas.global-orbie-mini-cv,#bmOrbieCanvas,#bsOrbieCanvas,#kdPackOrbCanvas,#omTopOrbieBtn,#omBtnAskOrbie,#fdOrbieHelperBtn,#kdBmAskOrbieSlotBtn,#kdBmOrbieCenterWrap,#bsOrbieTapListenCard,#bsReaderOrbieBubble,#bsReaderOrbieCanvas,.workshop-subtitle,#omWorkshopSubtitle,#omCatapultSubtitle,#omMuldivSubtitle,#omSoundsSubtitle,#kdSmartMicPromptModal,#prOneTimePermModal,#tumblingSensorDomBtn,#miniOrbieCanvas,#miniOrbieBtn,#gameMiniOrbieBtn,#frOrbieCanvas,#frOrbieBtn,#bookMakerModal [data-bm-pick-kind='comic'],#br-build-together-btn,.br-app-tile[data-openapp='the_boss'],#br-app-loader{display:none!important;} " +
+          ".is-bookcase-zoom-enter,.kd-bm-choices-fadein,.bs-pullout-center{animation:none!important;opacity:1!important;transform:none!important;}";
+        document.documentElement.appendChild(st);
       } catch(_se) {}
 
       // Warm wood-grain prewarm curtain hides the brief hidden closure warm-up so zero blank/flickering frames ever show!
