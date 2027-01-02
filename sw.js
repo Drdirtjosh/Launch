@@ -1,4 +1,4 @@
-const CACHE = "launch-hub-v6-0-0-full-auto-cloud-recorder";
+const CACHE = "launch-hub-v6-0-2-double-checked-auto-recorder";
 const PRECACHE_ASSETS = [
   "./manifest.json",
   "./boss-manifest.json",

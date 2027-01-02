@@ -982,8 +982,9 @@ async function resolveVaultVideoBlobAndBackfillKv(env, chosenOrUrl) {
   }
   const finalClipId = matchedCid || urlClipId || mediaId || candidates[0];
   const ext = mime.toLowerCase().includes("webm") ? "webm" : (mime.toLowerCase().includes("quicktime") ? "mov" : "mp4");
+  const cleanBlobMime = ext === "webm" ? "video/webm" : (ext === "mov" ? "video/quicktime" : "video/mp4");
   if (buf) {
-    return { isExternalUrl: false, externalUrl: "", blob: new Blob([buf], { type: mime }), clipId: finalClipId, fileName: finalClipId + "." + ext };
+    return { isExternalUrl: false, externalUrl: "", blob: new Blob([buf], { type: cleanBlobMime }), clipId: finalClipId, fileName: finalClipId + "." + ext };
   }
   return { isExternalUrl: false, externalUrl: "", blob: null, missingLocalClip: true, clipId: finalClipId, fileName: finalClipId + "." + ext };
 }
@@ -2255,8 +2256,9 @@ export default {
         return jsonResp({ ok: false, error: "Keep Vault clips under 24 MB" }, 413);
       }
       const id = "clip-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 6);
-      const mime = file.type || "video/mp4";
-      const ext = mime.toLowerCase().includes("webm") ? "webm" : (mime.toLowerCase().includes("quicktime") ? "mov" : "mp4");
+      const rawMime = String(file.type || "video/mp4").toLowerCase();
+      const ext = rawMime.includes("webm") ? "webm" : (rawMime.includes("quicktime") ? "mov" : "mp4");
+      const mime = ext === "webm" ? "video/webm" : (ext === "mov" ? "video/quicktime" : "video/mp4");
       if (env && env.HUB_KV) {
         await env.HUB_KV.put("media_blob_" + id, buf, { metadata: { mime } });
       }
@@ -2280,6 +2282,12 @@ export default {
         url: clipUrl,
         addedAt: Date.now()
       };
+      const oldVaultHits = (st.mediaVault || []).filter(m => videoId && m && m.videoId === videoId && m.id && m.id !== id);
+      if (env && env.HUB_KV && oldVaultHits.length) {
+        for (const oldItem of oldVaultHits) {
+          try { await env.HUB_KV.delete("media_blob_" + oldItem.id); } catch (_delErr) {}
+        }
+      }
       st.mediaVault = (st.mediaVault || []).filter(m => !(videoId && m && m.videoId === videoId));
       st.mediaVault.push(item);
       st.videoPlacements = st.videoPlacements || {};
@@ -2408,7 +2416,7 @@ export default {
         get: _imgSrcDesc.get,
         set: function(v) {
           var cleanV = _rewriteCleanImgUrl(v);
-          if (typeof cleanV === "string" && /^https?:\/\//i.test(cleanV) && cleanV.indexOf(location.origin) !== 0) {
+          if (typeof cleanV === "string" && (cleanV.indexOf("http://") === 0 || cleanV.indexOf("https://") === 0) && cleanV.indexOf(location.origin) !== 0) {
             try { if (!this.crossOrigin) this.crossOrigin = "anonymous"; } catch(_ce) {}
           }
           return _imgSrcDesc.set.call(this, cleanV);
@@ -2420,6 +2428,43 @@ export default {
     window.__KD_VIDEO_STUDIO_EMBED__ = true;
     window.__KD_QUIET_OLDER_MODE__ = true;
     window.__KD_TOUR_ACTIVE__ = true;
+    // v6.0.1 Hard Audio Firewall: guarantee zero internal child-iframe speech, chimes, or idle prompts ever bleed over commercials!
+    try {
+      if (typeof HTMLMediaElement !== "undefined" && HTMLMediaElement.prototype) {
+        HTMLMediaElement.prototype.play = function() {
+          try { this.muted = true; this.volume = 0; this.pause(); } catch(_mp) {}
+          return Promise.resolve();
+        };
+      }
+      if (window.speechSynthesis) {
+        try {
+          window.speechSynthesis.cancel();
+          window.speechSynthesis.speak = function(utt) {
+            if (utt && typeof utt.onend === "function") {
+              setTimeout(function() { try { utt.onend(); } catch(_ue) {} }, 40);
+            }
+          };
+        } catch(_ss) {}
+      }
+      if (typeof AudioNode !== "undefined" && AudioNode.prototype && typeof AudioNode.prototype.connect === "function") {
+        var _origNodeConnect = AudioNode.prototype.connect;
+        AudioNode.prototype.connect = function(dest) {
+          try {
+            if (dest && this.context && dest === this.context.destination && !this.__hubSilentSinkBypass) {
+              if (!this.context.__hubSilentSink) {
+                var sg = this.context.createGain();
+                sg.gain.value = 0;
+                sg.__hubSilentSinkBypass = true;
+                _origNodeConnect.call(sg, this.context.destination);
+                this.context.__hubSilentSink = sg;
+              }
+              return _origNodeConnect.call(this, this.context.__hubSilentSink);
+            }
+          } catch(_ace) {}
+          return _origNodeConnect.apply(this, arguments);
+        };
+      }
+    } catch(_muteErr) {}
     window.__kdIsBookmakerStylePausedByLaunch = function() { return false; };
     window.__kdIsAllComicsPausedByLaunch = function() { return false; };
     window.__prHubIsHidden = window.__prHubIsHidden || function() { return false; };
@@ -2957,7 +3002,7 @@ export default {
           desk.launchStudio("bookshelf");
           silenceInternalAppSpeech();
           scheduleSub(function() {
-            var plushLayer = document.getElementById("bsReadingCornerPlushLayer") || document.getElementById("bsPlushBasketBtn");
+            var plushLayer = document.getElementById("kdWickerBasketLayer") || document.getElementById("kdBasketPlushSpriteImg") || document.getElementById("bsReadingCornerPlushLayer") || document.getElementById("bsPlushBasketBtn");
             if (plushLayer) pulseCardHighlight(plushLayer);
           }, 220);
           return true;
@@ -2983,9 +3028,15 @@ export default {
         }
         if (cue === "kd_teddy_home_demo") {
           var nmIn = document.getElementById("kdHomePlushNameInput");
+          var notesIn = document.getElementById("kdHomePlushNotesInput");
           if (nmIn) {
-            nmIn.value = "Barnaby (Stitched Paw & Blue Ribbon)";
+            nmIn.value = "Barnaby";
             if (nmIn.scrollIntoView) nmIn.scrollIntoView({ behavior: "smooth", block: "center" });
+          }
+          if (notesIn) {
+            notesIn.value = "Tiny stitched patch on right paw & faded blue ribbon";
+            pulseCardHighlight(notesIn);
+          } else if (nmIn) {
             pulseCardHighlight(nmIn);
           }
           return true;
@@ -3494,15 +3545,25 @@ export default {
         var closePrModals = function(keepActiveGame) {
           quietPlayRugAudio();
           try { if (window.__PR_SECRET_SONG__ && window.__PR_SECRET_SONG__.active) window.__PR_SECRET_SONG__.closeAndPretendNeverHappened(true); } catch(_e) {}
+          try { if (pr && pr.frState && pr.frState.isOpen && typeof pr.closeFirstReadersModal === "function") pr.closeFirstReadersModal(); } catch(_fre) {}
           ["firstReadersModal", "allToysModal", "talkAboutModal", "wallArtZoomModal", "nameModal", "drawOrbieModal", "gameModal"].forEach(function(mid) {
             var el = document.getElementById(mid);
             if (el) el.classList.add("hidden");
           });
           var pModal = document.getElementById("prOneTimePermModal");
           if (pModal) pModal.style.display = "none";
-          if (!keepActiveGame) {
-            var backRug = document.getElementById("closeGameBtn") || document.getElementById("returnToRugBtn");
-            if (backRug && backRug.offsetParent !== null) { try { backRug.click(); } catch(_be) {} }
+          if (!keepActiveGame && pr) {
+            if (typeof pr.returnToRug === "function") {
+              try { pr.returnToRug(); } catch(_rte) {}
+            } else if (pr.state && pr.state.mode !== "rug") {
+              pr.state.mode = "rug";
+              pr.state.activeGameId = "";
+              var gHud = document.getElementById("gameHud");
+              var rHud = document.getElementById("rugHud");
+              if (gHud) gHud.classList.add("hidden");
+              if (rHud) rHud.classList.remove("hidden");
+            }
+            quietPlayRugAudio();
           }
         };
 
@@ -3990,6 +4051,15 @@ export default {
           startLivePlayRugGameAction("moon_spin_craters");
           return true;
         }
+        var hitXyloBarVisually = function(nVal) {
+          if (pr && pr.GAME_HANDLERS && pr.GAME_HANDLERS.music_xylophone && typeof pr.GAME_HANDLERS.music_xylophone.pulseBar === "function") {
+            try { pr.GAME_HANDLERS.music_xylophone.pulseBar(nVal, computePrBoardRect()); } catch(_pbe) {}
+          }
+          if (window.__PR_SECRET_SONG__ && typeof window.__PR_SECRET_SONG__.onUserHitBar === "function") {
+            try { window.__PR_SECRET_SONG__.onUserHitBar(nVal); } catch(_ohe) {}
+          }
+          quietPlayRugAudio();
+        };
         if (cue === "pr_secret_xylophone") {
           closePrModals(true);
           if (pr && pr.openGameById) pr.openGameById("music_xylophone");
@@ -3999,15 +4069,12 @@ export default {
           var barStep = 0;
           var notes = [0, 0, 4, 4, 5, 5, 4, 3, 3, 2, 2, 1, 1, 0];
           scheduleSub(function() {
-            if (window.__PR_SECRET_SONG__ && typeof window.__PR_SECRET_SONG__.onUserHitBar === "function") {
-              window.__PR_SECRET_SONG__.onUserHitBar(notes[0]);
-            }
+            hitXyloBarVisually(notes[0]);
+            barStep = 1;
           }, 140);
           scheduleIntervalSub(function() {
-            if (window.__PR_SECRET_SONG__ && typeof window.__PR_SECRET_SONG__.onUserHitBar === "function") {
-              window.__PR_SECRET_SONG__.onUserHitBar(notes[barStep % notes.length]);
-              barStep++;
-            }
+            hitXyloBarVisually(notes[barStep % notes.length]);
+            barStep++;
           }, 380);
           return true;
         }
@@ -4019,10 +4086,8 @@ export default {
           var melody = [0, 0, 4, 4, 5, 5, 4, 3, 3, 2, 2, 1, 1, 0];
           var mIdx = 0;
           scheduleIntervalSub(function() {
-            if (window.__PR_SECRET_SONG__ && typeof window.__PR_SECRET_SONG__.onUserHitBar === "function") {
-              window.__PR_SECRET_SONG__.onUserHitBar(melody[mIdx % melody.length]);
-              mIdx++;
-            }
+            hitXyloBarVisually(melody[mIdx % melody.length]);
+            mIdx++;
           }, 380);
           return true;
         }
@@ -4178,6 +4243,13 @@ export default {
 
         if (isVideoStudio) {
           html = html.replace(/loading="lazy"/g, 'loading="eager"');
+        }
+
+        if (appId === "playrug") {
+          html = html.replace(
+            "closeFirstReadersModal: closeFirstReadersModal",
+            "closeFirstReadersModal: closeFirstReadersModal, returnToRug: returnToRug"
+          );
         }
 
         if (appId === "backroom") {
@@ -4485,22 +4557,80 @@ export default {
         return new Response(html, { status: upRes.status, headers: outHdrs });
       }
 
-      if (appId === "kidsdesk" && restPath === "/orbie-calculator.html") {
-        let calcHtml = await upRes.text();
-        calcHtml = calcHtml.replace(
-          "</head>",
-          `<script>try{if((window.parent&&window.parent!==window&&window.parent.__KD_VIDEO_STUDIO_EMBED__)||(location.search&&location.search.indexOf("videostudio=1")!==-1)){document.write("<style>#calcOrbieBtn,#calcOrbieCanvas,#orbieMicBtn,#orbieCanvas{display:none!important;}</style>");}}catch(_e){}</script></head>`
-        );
-        calcHtml = calcHtml.replace("Number(d.a != null ? d.a : 3)", "Number(d.a != null ? d.a : 124)");
-        calcHtml = calcHtml.replace("Number(d.b != null ? d.b : 3)", "Number(d.b != null ? d.b : 132)");
-        calcHtml = calcHtml.replace('calcState.animKind = dop === "-" ? "sub_fly" : "add_merge";', 'calcState.animKind = d.instant ? "none" : (dop === "-" ? "sub_fly" : "add_merge");');
-        calcHtml = calcHtml.replace("calcState.animT = 0;", "calcState.animT = d.instant ? 1 : 0;");
+      const upContentType = (upRes.headers.get("content-type") || "").toLowerCase();
+      if (restPath.endsWith(".html") || upContentType.indexOf("text/html") !== -1) {
+        let subHtml = await upRes.text();
+        const subBoot = `<script>
+(function(){
+  try {
+    var _origGetCtx = HTMLCanvasElement.prototype.getContext;
+    HTMLCanvasElement.prototype.getContext = function(type, opts) {
+      if (type === "webgl" || type === "webgl2" || type === "experimental-webgl") {
+        opts = Object.assign({}, opts || {}, { preserveDrawingBuffer: true });
+      }
+      return _origGetCtx.call(this, type, opts);
+    };
+    var _imgDesc = Object.getOwnPropertyDescriptor(HTMLImageElement.prototype, "src");
+    if (_imgDesc && _imgDesc.set) {
+      Object.defineProperty(HTMLImageElement.prototype, "src", {
+        configurable: true, enumerable: true, get: _imgDesc.get,
+        set: function(v) {
+          var cv = (typeof v === "string" && v.indexOf("https://kidsdesk.alongwithyou.app/api/") === 0) ? v.slice("https://kidsdesk.alongwithyou.app".length) : v;
+          if (typeof cv === "string" && (cv.indexOf("http://") === 0 || cv.indexOf("https://") === 0) && cv.indexOf(location.origin) !== 0) {
+            try { if (!this.crossOrigin) this.crossOrigin = "anonymous"; } catch(_ce) {}
+          }
+          return _imgDesc.set.call(this, cv);
+        }
+      });
+    }
+    var inVs = Boolean((location.search && location.search.indexOf("videostudio=1") !== -1) || (window.parent && window.parent !== window && window.parent.__KD_VIDEO_STUDIO_EMBED__) || (window.top && window.top !== window && window.top.__KD_VIDEO_STUDIO_EMBED__));
+    if (inVs) {
+      window.__KD_VIDEO_STUDIO_EMBED__ = true;
+      window.__KD_TOUR_ACTIVE__ = true;
+      if (typeof HTMLMediaElement !== "undefined" && HTMLMediaElement.prototype) {
+        HTMLMediaElement.prototype.play = function() { try { this.muted = true; this.volume = 0; this.pause(); } catch(_e) {} return Promise.resolve(); };
+      }
+      if (window.speechSynthesis) {
+        try { window.speechSynthesis.cancel(); window.speechSynthesis.speak = function(u) { if (u && typeof u.onend === "function") setTimeout(function(){ try { u.onend(); } catch(_e){} }, 40); }; } catch(_se) {}
+      }
+      if (typeof AudioNode !== "undefined" && AudioNode.prototype && typeof AudioNode.prototype.connect === "function") {
+        var _oc = AudioNode.prototype.connect;
+        AudioNode.prototype.connect = function(dest) {
+          try {
+            if (dest && this.context && dest === this.context.destination && !this.__hubSilentSinkBypass) {
+              if (!this.context.__hubSilentSink) {
+                var sg = this.context.createGain(); sg.gain.value = 0; sg.__hubSilentSinkBypass = true;
+                _oc.call(sg, this.context.destination); this.context.__hubSilentSink = sg;
+              }
+              return _oc.call(this, this.context.__hubSilentSink);
+            }
+          } catch(_ae) {}
+          return _oc.apply(this, arguments);
+        };
+      }
+      var hideSt = document.createElement("style");
+      hideSt.textContent = "#calcOrbieBtn,#calcOrbieCanvas,#orbieMicBtn,#orbieCanvas,.global-orbie-header-btn,.pure-floating-orbie-btn{display:none!important;}";
+      (document.head || document.documentElement).appendChild(hideSt);
+    }
+  } catch(_subErr) {}
+})();
+</script>`;
+        if (subHtml.indexOf("<head>") !== -1) subHtml = subHtml.replace("<head>", "<head>\n" + subBoot);
+        else if (subHtml.indexOf("</head>") !== -1) subHtml = subHtml.replace("</head>", subBoot + "\n</head>");
+        else subHtml = subBoot + subHtml;
+
+        if (appId === "kidsdesk" && restPath === "/orbie-calculator.html") {
+          subHtml = subHtml.replace("Number(d.a != null ? d.a : 3)", "Number(d.a != null ? d.a : 124)");
+          subHtml = subHtml.replace("Number(d.b != null ? d.b : 3)", "Number(d.b != null ? d.b : 132)");
+          subHtml = subHtml.replace('calcState.animKind = dop === "-" ? "sub_fly" : "add_merge";', 'calcState.animKind = d.instant ? "none" : (dop === "-" ? "sub_fly" : "add_merge");');
+          subHtml = subHtml.replace("calcState.animT = 0;", "calcState.animT = d.instant ? 1 : 0;");
+        }
         const cHdrs = new Headers(upRes.headers);
         cHdrs.delete("content-length");
         cHdrs.delete("x-frame-options");
         cHdrs.delete("content-security-policy");
         cHdrs.set("cache-control", "no-store");
-        return new Response(calcHtml, { status: upRes.status, headers: cHdrs });
+        return new Response(subHtml, { status: upRes.status, headers: cHdrs });
       }
       const passthruHdrs = new Headers(upRes.headers);
       passthruHdrs.delete("x-frame-options");
