@@ -203,6 +203,7 @@ function defaultHubState() {
     setupDoneByApp: { kidsdesk: {}, playrug: {}, backroom: {}, studio: {} },
     autopilot: {
       enabled: false,
+      appEnabled: { kidsdesk: true, playrug: true, backroom: false, studio: false },
       cadence: "mwf",
       profileUser: "",
       profileUsers: { kidsdesk: "", playrug: "", backroom: "", studio: "" },
@@ -260,8 +261,10 @@ async function loadHubState(env) {
     return base;
   }
   const savedProfUsers = (st.autopilot && st.autopilot.profileUsers) || {};
+  const savedAppEnabled = (st.autopilot && st.autopilot.appEnabled && typeof st.autopilot.appEnabled === "object") ? st.autopilot.appEnabled : {};
   st.autopilot = Object.assign(base.autopilot, st.autopilot || {});
   st.autopilot.profileUsers = Object.assign({ kidsdesk: "", playrug: "", backroom: "", studio: "" }, savedProfUsers);
+  st.autopilot.appEnabled = Object.assign({ kidsdesk: true, playrug: true, backroom: false, studio: false }, savedAppEnabled);
   const rawSetup = st.setupDoneByApp || {};
   st.setupDoneByApp = {
     kidsdesk: Object.assign({}, rawSetup.kidsdesk || {}),
@@ -666,6 +669,7 @@ function computeBossLiveSignals(st, droughtHoursRaw) {
 
   ["kidsdesk", "playrug", "backroom"].forEach(appId => {
     const appCfg = (st.apps && st.apps[appId]) || {};
+    if (!isAppAutopilotEnabled(st, appId)) return;
     if (appCfg.paused || (appId === "backroom" && appCfg.specialOn)) return;
     const lastTs = appLastPost[appId] || 0;
     const hrsAgo = lastTs > 0 ? Math.floor((now - lastTs) / 3600000) : 9999;
@@ -764,6 +768,15 @@ function findMatchedVideoForArm(st, arm) {
   return null;
 }
 
+function isAppAutopilotEnabled(st, appId) {
+  const ap = (st && st.autopilot) || {};
+  const map = (ap.appEnabled && typeof ap.appEnabled === "object")
+    ? ap.appEnabled
+    : { kidsdesk: true, playrug: true, backroom: false, studio: false };
+  if (typeof map[appId] === "boolean") return map[appId];
+  return appId === "kidsdesk" || appId === "playrug";
+}
+
 function pickBanditWinner(st, forcedArmId) {
   if (forcedArmId) {
     const found = BANDIT_CATALOG.find(a => a.armId === forcedArmId);
@@ -788,18 +801,21 @@ function pickBanditWinner(st, forcedArmId) {
   const anySpecific = Boolean(String(pMap.kidsdesk || "").trim() || String(pMap.playrug || "").trim() || String(pMap.backroom || "").trim());
   const hasUmbrella = Boolean(String(apCfg.profileUser || "").trim());
 
-  // Exclude paused apps, backRoom while "Being Built" (specialOn), unconfigured Upload-Post profiles, and manual song-quiz arms without exact video!
+  // Exclude apps with per-app Autopilot turned OFF, paused apps, unconfigured Upload-Post profiles, and manual song-quiz arms without exact video!
   let pool = BANDIT_CATALOG.filter(a => {
+    if (!isAppAutopilotEnabled(st, a.appId)) return false;
     if (skipped[a.armId]) return false;
     const appSt = (st.apps && st.apps[a.appId]) || {};
     if (appSt.paused) return false;
-    if (a.appId === "backroom" && appSt.specialOn) return false;
     if (anySpecific && !hasUmbrella && !String(pMap[a.appId] || "").trim()) return false;
     if (a.manualQuizOnly && !findMatchedVideoForArm(st, a)) return false;
     return true;
   });
   if (!pool.length) {
-    pool = BANDIT_CATALOG.filter(a => a.appId !== "backroom" && !a.manualQuizOnly);
+    pool = BANDIT_CATALOG.filter(a => isAppAutopilotEnabled(st, a.appId) && !a.manualQuizOnly);
+  }
+  if (!pool.length) {
+    return null;
   }
 
   // CRITICAL: If ANY arm in the pool has a matched hosted MP4 video, ONLY pick among arms with a real matched MP4!
@@ -865,6 +881,11 @@ function appendUploadPostTextFields(outFd, profileUser, caption, fallbackLabel, 
   outFd.append("user", cleanUser);
   outFd.append("title", shortTitle);
   outFd.append("youtube_title", shortTitle);
+  outFd.append("facebook_title", shortTitle);
+  // Normal Page VIDEO accepts MP4 & native iPhone .MOV, any aspect ratio, and any length (avoids strict Facebook REELS rejections)
+  if (Array.isArray(platforms) && platforms.includes("facebook")) {
+    outFd.append("facebook_media_type", "VIDEO");
+  }
   if (fullText) {
     outFd.append("description", fullText);
     outFd.append("instagram_description", fullText);
@@ -960,7 +981,7 @@ async function resolveVaultVideoBlobAndBackfillKv(env, chosenOrUrl) {
     }
   }
   const finalClipId = matchedCid || urlClipId || mediaId || candidates[0];
-  const ext = mime.toLowerCase().includes("webm") ? "webm" : "mp4";
+  const ext = mime.toLowerCase().includes("webm") ? "webm" : (mime.toLowerCase().includes("quicktime") ? "mov" : "mp4");
   if (buf) {
     return { isExternalUrl: false, externalUrl: "", blob: new Blob([buf], { type: mime }), clipId: finalClipId, fileName: finalClipId + "." + ext };
   }
@@ -1003,6 +1024,9 @@ async function backfillAllMediaVaultToKv(env, st) {
 async function executeAutopilotPublish(env, st, forcedArmId, originBase) {
   const ap = st.autopilot || {};
   const arm = pickBanditWinner(st, forcedArmId);
+  if (!arm) {
+    return { ok: false, errorHint: "Turn on Autopilot for at least 1 app (e.g. kidsDesk or playRug) first" };
+  }
   const appCfg = st.apps[arm.appId] || {};
   const baseUrl = (appCfg.url || arm.defaultUrl).replace(/\/+$/, "");
   const trackedLink = baseUrl + "/?" + (arm.openParam ? ("open=" + encodeURIComponent(arm.openParam) + "&") : "") + "ref=" + encodeURIComponent(arm.ref);
@@ -1122,7 +1146,8 @@ export default {
   async scheduled(_event, env, _ctx) {
     const st = await loadHubState(env);
     const ap = st.autopilot || {};
-    if (!ap.enabled) return;
+    const anyAppOn = ["kidsdesk", "playrug", "backroom", "studio"].some(id => isAppAutopilotEnabled(st, id));
+    if (!ap.enabled || !anyAppOn) return;
 
     const now = Date.now();
     if (ap.lastAutoPostAt && (now - ap.lastAutoPostAt) < 20 * 3600 * 1000) return;
@@ -1275,7 +1300,7 @@ export default {
         if (buf.byteLength <= 24 * 1024 * 1024) {
           const clipId = "clip-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 6);
           const mime = uploadedFile.type || "video/mp4";
-          const ext = mime.toLowerCase().includes("webm") ? "webm" : "mp4";
+          const ext = mime.toLowerCase().includes("webm") ? "webm" : (mime.toLowerCase().includes("quicktime") ? "mov" : "mp4");
           if (env && env.HUB_KV) {
             await env.HUB_KV.put("media_blob_" + clipId, buf, { metadata: { mime } });
           }
@@ -2057,14 +2082,16 @@ export default {
         const incoming = body.autopilot;
         const prevKey = st.autopilot.apiKey;
         const prevUsers = Object.assign({ kidsdesk: "", playrug: "", backroom: "", studio: "" }, st.autopilot.profileUsers || {});
+        const prevAppEnabled = Object.assign({ kidsdesk: true, playrug: true, backroom: false, studio: false }, st.autopilot.appEnabled || {});
         st.autopilot = Object.assign(st.autopilot, incoming);
         st.autopilot.profileUsers = Object.assign(prevUsers, incoming.profileUsers || {});
+        st.autopilot.appEnabled = Object.assign(prevAppEnabled, (incoming.appEnabled && typeof incoming.appEnabled === "object") ? incoming.appEnabled : {});
         if (incoming.apiKey === "saved" || !incoming.apiKey) {
           st.autopilot.apiKey = prevKey;
         }
         await saveHubState(env, st);
       }
-      return jsonResp({ ok: true });
+      return jsonResp({ ok: true, autopilot: st.autopilot });
     }
 
     if (url.pathname === "/api/admin/autopilot/run-now" && request.method === "POST") {
@@ -2229,7 +2256,7 @@ export default {
       }
       const id = "clip-" + Date.now().toString(36) + "-" + Math.random().toString(36).slice(2, 6);
       const mime = file.type || "video/mp4";
-      const ext = mime.toLowerCase().includes("webm") ? "webm" : "mp4";
+      const ext = mime.toLowerCase().includes("webm") ? "webm" : (mime.toLowerCase().includes("quicktime") ? "mov" : "mp4");
       if (env && env.HUB_KV) {
         await env.HUB_KV.put("media_blob_" + id, buf, { metadata: { mime } });
       }
