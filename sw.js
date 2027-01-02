@@ -1,4 +1,4 @@
-const CACHE = "launch-hub-v5-9-8-per-app-autopilot-and-fb-video";
+const CACHE = "launch-hub-v5-9-9-clean-cinema-stage";
 const PRECACHE_ASSETS = [
   "./manifest.json",
   "./boss-manifest.json",
